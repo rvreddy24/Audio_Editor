@@ -103,6 +103,7 @@ import { formatTime, formatFileSize } from './utils/formatters';
 import {
   parseRouteFromLocation,
   syncRouteToUrl,
+  syncDocumentSeo,
   RouteState,
   AudioTabKey,
   ViewMode,
@@ -282,6 +283,45 @@ export function App() {
   const currentPdfToolMeta = PDF_TOOLS.find((t) => t.key === activePdfTool);
   const currentCalcMeta = ALL_CALCULATORS.find((c) => c.key === activeCalc);
   const currentImageToolMeta = IMAGE_TOOLS.find((t) => t.key === activeImageTool);
+
+  // Sync canonical URL, page title, and meta description with active SPA view
+  useEffect(() => {
+    const activeMeta =
+      viewMode === 'pdf' && activePdfTool !== 'home'
+        ? currentPdfToolMeta
+        : viewMode === 'calc' && activeCalc !== 'home'
+        ? currentCalcMeta
+        : viewMode === 'image' && activeImageTool
+        ? currentImageToolMeta
+        : undefined;
+
+    const titleLabel = activeMeta
+      ? 'title' in activeMeta
+        ? activeMeta.title
+        : activeMeta.name
+      : undefined;
+
+    syncDocumentSeo(
+      {
+        viewMode,
+        pdfTool: activePdfTool,
+        calcTool: activeCalc,
+        imageTool: activeImageTool,
+        audioTab: activeTab as AudioTabKey,
+      },
+      titleLabel,
+      activeMeta?.shortDesc
+    );
+  }, [
+    viewMode,
+    activePdfTool,
+    activeCalc,
+    activeImageTool,
+    activeTab,
+    currentPdfToolMeta,
+    currentCalcMeta,
+    currentImageToolMeta,
+  ]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white transition-colors duration-150">
