@@ -182,14 +182,22 @@ export default {
       });
     }
 
-    // 1. Canonical host, trailing-slash, and route-alias 301 redirects (GET/HEAD only)
+    // 1. Canonical protocol, host, /index.html, trailing-slash, and route-alias 301 redirects (GET/HEAD only)
     if (request.method === 'GET' || request.method === 'HEAD') {
-      const isStaticAsset = url.pathname.startsWith('/assets/') || /\.[a-zA-Z0-9]+$/.test(url.pathname);
+      const isIndexHtml = url.pathname.toLowerCase() === '/index.html';
+      const isStaticAsset = !isIndexHtml && (url.pathname.startsWith('/assets/') || /\.[a-zA-Z0-9]+$/.test(url.pathname));
 
-      if (url.hostname === 'www.rajvarshith.com') {
+      if (url.hostname === 'www.rajvarshith.com' || (url.hostname === 'rajvarshith.com' && url.protocol === 'http:')) {
         const redirectUrl = new URL(request.url);
         redirectUrl.hostname = 'rajvarshith.com';
         redirectUrl.protocol = 'https:';
+        if (isIndexHtml) redirectUrl.pathname = '/';
+        return Response.redirect(redirectUrl.toString(), 301);
+      }
+
+      if (isIndexHtml) {
+        const redirectUrl = new URL(request.url);
+        redirectUrl.pathname = '/';
         return Response.redirect(redirectUrl.toString(), 301);
       }
 
