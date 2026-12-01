@@ -15,7 +15,7 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 
 interface StudioNavbarProps {
-  currentView: 'home' | 'pdf' | 'audio' | 'calc' | 'image' | 'video' | 'media';
+  currentView: 'home' | 'pdf' | 'audio' | 'calc' | 'image' | 'video' | 'media' | 'guides' | 'legal';
   activePdfToolTitle?: string;
   activeCalcTitle?: string;
   activeImageToolTitle?: string;
@@ -26,6 +26,7 @@ interface StudioNavbarProps {
   onNavigateImage: () => void;
   onNavigateVideo: () => void;
   onNavigateMedia?: () => void;
+  onNavigateGuides?: () => void;
 }
 
 export const StudioNavbar: React.FC<StudioNavbarProps> = ({
@@ -40,6 +41,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
   onNavigateImage,
   onNavigateVideo,
   onNavigateMedia,
+  onNavigateGuides,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { theme, isDark, toggleTheme } = useTheme();
@@ -58,6 +60,10 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
         return 'Audio & Video';
       case 'calc':
         return activeCalcTitle || 'Calculators';
+      case 'guides':
+        return 'Guides';
+      case 'legal':
+        return 'Platform Info';
       default:
         return 'All Tools';
     }
@@ -74,6 +80,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
       case 'media':
         return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800';
       case 'calc':
+      case 'guides':
         return 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800';
       default:
         return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
@@ -132,6 +139,10 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                       ? (onNavigateMedia || onNavigateVideo)
                       : currentView === 'calc'
                       ? onNavigateCalc
+                      : currentView === 'guides'
+                      ? (onNavigateGuides || onNavigateHome)
+                      : currentView === 'legal'
+                      ? onNavigateHome
                       : onNavigateImage
                   }
                   className="font-semibold text-slate-700 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400 transition-colors shrink-0"
@@ -142,6 +153,10 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                     ? 'Audio & Video'
                     : currentView === 'calc'
                     ? 'Calculator Studio'
+                    : currentView === 'guides'
+                    ? 'Guides'
+                    : currentView === 'legal'
+                    ? 'Platform Info'
                     : 'Image Studio'}
                 </button>
                 {(currentView === 'audio' || currentView === 'video') && (

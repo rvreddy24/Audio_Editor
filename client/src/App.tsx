@@ -54,6 +54,12 @@ const CalculatorHub = lazyNamed(() => import('./components/calculator/Calculator
 const ImageStudioHub = lazyNamed(() => import('./components/image/ImageStudioHub'), 'ImageStudioHub');
 const VideoStudioHub = lazyNamed(() => import('./components/video/VideoStudioHub'), 'VideoStudioHub');
 const MediaStudioHub = lazyNamed(() => import('./components/media/MediaStudioHub'), 'MediaStudioHub');
+const GuidesHub = lazyNamed(() => import('./components/editorial/GuidesHub'), 'GuidesHub');
+const LegalPages = lazyNamed(() => import('./components/editorial/LegalPages'), 'LegalPages');
+const StudioEditorialGuide = lazyNamed(
+  () => import('./components/editorial/StudioEditorialGuide'),
+  'StudioEditorialGuide'
+);
 
 // PDF Workspaces (Lazy Loaded per tool so heavy PDF/Office/OCR engines load on demand)
 const MergeWorkspace = lazyNamed(() => import('./components/pdf/workspaces/MergeWorkspace'), 'MergeWorkspace');
@@ -107,7 +113,9 @@ import {
   RouteState,
   AudioTabKey,
   ViewMode,
+  LegalPageKey,
 } from './utils/router';
+import { GUIDE_ARTICLES } from './components/editorial/guidesData';
 
 type TabKey = 'trim' | 'convert' | 'video' | 'effects' | 'merge' | 'tags';
 
@@ -120,6 +128,8 @@ export function App() {
   const [activePdfTool, setActivePdfTool] = useState<PdfToolKey>(initialRoute.current.pdfTool);
   const [activeCalc, setActiveCalc] = useState<CalculatorKey>(initialRoute.current.calcTool);
   const [activeImageTool, setActiveImageTool] = useState<ImageToolKey | undefined>(initialRoute.current.imageTool);
+  const [activeGuideSlug, setActiveGuideSlug] = useState<string | undefined>(initialRoute.current.guideSlug);
+  const [activeLegalPage, setActiveLegalPage] = useState<LegalPageKey>(initialRoute.current.legalPage || 'about');
 
   // Audio state
   const [currentFile, setCurrentFile] = useState<LoadedFile | null>(null);
@@ -153,6 +163,10 @@ export function App() {
       setActivePdfTool(nextRoute.pdfTool);
       setActiveCalc(nextRoute.calcTool);
       setActiveImageTool(nextRoute.imageTool);
+      setActiveGuideSlug(nextRoute.guideSlug);
+      if (nextRoute.legalPage) {
+        setActiveLegalPage(nextRoute.legalPage);
+      }
       if (nextRoute.audioTab) {
         setActiveTab(nextRoute.audioTab as TabKey);
       }
@@ -221,6 +235,20 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenGuides = (slug?: string) => {
+    setViewMode('guides');
+    setActiveGuideSlug(slug);
+    syncRouteToUrl({ viewMode: 'guides', guideSlug: slug });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenLegal = (page: LegalPageKey) => {
+    setViewMode('legal');
+    setActiveLegalPage(page);
+    syncRouteToUrl({ viewMode: 'legal', legalPage: page });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleFileSelect = async (file: File) => {
     setIsUploading(true);
     setUploadProgress(0);
@@ -283,6 +311,9 @@ export function App() {
   const currentPdfToolMeta = PDF_TOOLS.find((t) => t.key === activePdfTool);
   const currentCalcMeta = ALL_CALCULATORS.find((c) => c.key === activeCalc);
   const currentImageToolMeta = IMAGE_TOOLS.find((t) => t.key === activeImageTool);
+  const currentGuideMeta = activeGuideSlug
+    ? GUIDE_ARTICLES.find((g) => g.slug === activeGuideSlug)
+    : undefined;
 
   // Sync canonical URL, page title, and meta description with active SPA view
   useEffect(() => {
@@ -295,11 +326,17 @@ export function App() {
         ? currentImageToolMeta
         : undefined;
 
-    const titleLabel = activeMeta
-      ? 'title' in activeMeta
-        ? activeMeta.title
-        : activeMeta.name
-      : undefined;
+    const titleLabel =
+      viewMode === 'guides' && currentGuideMeta
+        ? currentGuideMeta.title
+        : activeMeta
+        ? 'title' in activeMeta
+          ? activeMeta.title
+          : activeMeta.name
+        : undefined;
+
+    const descLabel =
+      viewMode === 'guides' && currentGuideMeta ? currentGuideMeta.summary : activeMeta?.shortDesc;
 
     syncDocumentSeo(
       {
@@ -308,9 +345,11 @@ export function App() {
         calcTool: activeCalc,
         imageTool: activeImageTool,
         audioTab: activeTab as AudioTabKey,
+        guideSlug: activeGuideSlug,
+        legalPage: activeLegalPage,
       },
       titleLabel,
-      activeMeta?.shortDesc
+      descLabel
     );
   }, [
     viewMode,
@@ -318,9 +357,12 @@ export function App() {
     activeCalc,
     activeImageTool,
     activeTab,
+    activeGuideSlug,
+    activeLegalPage,
     currentPdfToolMeta,
     currentCalcMeta,
     currentImageToolMeta,
+    currentGuideMeta,
   ]);
 
   return (
@@ -338,6 +380,7 @@ export function App() {
         onNavigateMedia={() => handleOpenMedia()}
         onNavigateCalc={() => handleOpenCalc('home')}
         onNavigateImage={() => handleOpenImage()}
+        onNavigateGuides={() => handleOpenGuides()}
       />
 
       {/* VIEW 1: HOME HUB (Master Cards for PDF, Image, Media & Calculators) */}
@@ -350,6 +393,7 @@ export function App() {
             onOpenMedia={() => handleOpenMedia()}
             onOpenCalc={(tool) => handleOpenCalc(tool || 'home')}
             onOpenImage={(tool) => handleOpenImage(tool)}
+            onOpenGuide={(slug) => handleOpenGuides(slug)}
           />
         </main>
       )}
@@ -364,6 +408,7 @@ export function App() {
             onSelectAudio={(tab: string) => handleOpenAudio(tab as any)}
             onBackToHome={handleOpenHome}
           />
+          <StudioEditorialGuide studio="media" onOpenGuide={handleOpenGuides} />
         </main>
       )}
 
@@ -392,6 +437,7 @@ export function App() {
               <PdfGrid
                 onSelectTool={(tool: PdfToolKey) => handleOpenPdf(tool)}
               />
+              <StudioEditorialGuide studio="pdf" onOpenGuide={handleOpenGuides} />
             </>
           )}
 
@@ -626,6 +672,7 @@ export function App() {
                     </p>
                   </div>
                 </div>
+                <StudioEditorialGuide studio="audio" onOpenGuide={handleOpenGuides} />
               </div>
             ) : (
               <div className="flex flex-col gap-6">
@@ -800,6 +847,7 @@ export function App() {
             activeCalc={activeCalc}
             onSelectCalc={(key: CalculatorKey) => handleOpenCalc(key)}
           />
+          {activeCalc === 'home' && <StudioEditorialGuide studio="calc" onOpenGuide={handleOpenGuides} />}
         </main>
       )}
 
@@ -830,6 +878,7 @@ export function App() {
             onSelectTool={(tool: ImageToolKey) => handleOpenImage(tool)}
             onBackToHome={handleOpenHome}
           />
+          {!activeImageTool && <StudioEditorialGuide studio="image" onOpenGuide={handleOpenGuides} />}
         </main>
       )}
 
@@ -871,6 +920,37 @@ export function App() {
           </div>
 
           <VideoStudioHub onBack={handleOpenMedia} />
+          <StudioEditorialGuide studio="video" onOpenGuide={handleOpenGuides} />
+        </main>
+      )}
+
+      {/* VIEW 7: GUIDES & TUTORIALS */}
+      {viewMode === 'guides' && (
+        <main className="flex-1">
+          <GuidesHub
+            activeSlug={activeGuideSlug}
+            onSelectGuide={(slug?: string) => handleOpenGuides(slug)}
+            onOpenStudio={(target: ViewMode) => {
+              if (target === 'pdf') handleOpenPdf('home');
+              else if (target === 'image') handleOpenImage();
+              else if (target === 'audio') handleOpenAudio();
+              else if (target === 'video') handleOpenVideo();
+              else if (target === 'calc') handleOpenCalc('home');
+              else handleOpenHome();
+            }}
+            onBackHome={handleOpenHome}
+          />
+        </main>
+      )}
+
+      {/* VIEW 8: DEDICATED LEGAL & TRUST PAGES */}
+      {viewMode === 'legal' && (
+        <main className="flex-1">
+          <LegalPages
+            page={activeLegalPage}
+            onSelectPage={(page: LegalPageKey) => handleOpenLegal(page)}
+            onBackHome={handleOpenHome}
+          />
         </main>
       )}
         </Suspense>
@@ -885,6 +965,8 @@ export function App() {
         onOpenCalc={(tool) => handleOpenCalc(tool)}
         onOpenImage={(tool) => handleOpenImage(tool)}
         onNavigateHome={handleOpenHome}
+        onOpenGuides={(slug) => handleOpenGuides(slug)}
+        onOpenLegal={(page) => handleOpenLegal(page)}
       />
     </div>
   );

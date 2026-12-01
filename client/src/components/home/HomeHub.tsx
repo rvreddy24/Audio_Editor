@@ -31,6 +31,7 @@ interface HomeHubProps {
   onOpenImage?: (specificTool?: ImageToolKey) => void;
   onOpenVideo?: () => void;
   onOpenMedia?: () => void;
+  onOpenGuide?: (slug?: string) => void;
 }
 
 export const HomeHub: React.FC<HomeHubProps> = ({
@@ -40,6 +41,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   onOpenImage,
   onOpenVideo,
   onOpenMedia,
+  onOpenGuide,
 }) => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
@@ -350,7 +352,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       </div>
 
       {/* Editorial Content, Tool Overviews & FAQs for Users and Search Engines */}
-      <EditorialContent />
+      <EditorialContent onOpenGuide={onOpenGuide} />
     </div>
   );
 };

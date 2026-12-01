@@ -16,9 +16,15 @@ import {
   Info,
   ArrowRight,
   Sparkles,
+  BookOpen,
 } from 'lucide-react';
+import { GUIDE_ARTICLES } from '../editorial/guidesData';
 
-export const EditorialContent: React.FC = () => {
+interface EditorialContentProps {
+  onOpenGuide?: (slug?: string) => void;
+}
+
+export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide }) => {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const toggleFaq = (index: number) => {
@@ -297,7 +303,72 @@ export const EditorialContent: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. FREQUENTLY ASKED QUESTIONS (Compact & Interactive) */}
+      {/* 3. TECHNICAL GUIDES & TUTORIALS SECTION */}
+      <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold">
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Technical Guides &amp; Best Practices</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Detailed walkthroughs for exam portal photos, PDF compression, audio mastering, and financial formulas.
+              </p>
+            </div>
+          </div>
+          <a
+            href="/guides"
+            onClick={(e) => {
+              if (onOpenGuide && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                onOpenGuide();
+              }
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline shrink-0"
+          >
+            <span>Browse All Guides</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {GUIDE_ARTICLES.map((guide) => (
+            <a
+              key={guide.slug}
+              href={`/guides/${guide.slug}`}
+              onClick={(e) => {
+                if (onOpenGuide && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  onOpenGuide(guide.slug);
+                }
+              }}
+              className="group rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 hover:border-orange-500 p-4 flex flex-col justify-between transition-all"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+                    {guide.category}
+                  </span>
+                  <span className="text-[10px] text-slate-400">{guide.readTime}</span>
+                </div>
+                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-snug mb-1.5">
+                  {guide.title}
+                </h4>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                  {guide.summary}
+                </p>
+              </div>
+              <div className="mt-3 pt-2 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px] font-bold text-orange-600 dark:text-orange-400">
+                <span>Read Tutorial</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      {/* 4. FREQUENTLY ASKED QUESTIONS (Compact & Interactive) */}
       <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
         <div className="flex items-center gap-2 mb-6">
           <div className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold">

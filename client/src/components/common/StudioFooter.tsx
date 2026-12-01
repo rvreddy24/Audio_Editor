@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PdfToolKey } from '../pdf/types';
 import { CalculatorKey } from '../calculator/types';
 import { ImageToolKey } from '../image/types';
+import { LegalPageKey } from '../../utils/router';
 import { X, ShieldCheck } from 'lucide-react';
 
 interface StudioFooterProps {
@@ -12,6 +13,8 @@ interface StudioFooterProps {
   onOpenVideo?: () => void;
   onOpenMedia?: () => void;
   onNavigateHome?: () => void;
+  onOpenGuides?: (slug?: string) => void;
+  onOpenLegal?: (page: LegalPageKey) => void;
 }
 
 export const StudioFooter: React.FC<StudioFooterProps> = ({
@@ -22,6 +25,8 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
   onOpenVideo,
   onOpenMedia,
   onNavigateHome,
+  onOpenGuides,
+  onOpenLegal,
 }) => {
   const [activeModal, setActiveModal] = useState<'privacy' | 'terms' | 'about' | 'contact' | 'security' | null>(null);
   return (
@@ -254,8 +259,8 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
             <p className="text-slate-400 text-xs leading-relaxed mb-4">
               A private, fast, and 100% free web workstation suite for PDF manipulation, client image processing, professional audio editing, and comprehensive calculators.
             </p>
-            <div className="text-[11px] text-slate-500 font-mono">
-              Running live on cloud container
+            <div className="text-[11px] text-slate-400">
+              Client-side WebAssembly, HTML5 Canvas &amp; Web Audio processing.
             </div>
           </div>
         </div>
@@ -272,43 +277,85 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
             </button>
             <span>© {new Date().getFullYear()} rajvarshith.com. All rights reserved.</span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-            <button
-              type="button"
-              onClick={() => setActiveModal('about')}
+          <nav className="flex flex-wrap items-center justify-center gap-4 sm:gap-6" aria-label="Footer Links">
+            <a
+              href="/guides"
+              onClick={(e) => {
+                if (onOpenGuides && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  onOpenGuides();
+                }
+              }}
+              className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
+              Guides
+            </a>
+            <a
+              href="/about"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  if (onOpenLegal) onOpenLegal('about');
+                  else setActiveModal('about');
+                }
+              }}
               className="text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               About Us
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveModal('contact')}
+            </a>
+            <a
+              href="/contact"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  if (onOpenLegal) onOpenLegal('contact');
+                  else setActiveModal('contact');
+                }
+              }}
               className="text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               Contact Us
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveModal('privacy')}
+            </a>
+            <a
+              href="/privacy-policy"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  if (onOpenLegal) onOpenLegal('privacy-policy');
+                  else setActiveModal('privacy');
+                }
+              }}
               className="text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveModal('terms')}
+            </a>
+            <a
+              href="/terms"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  if (onOpenLegal) onOpenLegal('terms');
+                  else setActiveModal('terms');
+                }
+              }}
               className="text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               Terms of Service
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveModal('security')}
+            </a>
+            <a
+              href="/security"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  if (onOpenLegal) onOpenLegal('security');
+                  else setActiveModal('security');
+                }
+              }}
               className="text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               Security
-            </button>
-          </div>
+            </a>
+          </nav>
         </div>
       </div>
 

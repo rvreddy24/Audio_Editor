@@ -2,8 +2,9 @@ import { PdfToolKey } from '../components/pdf/types';
 import { CalculatorKey } from '../components/calculator/types';
 import { ImageToolKey } from '../components/image/types';
 
-export type ViewMode = 'home' | 'pdf' | 'audio' | 'calc' | 'image' | 'video' | 'media';
+export type ViewMode = 'home' | 'pdf' | 'audio' | 'calc' | 'image' | 'video' | 'media' | 'guides' | 'legal';
 export type AudioTabKey = 'trim' | 'convert' | 'video' | 'effects' | 'merge' | 'tags';
+export type LegalPageKey = 'about' | 'contact' | 'privacy-policy' | 'terms' | 'security';
 
 export interface RouteState {
   viewMode: ViewMode;
@@ -11,7 +12,19 @@ export interface RouteState {
   calcTool: CalculatorKey;
   imageTool?: ImageToolKey;
   audioTab?: AudioTabKey;
+  guideSlug?: string;
+  legalPage?: LegalPageKey;
 }
+
+export const VALID_LEGAL_PAGES: LegalPageKey[] = ['about', 'contact', 'privacy-policy', 'terms', 'security'];
+export const VALID_GUIDE_SLUGS: string[] = [
+  'target-kb-exam-photos',
+  'pdf-compression-and-aes-security',
+  'audio-bitrates-and-waveform-editing',
+  'mortgage-amortization-and-compound-interest',
+  'client-side-wasm-privacy-architecture',
+  'vertical-video-9-16-shorts-guide',
+];
 
 export const VALID_AUDIO_TABS: AudioTabKey[] = ['trim', 'convert', 'video', 'effects', 'merge', 'tags'];
 
@@ -171,6 +184,28 @@ export function parseRouteFromLocation(): RouteState {
     return { viewMode: 'calc', pdfTool: 'home', calcTool };
   }
 
+  // 8. Guides & Tutorials
+  if (primary === 'guides' || primary === 'guide') {
+    const guideSlug = VALID_GUIDE_SLUGS.includes(secondary) ? secondary : undefined;
+    return { viewMode: 'guides', pdfTool: 'home', calcTool: 'home', guideSlug };
+  }
+
+  // 9. Dedicated Legal & Trust Pages
+  const legalAliasMap: Record<string, LegalPageKey> = {
+    about: 'about',
+    'about-us': 'about',
+    contact: 'contact',
+    'contact-us': 'contact',
+    'privacy-policy': 'privacy-policy',
+    privacy: 'privacy-policy',
+    terms: 'terms',
+    'terms-of-service': 'terms',
+    security: 'security',
+  };
+  if (legalAliasMap[primary]) {
+    return { viewMode: 'legal', pdfTool: 'home', calcTool: 'home', legalPage: legalAliasMap[primary] };
+  }
+
   // Fallback to Home
   return { viewMode: 'home', pdfTool: 'home', calcTool: 'home' };
 }
@@ -196,6 +231,10 @@ export function buildRouteUrl(route: Partial<RouteState>): string {
       return route.pdfTool && route.pdfTool !== 'home' ? `/pdf/${route.pdfTool}` : '/pdf';
     case 'calc':
       return route.calcTool && route.calcTool !== 'home' ? `/calc/${route.calcTool}` : '/calc';
+    case 'guides':
+      return route.guideSlug ? `/guides/${route.guideSlug}` : '/guides';
+    case 'legal':
+      return `/${route.legalPage || 'about'}`;
     default:
       return '/';
   }
@@ -275,6 +314,27 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
         descLabel ||
         '22 precision calculators for mortgages, loan EMIs, compound interest, BMI, calories, fractions, statistics, unit conversions, and dual-line scientific math.';
       break;
+    case 'guides':
+      title = titleLabel
+        ? `${titleLabel} | rajvarshith.com`
+        : 'Guides & Technical Tutorials — PDF, Image, Audio & Calculators | rajvarshith.com';
+      description =
+        descLabel ||
+        'In-depth documentation and step-by-step guides for biometric exam photos, lossless PDF security, high-bitrate audio mastering, and amortization formulas.';
+      break;
+    case 'legal': {
+      const legalTitles: Record<LegalPageKey, string> = {
+        about: 'About Us — rajvarshith.com',
+        contact: 'Contact Engineering Support — rajvarshith.com',
+        'privacy-policy': 'Privacy Policy — rajvarshith.com',
+        terms: 'Terms of Service — rajvarshith.com',
+        security: 'Security & Data Protection — rajvarshith.com',
+      };
+      const key = route.legalPage || 'about';
+      title = legalTitles[key];
+      description = `${legalTitles[key]}: Privacy-first client-side web workstation engineered by Raj Varshith.`;
+      break;
+    }
   }
 
   document.title = title;
