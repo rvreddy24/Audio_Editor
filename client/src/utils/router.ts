@@ -274,16 +274,16 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
   switch (route.viewMode) {
     case 'pdf':
       title = titleLabel
-        ? `${titleLabel} — Free Online PDF Tool | rajvarshith.com`
-        : 'PDF & Office Studio — 33 Free Client-Side PDF Tools | rajvarshith.com';
+        ? `${titleLabel} | Free Online PDF Tool | rajvarshith.com`
+        : 'PDF & Office Studio (33 Free Client-Side PDF Tools) | rajvarshith.com';
       description =
         descLabel ||
         'Merge, split, compress, OCR, sign, protect, and convert PDF, Word, Excel, and PowerPoint files privately inside your browser.';
       break;
     case 'image':
       title = titleLabel
-        ? `${titleLabel} — Free Online Image Tool | rajvarshith.com`
-        : 'Image Studio — 22 Free Client-Side Photo & Passport Tools | rajvarshith.com';
+        ? `${titleLabel} | Free Online Image Tool | rajvarshith.com`
+        : 'Image Studio (22 Free Client-Side Photo & Passport Tools) | rajvarshith.com';
       description =
         descLabel ||
         'Compress images to exact KB limits, create biometric passport photos, merge photo & signature, remove backgrounds, and crop cleanly in your browser.';
@@ -291,13 +291,13 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
     case 'audio':
       title =
         route.audioTab && route.audioTab !== 'trim'
-          ? `Audio ${route.audioTab.charAt(0).toUpperCase() + route.audioTab.slice(1)} — Studio Audio Suite | rajvarshith.com`
-          : 'Audio Editor — Free Waveform Trimmer & 320 kbps Converter | rajvarshith.com';
+          ? `Audio ${route.audioTab.charAt(0).toUpperCase() + route.audioTab.slice(1)} | Studio Audio Suite | rajvarshith.com`
+          : 'Audio Editor | Free Waveform Trimmer & 320 kbps Converter | rajvarshith.com';
       description =
         'Cut audio waveforms with millisecond accuracy, convert MP3/WAV/FLAC/AAC up to 320 kbps, apply EQ effects, merge tracks, and extract audio from video.';
       break;
     case 'video':
-      title = 'Video Studio — Free Online Video Trimmer & 9:16 Shorts Cropper | rajvarshith.com';
+      title = 'Video Studio | Free Online Video Trimmer & 9:16 Shorts Cropper | rajvarshith.com';
       description =
         'Trim video clips, reframe widescreen footage into 9:16 vertical Shorts and Reels, convert to GIF, compress, and capture HD frames.';
       break;
@@ -308,8 +308,8 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
       break;
     case 'calc':
       title = titleLabel
-        ? `${titleLabel} — Free Online Calculator | rajvarshith.com`
-        : 'Calculator Studio — Financial, Health & Scientific Calculators | rajvarshith.com';
+        ? `${titleLabel} | Free Online Calculator | rajvarshith.com`
+        : 'Calculator Studio | Financial, Health & Scientific Calculators | rajvarshith.com';
       description =
         descLabel ||
         '22 precision calculators for mortgages, loan EMIs, compound interest, BMI, calories, fractions, statistics, unit conversions, and dual-line scientific math.';
@@ -317,18 +317,18 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
     case 'guides':
       title = titleLabel
         ? `${titleLabel} | rajvarshith.com`
-        : 'Guides & Technical Tutorials — PDF, Image, Audio & Calculators | rajvarshith.com';
+        : 'Guides & Technical Tutorials | PDF, Image, Audio & Calculators | rajvarshith.com';
       description =
         descLabel ||
         'In-depth documentation and step-by-step guides for biometric exam photos, lossless PDF security, high-bitrate audio mastering, and amortization formulas.';
       break;
     case 'legal': {
       const legalTitles: Record<LegalPageKey, string> = {
-        about: 'About Us — rajvarshith.com',
-        contact: 'Contact Engineering Support — rajvarshith.com',
-        'privacy-policy': 'Privacy Policy — rajvarshith.com',
-        terms: 'Terms of Service — rajvarshith.com',
-        security: 'Security & Data Protection — rajvarshith.com',
+        about: 'About Us | rajvarshith.com',
+        contact: 'Contact Engineering Support | rajvarshith.com',
+        'privacy-policy': 'Privacy Policy | rajvarshith.com',
+        terms: 'Terms of Service | rajvarshith.com',
+        security: 'Security & Data Protection | rajvarshith.com',
       };
       const key = route.legalPage || 'about';
       title = legalTitles[key];

@@ -50,7 +50,7 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
     },
     {
       q: 'Can I use rajvarshith.com on mobile phones and tablets?',
-      a: 'Yes! The entire workstation suite is engineered with responsive, touch-friendly layouts optimized for iOS, Android, tablets, laptops, and desktop computers. No app installation or third-party plugins are required—everything runs right inside your favorite mobile or desktop browser.',
+      a: 'Yes! The entire workstation suite is engineered with responsive, touch-friendly layouts optimized for iOS, Android, tablets, laptops, and desktop computers. No app installation or third-party plugins are required, since everything runs right inside your favorite mobile or desktop browser.',
     },
     {
       q: 'Are the financial and health calculations accurate?',
@@ -141,7 +141,7 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
                 Completely Free & Open
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                No sign-ups, no monthly subscriptions, and no paywalls. Every utility—from OCR text extraction to passport photo formatting and amortization tables—is free for everyone.
+                No sign-ups, no monthly subscriptions, and no paywalls. Every utility, from OCR text extraction to passport photo formatting and amortization tables, is free for everyone.
               </p>
             </div>
 

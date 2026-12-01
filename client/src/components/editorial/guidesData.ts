@@ -31,8 +31,8 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       {
         heading: 'Why Exam & Visa Portals Reject Valid Photographs',
         paragraphs: [
-          'Online submission portals—including UPSC, SSC, IBPS, GATE, NEET, passport renewal offices, and Schengen visa portals—validate uploaded JPG and PNG files against three independent constraints: maximum file size in kilobytes (typically 20KB to 50KB for portraits and 10KB to 20KB for signatures), exact aspect ratio or pixel dimensions, and embedded print DPI headers.',
-          'When you capture a photo on a modern smartphone, the camera outputs a 3–8 MB file at 4000×3000 pixels. Naively reducing JPEG quality to 5% leaves severe compression blocking around facial features and handwritten signature strokes, while naive cropping without adjusting compression triggers file-size validation rejections.',
+          'Online submission portals (including UPSC, SSC, IBPS, GATE, NEET, passport renewal offices, and Schengen visa portals) validate uploaded JPG and PNG files against three independent constraints: maximum file size in kilobytes (typically 20KB to 50KB for portraits and 10KB to 20KB for signatures), exact aspect ratio or pixel dimensions, and embedded print DPI headers.',
+          'When you capture a photo on a modern smartphone, the camera outputs a 3-8 MB file at 4000×3000 pixels. Naively reducing JPEG quality to 5% leaves severe compression blocking around facial features and handwritten signature strokes, while naive cropping without adjusting compression triggers file-size validation rejections.',
         ],
       },
       {
@@ -43,7 +43,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         bullets: [
           'Quality Search Range: Iteratively tests JPEG quantization factors between balanced perceptual quality floors (0.45 to 0.95) to find the highest possible sharpness that stays strictly under your KB cap.',
           'Adaptive Bicubic Downscaling: When quality adjustments alone cannot fit an image under tight limits such as 20KB, the canvas proportionally scales dimensions down step-by-step and applies a light 3×3 unsharp mask convolution so eyes, edges, and handwritten ink remain crisp.',
-          'Non-Destructive KB Increase: When portals require a minimum file size (for instance, at least 50KB) for an already crisp scan, our Increase KB tool inserts compliant JPEG comment (COM) markers or PNG tEXt chunks—passing portal checks with zero pixel re-compression loss.',
+          'Non-Destructive KB Increase: When portals require a minimum file size (for instance, at least 50KB) for an already crisp scan, our Increase KB tool inserts compliant JPEG comment (COM) markers or PNG tEXt chunks, passing portal checks with zero pixel re-compression loss.',
         ],
       },
       {
@@ -56,7 +56,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       {
         heading: 'Best Practices for Scanned Handwritten Signatures',
         paragraphs: [
-          'Sign with dark blue or black ink on unlined white paper under even lighting to avoid phone shadows. Using the Signature Resizer automatically whitens paper shadows above threshold luminance, boosts stroke contrast, and targets 10KB–20KB so portals accept the scan on the first upload.',
+          'Sign with dark blue or black ink on unlined white paper under even lighting to avoid phone shadows. Using the Signature Resizer automatically whitens paper shadows above threshold luminance, boosts stroke contrast, and targets 10KB to 20KB so portals accept the scan on the first upload.',
         ],
       },
     ],
@@ -73,10 +73,10 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     relatedStudioLabel: 'Open PDF & Office Studio',
     sections: [
       {
-        heading: 'Why PDF Files Become Bloated — And How Compression Shrinks Them',
+        heading: 'Why PDF Files Become Bloated and How Compression Shrinks Them',
         paragraphs: [
           'PDF files combine vector paths, embedded font subsets, metadata XML, and raster images. Exported scans or Word-to-PDF files often store uncompressed object dictionaries, duplicate font streams across pages, or oversized embedded images.',
-          'Our PDF Compressor applies Flate/object stream compression (`useObjectStreams`) and removes redundant metadata structures while leaving vector typography completely crisp—meaning legal contracts, resumes, and academic papers shrink significantly without blurry text.',
+          'Our PDF Compressor applies Flate/object stream compression (`useObjectStreams`) and removes redundant metadata structures while leaving vector typography completely crisp, so legal contracts, resumes, and academic papers shrink significantly without blurry text.',
         ],
       },
       {
@@ -123,8 +123,8 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         bullets: [
           'MP3 (320 kbps CBR via LAME): Studio-grade compressed compatibility across virtually every phone, car stereo, and podcast platform while retaining high-frequency transient detail.',
           'WAV (16-bit / 24-bit PCM): Uncompressed raw waveform samples ideal for video editors, DAWs, and archival mastering where zero perceptual compression is desired.',
-          'FLAC (Free Lossless Audio Codec): Bit-for-bit identical audio to WAV while consuming 40%–55% less disk space.',
-          'AAC / M4A & OPUS: High-efficiency modern containers preferred by mobile ecosystems and web streaming platforms at lower bitrates (128k–256k).',
+          'FLAC (Free Lossless Audio Codec): Bit-for-bit identical audio to WAV while consuming 40% to 55% less disk space.',
+          'AAC / M4A & OPUS: High-efficiency modern containers preferred by mobile ecosystems and web streaming platforms at lower bitrates (128k to 256k).',
         ],
       },
       {
@@ -136,7 +136,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       {
         heading: 'Preventing Digital Clipping During Gain Boost & Normalization',
         paragraphs: [
-          'Simply multiplying waveform amplitude by 200% pushes loud peaks past 0 dBFS, creating harsh crackling distortion known as digital clipping. Our Audio Effects & Volume processor automatically inserts a lookahead soft limiter (`alimiter`) above 100% gain and supports EBU R128 loudness normalization (`-14 LUFS`)—making quiet recordings loud, punchy, and distortion-free.',
+          'Simply multiplying waveform amplitude by 200% pushes loud peaks past 0 dBFS, creating harsh crackling distortion known as digital clipping. Our Audio Effects & Volume processor automatically inserts a lookahead soft limiter (`alimiter`) above 100% gain and supports EBU R128 loudness normalization (`-14 LUFS`), making quiet recordings loud, punchy, and distortion-free.',
         ],
       },
     ],
@@ -162,7 +162,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       {
         heading: 'Auto Loan Trade-In Tax Credits Explained',
         paragraphs: [
-          'In many jurisdictions, trading in an existing vehicle reduces the taxable purchase basis before sales tax is calculated: Taxable Amount = Vehicle Price − Trade-In Value. Total Financed Amount then adds sales tax and subtracts both trade-in equity and cash down payment—significantly lowering total interest over a 60- or 72-month term.',
+          'In many jurisdictions, trading in an existing vehicle reduces the taxable purchase basis before sales tax is calculated: Taxable Amount = Vehicle Price - Trade-In Value. Total Financed Amount then adds sales tax and subtracts both trade-in equity and cash down payment, significantly lowering total interest over a 60- or 72-month term.',
         ],
       },
       {
@@ -180,7 +180,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     readTime: '4 min read',
     updatedDate: 'December 2026',
     summary:
-      'Discover how modern web standards—HTML5 Canvas, WebAssembly (Wasm), and Web Audio API—process PDFs, photos, and calculations locally inside your device sandbox without server storage.',
+      'Discover how modern web standards (HTML5 Canvas, WebAssembly (Wasm), and Web Audio API) process PDFs, photos, and calculations locally inside your device sandbox without server storage.',
     relatedStudio: 'pdf',
     relatedStudioLabel: 'Explore Privacy-First Tools',
     sections: [

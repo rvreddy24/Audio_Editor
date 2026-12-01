@@ -395,7 +395,7 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                     <strong>rajvarshith.com</strong> is a multi-disciplinary online productivity workstation suite developed and maintained by independent software engineer <strong>Raj Varshith</strong>.
                   </p>
                   <p>
-                    Our mission is to democratize high-grade digital utilities—ranging from PDF manipulation and biometric passport photo preparation to multitrack audio cutting and financial modeling—without forcing users into monthly paywalls, intrusive tracking, or mandatory user accounts.
+                    Our mission is to make high-grade digital utilities accessible to everyone, ranging from PDF manipulation and biometric passport photo preparation to multitrack audio cutting and financial modeling, without forcing users into monthly paywalls, intrusive tracking, or mandatory user accounts.
                   </p>
                   <h4 className="text-white font-semibold text-sm">Why We Built It</h4>
                   <p>

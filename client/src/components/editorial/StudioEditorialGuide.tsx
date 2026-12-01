@@ -44,7 +44,7 @@ const STUDIO_GUIDES: Record<
     ],
     steps: [
       'Choose any of the 33 utilities above (such as Merge PDF, Split PDF, Compress, OCR, or Word to PDF).',
-      'Drag and drop one or more files into the dropzone—page thumbnails and options render immediately.',
+      'Drag and drop one or more files into the dropzone. Page thumbnails and options render immediately.',
       'Adjust compression tier, page ranges, rotation angles, or digital signatures in real time.',
       'Download your finished document instantly with zero watermarks or page-count paywalls.',
     ],
@@ -81,7 +81,7 @@ const STUDIO_GUIDES: Record<
       },
     ],
     steps: [
-      'Select the exact utility you need—Target KB Compressor, Passport Photo Maker, Photo+Signature Joiner, or Background Remover.',
+      'Select the exact utility you need, such as Target KB Compressor, Passport Photo Maker, Photo+Signature Joiner, or Background Remover.',
       'Upload your JPG, PNG, or WebP file right from your computer or phone gallery.',
       'Fine-tune sliders (KB target, head zoom, tolerance, or privacy blur boxes) using live real-time previews.',
       'Download the exact-sized image ready for portal submission or print.',
@@ -177,7 +177,7 @@ const STUDIO_GUIDES: Record<
     badge: 'Multimedia Production Suite',
     heading: 'Unified Browser Audio & Video Editing Architecture',
     intro:
-      'Switch seamlessly between our Video Studio timeline and Waveform Audio Workstation depending on your workflow—both backed by studio FFmpeg 8.x processing pipelines with millisecond seek precision and high-bitrate codec presets.',
+      'Switch seamlessly between our Video Studio timeline and Waveform Audio Workstation depending on your workflow. Both are backed by studio FFmpeg 8.x processing pipelines with millisecond seek precision and high-bitrate codec presets.',
     guideSlug: 'audio-bitrates-and-waveform-editing',
     guideLabel: 'Read Guide: Audio Bitrates & Mastering Formats',
     highlights: [
@@ -232,7 +232,7 @@ const STUDIO_GUIDES: Record<
       },
     ],
     steps: [
-      'Filter by Scientific, Financial, Health, Math, or Everyday categories above—or search by name.',
+      'Filter by Scientific, Financial, Health, Math, or Everyday categories above, or search by name.',
       'Enter your figures cleanly using either Metric or US Imperial units (auto-synchronized on health tools).',
       'Inspect real-time breakdowns, year-by-year payoff schedules, and summary insights instantaneously in your browser.',
     ],

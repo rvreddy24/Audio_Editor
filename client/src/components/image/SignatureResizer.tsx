@@ -93,7 +93,7 @@ export const SignatureResizer: React.FC<SignatureResizerProps> = ({ onBack }) =>
           <span>Signature Resizer & Cleaner</span>
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-2 max-w-xl mx-auto">
-          Crop digital signatures, clean grey paper shadows, and compress strictly under 10KB–20KB for recruitment forms.
+          Crop digital signatures, clean grey paper shadows, and compress strictly under 10KB to 20KB for recruitment forms.
         </p>
       </div>
 

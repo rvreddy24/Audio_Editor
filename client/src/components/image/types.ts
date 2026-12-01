@@ -64,7 +64,7 @@ export const IMAGE_TOOLS: ImageToolMeta[] = [
   {
     key: 'signature-resizer',
     title: 'Signature Resizer & Cleaner',
-    shortDesc: 'Crop digital signatures, clean grey paper shadows, and compress strictly under 10KB–20KB for recruitment forms.',
+    shortDesc: 'Crop digital signatures, clean grey paper shadows, and compress strictly under 10KB to 20KB for recruitment forms.',
     category: 'official',
     badge: 'Fast',
     icon: 'PenTool',

@@ -366,14 +366,14 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
                 <div className="mt-6 space-y-2.5 text-xs border-t border-slate-800 pt-4">
                   <div className="flex justify-between text-slate-300">
                     <span>Healthy BMI Range:</span>
-                    <span className="font-mono text-emerald-400 font-bold">18.5 – 24.9 kg/m²</span>
+                    <span className="font-mono text-emerald-400 font-bold">18.5 - 24.9 kg/m²</span>
                   </div>
                   <div className="flex justify-between text-slate-300">
                     <span>Ideal Weight for Your Height:</span>
                     <span className="font-mono text-white font-bold">
                       {unitMode === 'metric'
-                        ? `${minNormalWeight.toFixed(1)} kg – ${maxNormalWeight.toFixed(1)} kg`
-                        : `${(minNormalWeight * 2.20462).toFixed(1)} lbs – ${(maxNormalWeight * 2.20462).toFixed(1)} lbs`}
+                        ? `${minNormalWeight.toFixed(1)} kg - ${maxNormalWeight.toFixed(1)} kg`
+                        : `${(minNormalWeight * 2.20462).toFixed(1)} lbs - ${(maxNormalWeight * 2.20462).toFixed(1)} lbs`}
                     </span>
                   </div>
                 </div>
@@ -830,7 +830,7 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
                   <div className="flex justify-between text-slate-300">
                     <span>Healthy WHO BMI Range:</span>
                     <span className="font-mono font-bold text-emerald-400">
-                      {minNormalWeight.toFixed(1)} – {maxNormalWeight.toFixed(1)} kg
+                      {minNormalWeight.toFixed(1)} - {maxNormalWeight.toFixed(1)} kg
                     </span>
                   </div>
                 </div>

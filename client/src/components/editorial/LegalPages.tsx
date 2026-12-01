@@ -68,7 +68,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               Ethical Web Engineering Dedicated to User Privacy
             </h1>
             <p>
-              <strong>rajvarshith.com</strong> is an independent online productivity workstation built and maintained by software engineer <strong>Raj Varshith Reddy Malgireddy</strong>. The platform unifies more than 70 practical utilities across four specialized domains—PDF &amp; Office document processing, biometric image preparation, studio audio/video editing, and financial &amp; scientific calculators.
+              <strong>rajvarshith.com</strong> is an independent online productivity workstation built and maintained by software engineer <strong>Raj Varshith Reddy Malgireddy</strong>. The platform brings together more than 70 practical utilities across four specialized areas: PDF &amp; Office document processing, biometric image preparation, studio audio/video editing, and financial &amp; scientific calculators.
             </p>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">Why We Built This Platform</h2>
             <p>
@@ -145,7 +145,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               <span>Privacy Policy</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Privacy Policy — rajvarshith.com
+              Privacy Policy | rajvarshith.com
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Last updated: December 1, 2026
@@ -216,7 +216,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               <span>Terms of Service</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Terms of Service — rajvarshith.com
+              Terms of Service | rajvarshith.com
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Last updated: December 1, 2026

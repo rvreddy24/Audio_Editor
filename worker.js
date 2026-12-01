@@ -69,31 +69,31 @@ const VALID_GUIDE_META = {
 
 const LEGAL_PAGE_META = {
   about: {
-    title: 'About Us — rajvarshith.com',
-    h1: 'About rajvarshith.com — Ethical Client-Side Web Engineering',
+    title: 'About Us | rajvarshith.com',
+    h1: 'About rajvarshith.com: Ethical Client-Side Web Engineering',
     description: 'Learn about independent engineer Raj Varshith Reddy Malgireddy and the privacy-first mission powering rajvarshith.com.',
     body: `<article class="seo-card"><h2>Independent, Free &amp; Privacy-First Productivity Platform</h2><p><strong>rajvarshith.com</strong> is developed and maintained by independent software engineer <strong>Raj Varshith Reddy Malgireddy</strong>. Our mission is to provide 70+ studio-grade utilities across PDF manipulation, biometric image preparation, audio/video production, and financial &amp; scientific calculations without paywalls, mandatory accounts, or permanent server storage.</p><p>Core document and graphic workflows execute strictly inside your browser sandbox using WebAssembly, HTML5 Canvas, and Web Audio APIs. Contact inquiries are welcomed anytime at <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>.</p></article>`,
   },
   contact: {
-    title: 'Contact Engineering Support — rajvarshith.com',
+    title: 'Contact Engineering Support | rajvarshith.com',
     h1: 'Contact Us & Engineering Support',
     description: 'Reach Raj Varshith for feedback, bug reports, accessibility notes, or business inquiries at rajvarshithreddy@gmail.com.',
     body: `<article class="seo-card"><h2>Get in Touch</h2><p>We welcome community feedback, new utility requests, and bug reports. Our official engineering and business support address is <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>. We aim to respond to all inquiries within 24 to 48 business hours.</p></article>`,
   },
   'privacy-policy': {
-    title: 'Privacy Policy — rajvarshith.com',
-    h1: 'Privacy Policy — rajvarshith.com',
+    title: 'Privacy Policy | rajvarshith.com',
+    h1: 'Privacy Policy | rajvarshith.com',
     description: 'Official Privacy Policy covering local browser execution, ephemeral media handling, Google AdSense cookies, and user privacy rights.',
     body: `<article class="seo-card"><h2>1. Local Browser Processing &amp; Zero File Retention</h2><p>Core PDF, Image, and Calculator suites execute locally inside your browser memory using HTML5 Canvas, JavaScript, and WebAssembly APIs. Ephemeral FFmpeg/QPDF tasks transmit strictly over encrypted HTTPS connections and are automatically purged after completion.</p><h2>2. Google AdSense &amp; Third-Party Cookies</h2><p>Third-party vendors, including Google, use cookies to serve ads based on user visits to this website or other websites on the internet. Users may opt out of personalized advertising by visiting Google Ads Settings (adssettings.google.com) or aboutads.info.</p><h2>3. Privacy Contact</h2><p>For privacy inquiries, email <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>.</p></article>`,
   },
   terms: {
-    title: 'Terms of Service — rajvarshith.com',
-    h1: 'Terms of Service — rajvarshith.com',
+    title: 'Terms of Service | rajvarshith.com',
+    h1: 'Terms of Service | rajvarshith.com',
     description: 'Terms of Service governing permitted usage, ownership of processed files, and calculation disclaimers on rajvarshith.com.',
-    body: `<article class="seo-card"><h2>Terms &amp; Usage Guidelines</h2><p>All tools on rajvarshith.com are provided free for personal, educational, and commercial workflows. Users retain 100% copyright and ownership over all processed files. Outputs and financial/health calculators are provided on an &quot;as is&quot; basis—always verify critical figures independently with qualified professionals.</p></article>`,
+    body: `<article class="seo-card"><h2>Terms &amp; Usage Guidelines</h2><p>All tools on rajvarshith.com are provided free for personal, educational, and commercial workflows. Users retain 100% copyright and ownership over all processed files. Outputs and financial/health calculators are provided on an &quot;as is&quot; basis. Always verify critical figures independently with qualified professionals.</p></article>`,
   },
   security: {
-    title: 'Security & Data Protection — rajvarshith.com',
+    title: 'Security & Data Protection | rajvarshith.com',
     h1: 'Security & Data Protection Architecture',
     description: 'Learn how browser sandboxing, AES-256 PDF encryption, and Cloudflare TLS 1.3 transport protect data on rajvarshith.com.',
     body: `<article class="seo-card"><h2>Defense-in-Depth Browser Security</h2><p>Files opened in client-side PDF and Image tools never leave volatile browser tab RAM and are wiped upon closing the tab. PDF password protection uses 256-bit AES encryption, and all network routes enforce TLS 1.3 HTTPS. Report vulnerabilities to <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>.</p></article>`,
@@ -160,10 +160,10 @@ function resolveRouteSeo(pathname) {
       isKnownRoute: true,
       canonicalUrl: `${CANONICAL_ORIGIN}${clean}`,
       title: label
-        ? `${label} — Free Online PDF Tool | rajvarshith.com`
-        : 'PDF & Office Studio — 33 Free Client-Side PDF Tools | rajvarshith.com',
+        ? `${label} | Free Online PDF Tool | rajvarshith.com`
+        : 'PDF & Office Studio (33 Free Client-Side PDF Tools) | rajvarshith.com',
       description: desc,
-      h1: label ? `${label} — Online PDF Workstation` : 'PDF & Office Workstation — 33 Free Tools',
+      h1: label ? `${label}: Online PDF Workstation` : 'PDF & Office Workstation (33 Free Tools)',
       mainHtml: `<article class="seo-card"><h2>${label || 'Complete Client-Side PDF &amp; Office Suite'}</h2><p>${desc}</p><p>Unlike cloud proxies that upload confidential contracts and resumes to remote storage, our PDF studio utilizes object-stream compression, local Tesseract OCR recognition, digital signature stamping, and 256-bit AES encryption. Supported workflows include Merge, Split, Compress, Word/Excel/PPT to PDF, PDF to Word/Excel/JPG, Repair Xref, Crop, Redact, and Watermark.</p><p>Explore our technical guide: <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">Lossless PDF Compression &amp; AES-256 Encryption Explained</a>.</p></article>`,
     };
   }
@@ -177,10 +177,10 @@ function resolveRouteSeo(pathname) {
       isKnownRoute: true,
       canonicalUrl: `${CANONICAL_ORIGIN}${clean}`,
       title: label
-        ? `${label} — Free Online Image Tool | rajvarshith.com`
-        : 'Image Studio — 22 Free Client-Side Photo & Passport Tools | rajvarshith.com',
+        ? `${label} | Free Online Image Tool | rajvarshith.com`
+        : 'Image Studio (22 Free Client-Side Photo & Passport Tools) | rajvarshith.com',
       description: desc,
-      h1: label ? `${label} — Client-Side Image Studio` : 'Image Studio & Document Preparation — 22 Tools',
+      h1: label ? `${label}: Client-Side Image Studio` : 'Image Studio & Document Preparation (22 Tools)',
       mainHtml: `<article class="seo-card"><h2>${label || 'Biometric Passport Photos &amp; Target KB Image Studio'}</h2><p>${desc}</p><p>Powered by HTML5 Canvas acceleration, Image Studio performs iterative binary-search compression to hit strict 20KB, 50KB, and 100KB recruitment portal caps, formats 300 DPI India/US/UK/EU passport photos with Name &amp; Date of Photo banners, removes backgrounds with color de-fringing, redacts private text, and strips GPS EXIF metadata.</p><p>Read our detailed walkthrough: <a href="/guides/target-kb-exam-photos" style="color:#f97316;">How Biometric Passport Photos &amp; Target KB Limits Work</a>.</p></article>`,
     };
   }
@@ -192,10 +192,10 @@ function resolveRouteSeo(pathname) {
       isKnownRoute: true,
       canonicalUrl: `${CANONICAL_ORIGIN}${clean}`,
       title: label
-        ? `Audio ${label} — Studio Audio Suite | rajvarshith.com`
-        : 'Audio Editor — Free Waveform Trimmer & 320 kbps Converter | rajvarshith.com',
+        ? `Audio ${label} | Studio Audio Suite | rajvarshith.com`
+        : 'Audio Editor | Free Waveform Trimmer & 320 kbps Converter | rajvarshith.com',
       description: desc,
-      h1: label ? `Audio ${label} — Pro Audio Workstation` : 'Pro Audio Editor & 320 kbps Format Converter',
+      h1: label ? `Audio ${label}: Pro Audio Workstation` : 'Pro Audio Editor & 320 kbps Format Converter',
       mainHtml: `<article class="seo-card"><h2>${label ? `Audio ${label}` : 'Waveform Editor, 320 kbps Converter &amp; Audio Effects'}</h2><p>${desc}</p><p>Visualize peaks up to 5× zoom with the Web Audio API, splice middle sections cleanly, encode studio 320 kbps MP3 or uncompressed WAV PCM at 44.1 kHz / 48 kHz / 96 kHz, normalize loudness to -14 LUFS, and apply brickwall soft limiting to prevent clipping.</p><p>Related tutorial: <a href="/guides/audio-bitrates-and-waveform-editing" style="color:#f97316;">MP3 320 kbps vs WAV vs FLAC Explained</a>.</p></article>`,
     };
   }
@@ -205,9 +205,9 @@ function resolveRouteSeo(pathname) {
     return {
       isKnownRoute: true,
       canonicalUrl: `${CANONICAL_ORIGIN}/video`,
-      title: 'Video Studio — Free Online Video Trimmer & 9:16 Shorts Cropper | rajvarshith.com',
+      title: 'Video Studio | Free Online Video Trimmer & 9:16 Shorts Cropper | rajvarshith.com',
       description: desc,
-      h1: 'Video Studio — Trimmer, 9:16 Shorts Reframer & GIF Converter',
+      h1: 'Video Studio: Trimmer, 9:16 Shorts Reframer & GIF Converter',
       mainHtml: `<article class="seo-card"><h2>Online Video Trimmer, 9:16 Shorts Cropper &amp; Frame Snapshots</h2><p>${desc}</p><p>Step frame-by-frame (-0.1s / +0.1s), reframe horizontal clips into 9:16 vertical video using horizontal pan, blurred Gaussian backdrops, or letterboxing with even-pixel H.264 alignment, and export crisp MP4, WebM VP9, or animated GIF clips.</p><p>Related guide: <a href="/guides/vertical-video-9-16-shorts-guide" style="color:#f97316;">Framing Landscape Footage for 9:16 Vertical Shorts</a>.</p></article>`,
     };
   }
@@ -233,8 +233,8 @@ function resolveRouteSeo(pathname) {
       isKnownRoute: true,
       canonicalUrl: `${CANONICAL_ORIGIN}${clean}`,
       title: label
-        ? `${label} Calculator — Free Online Calculator | rajvarshith.com`
-        : 'Calculator Studio — Financial, Health & Scientific Calculators | rajvarshith.com',
+        ? `${label} Calculator | Free Online Calculator | rajvarshith.com`
+        : 'Calculator Studio | Financial, Health & Scientific Calculators | rajvarshith.com',
       description: desc,
       h1: label ? `${label} Calculator` : 'Financial, Health & Scientific Calculator Studio',
       mainHtml: `<article class="seo-card"><h2>${label ? `${label} Calculator` : '22 Precision Calculators Across 5 Categories'}</h2><p>${desc}</p><p>Built strictly from published equations: fixed French mortgage and EMI amortization, dealer trade-in auto loan financing, Annuity Due compound growth, WHO BMI, Mifflin-St Jeor BMR, US Navy body fat percentage, Euclidean GCD fractions, sample variance, cryptographic rejection-sampled RNG, and 33 unit conversions.</p><p>Formula breakdown: <a href="/guides/mortgage-amortization-and-compound-interest" style="color:#f97316;">Mortgage Amortization &amp; Compound Interest Math Explained</a>.</p></article>`,

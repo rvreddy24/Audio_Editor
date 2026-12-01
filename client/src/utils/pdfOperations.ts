@@ -746,7 +746,7 @@ export async function convertPdfToDocx(
           new Paragraph({
             children: [
               new TextRun({
-                text: '— Document Visual Reference —',
+                text: '- Document Visual Reference -',
                 italics: true,
                 size: 18,
                 color: '888888',
