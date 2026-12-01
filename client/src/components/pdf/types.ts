@@ -328,7 +328,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'unlock',
     title: 'Unlock PDF',
-    shortDesc: 'Remove PDF password security, giving you the freedom to use your PDFs as you want.',
+    shortDesc: 'Decrypt a PDF document you own or are authorized to access using its current password.',
     category: 'security',
     badgeColor: 'bg-pink-600',
     iconName: 'Unlock',

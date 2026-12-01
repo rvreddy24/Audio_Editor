@@ -847,7 +847,7 @@ export function App() {
             activeCalc={activeCalc}
             onSelectCalc={(key: CalculatorKey) => handleOpenCalc(key)}
           />
-          {activeCalc === 'home' && <StudioEditorialGuide studio="calc" onOpenGuide={handleOpenGuides} />}
+          <StudioEditorialGuide studio="calc" onOpenGuide={handleOpenGuides} />
         </main>
       )}
 

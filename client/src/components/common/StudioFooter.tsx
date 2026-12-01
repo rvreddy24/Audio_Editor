@@ -399,10 +399,10 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                   </p>
                   <h4 className="text-white font-semibold text-sm">Why We Built It</h4>
                   <p>
-                    Most online file conversion tools force users to upload sensitive personal documents, contracts, tax files, and private photos to unknown remote servers. rajvarshith.com was engineered from the ground up to execute all primary tasks <strong>100% locally in your browser memory</strong> using modern WebAssembly (Wasm) and HTML5 client APIs.
+                    Most online file conversion tools force users to upload sensitive personal documents, contracts, tax files, and private photos onto remote storage. rajvarshith.com executes core PDF, image, and calculator workflows <strong>locally in your browser memory</strong> using WebAssembly (Wasm) and HTML5 client APIs, while media conversions run ephemerally without retention.
                   </p>
                   <p>
-                    Your files never leave your computer or mobile phone. We believe privacy should be the default standard, not an expensive premium feature.
+                    We believe strong privacy defaults and zero paywalls should be accessible to everyone.
                   </p>
                 </>
               ) : activeModal === 'contact' ? (
@@ -414,9 +414,7 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                   <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
                     <p className="text-white font-semibold">Engineering & Official Contact Email:</p>
                     <a
-                      href="https://mail.google.com/mail/?view=cm&fs=1&to=rajvarshithreddy@gmail.com&su=Support%20Inquiry"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href="mailto:rajvarshithreddy@gmail.com?subject=Support%20Inquiry"
                       className="text-orange-400 hover:underline font-mono text-sm block"
                     >
                       rajvarshithreddy@gmail.com
@@ -430,33 +428,40 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
               ) : activeModal === 'privacy' ? (
                 <>
                   <p className="text-slate-400">
-                    Last updated: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                    Last updated: December 1, 2026
                   </p>
                   <h4 className="text-white font-semibold text-sm">1. Commitment to Privacy</h4>
                   <p>
-                    At <strong className="text-white">rajvarshith.com</strong>, we are committed to user privacy. The majority of our PDF, image, audio, video, and calculation tools execute 100% locally in your web browser using modern WebAssembly and client-side JavaScript APIs.
+                    At <strong className="text-white">rajvarshith.com</strong>, core PDF, image, and calculation tools execute locally in your web browser using WebAssembly and client-side JavaScript APIs with zero cloud retention.
                   </p>
 
-                  <h4 className="text-white font-semibold text-sm">2. Server File Handling</h4>
+                  <h4 className="text-white font-semibold text-sm">2. Ephemeral Server File Handling</h4>
                   <p>
-                    For complex media operations (such as high-definition video conversions or advanced audio processing), files are temporarily processed via an isolated, encrypted server container. Files are never viewed by humans, never sold, and are automatically deleted immediately after completion or within 2 hours maximum.
+                    For server-grade media operations (such as FFmpeg video conversions, heavy audio encoding, and QPDF 256-bit AES encryption), files transmit strictly over encrypted HTTPS and are automatically purged immediately after export.
                   </p>
 
-                  <h4 className="text-white font-semibold text-sm">3. Advertising Partners & Cookies (Google AdSense)</h4>
+                  <h4 className="text-white font-semibold text-sm">3. Advertising Partners &amp; Cookies (Google AdSense)</h4>
                   <p>
-                    We use third-party advertising companies, including Google AdSense, to serve ads when you visit our website. Google uses cookies (including the DoubleClick cookie) to serve ads based on prior visits to our website or other sites on the Internet.
-                  </p>
-                  <p>
-                    You may opt out of personalized advertising by visiting{' '}
+                    Third-party vendors, including Google AdSense, use cookies and web beacons to serve ads based on prior visits to our website or other sites on the internet. Review{' '}
                     <a
-                      href="https://adssettings.google.com"
+                      href="https://policies.google.com/technologies/partner-sites"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-indigo-400 hover:underline"
                     >
-                      Google Ads Settings
-                    </a>{' '}
-                    or via{' '}
+                      how Google uses partner-site data
+                    </a>.
+                  </p>
+                  <p>
+                    You may opt out of personalized advertising by visiting{' '}
+                    <a
+                      href="https://myadcenter.google.com/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-indigo-400 hover:underline"
+                    >
+                      Google My Ad Center
+                    </a>,{' '}
                     <a
                       href="https://www.aboutads.info/choices/"
                       target="_blank"
@@ -464,47 +469,48 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                       className="text-indigo-400 hover:underline"
                     >
                       aboutads.info
+                    </a>, or{' '}
+                    <a
+                      href="https://optout.networkadvertising.org/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-indigo-400 hover:underline"
+                    >
+                      networkadvertising.org
                     </a>.
                   </p>
 
                   <h4 className="text-white font-semibold text-sm">4. Contact Information</h4>
                   <p>
-                    If you have questions regarding this privacy policy or our data practices, contact us at{' '}
-                    <span className="text-indigo-400 font-mono">rajvarshithreddy@gmail.com</span>.
+                    If you have questions regarding this privacy policy or consent preferences, contact us at{' '}
+                    <a href="mailto:rajvarshithreddy@gmail.com" className="text-indigo-400 hover:underline font-mono">rajvarshithreddy@gmail.com</a>.
                   </p>
                 </>
               ) : activeModal === 'security' ? (
                 <>
                   <div className="flex items-center gap-2 mb-2">
                     <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                    <h4 className="text-white font-semibold text-sm">Security & Data Protection Architecture</h4>
+                    <h4 className="text-white font-semibold text-sm">Security &amp; Data Protection Architecture</h4>
                   </div>
                   <p>
-                    At <strong className="text-white">rajvarshith.com</strong>, security and confidentiality are foundational architecture principles. Unlike traditional cloud services that upload files to remote servers, our workstation executes all operations <strong>100% locally inside your browser sandbox</strong>.
+                    At <strong className="text-white">rajvarshith.com</strong>, security and confidentiality are foundational architecture principles across both browser-sandbox and ephemeral HTTPS tasks.
                   </p>
 
-                  <h4 className="text-white font-semibold text-sm mt-3">1. Zero Server Storage & Client-Side Sandbox</h4>
+                  <h4 className="text-white font-semibold text-sm mt-3">1. Client-Side Browser Sandbox</h4>
                   <p>
-                    Your PDFs, identity documents, private photos, and audio files never leave your device. All processing happens in volatile browser memory using WebAssembly (Wasm) and HTML5 client APIs. When you close or refresh your tab, all memory is immediately wiped and garbage-collected.
+                    Core PDF, image, and calculator operations happen in volatile browser memory using WebAssembly (Wasm) and HTML5 client APIs. When you close or refresh your tab, temporary memory buffers are cleared automatically.
                   </p>
 
-                  <h4 className="text-white font-semibold text-sm mt-3">2. AES-256 Bit Encryption</h4>
+                  <h4 className="text-white font-semibold text-sm mt-3">2. AES-256 Encryption &amp; TLS 1.3 Transport</h4>
                   <p>
-                    Security utilities such as our PDF Protect engine utilize industry-standard AES-256 bit encryption directly in memory. Password keys are never sent over any network.
+                    All connections to rajvarshith.com are encrypted end-to-end with TLS 1.3 over Cloudflare&apos;s edge network with HSTS headers. PDF password protection applies 256-bit AES encryption ephemerally with zero storage.
                   </p>
 
-                  <h4 className="text-white font-semibold text-sm mt-3">3. Transport Security (TLS 1.3 / HTTPS)</h4>
-                  <p>
-                    All connections to rajvarshith.com are encrypted end-to-end with TLS 1.3 over Cloudflare&apos;s global secure edge network, enforcing strict HTTP Strict Transport Security (HSTS) headers.
-                  </p>
-
-                  <h4 className="text-white font-semibold text-sm mt-3">4. Security Vulnerability Reporting</h4>
+                  <h4 className="text-white font-semibold text-sm mt-3">3. Security Vulnerability Reporting</h4>
                   <p>
                     We welcome responsible disclosure from security researchers and users. To report a security issue, contact our engineering team directly at{' '}
                     <a
-                      href="https://mail.google.com/mail/?view=cm&fs=1&to=rajvarshithreddy@gmail.com&su=Security%20Vulnerability%20Report"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href="mailto:rajvarshithreddy@gmail.com?subject=Security%20Vulnerability%20Report"
                       className="text-orange-400 hover:underline font-mono"
                     >
                       rajvarshithreddy@gmail.com

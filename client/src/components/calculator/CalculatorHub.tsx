@@ -148,6 +148,9 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({ activeCalc, onSele
         {['age', 'date', 'hours', 'tip', 'unit-converter'].includes(activeCalc) && (
           <EverydayCalcs toolKey={activeCalc} onBack={() => onSelectCalc('home')} />
         )}
+        <p className="mt-6 text-[11px] text-center text-slate-500 dark:text-slate-400 max-w-3xl mx-auto">
+          Educational &amp; Informational Disclaimer: All calculations are provided for estimation and informational purposes only and do not constitute financial, tax, legal, or medical advice.
+        </p>
       </div>
     );
   }

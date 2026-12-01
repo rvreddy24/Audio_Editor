@@ -83,9 +83,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               <li><strong>Accessible Across Devices:</strong> Fully responsive layouts built for desktop, tablet, and mobile browsers.</li>
               <li><strong>Direct Support:</strong> Real engineering support reachable at{' '}
                 <a
-                  href="https://mail.google.com/mail/?view=cm&fs=1&to=rajvarshithreddy@gmail.com&su=About%20rajvarshith.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="mailto:rajvarshithreddy@gmail.com?subject=About%20rajvarshith.com"
                   className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
                 >
                   rajvarshithreddy@gmail.com
@@ -111,9 +109,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               <p className="font-bold text-slate-900 dark:text-white">Primary Contact Email:</p>
               <p>
                 <a
-                  href="https://mail.google.com/mail/?view=cm&fs=1&to=rajvarshithreddy@gmail.com&su=Support%20Inquiry%20-%20rajvarshith.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="mailto:rajvarshithreddy@gmail.com?subject=Support%20Inquiry%20-%20rajvarshith.com"
                   className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold text-base"
                 >
                   rajvarshithreddy@gmail.com
@@ -121,13 +117,11 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               </p>
               <div>
                 <a
-                  href="https://mail.google.com/mail/?view=cm&fs=1&to=rajvarshithreddy@gmail.com&su=Engineering%20Support%20Inquiry"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="mailto:rajvarshithreddy@gmail.com?subject=Engineering%20Support%20Inquiry"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-colors shadow-xs"
                 >
                   <Mail className="w-4 h-4" />
-                  <span>Open Email Compose</span>
+                  <span>Send Support Email</span>
                 </a>
               </div>
             </div>
@@ -166,41 +160,61 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               We store your Light/Dark appearance choice in your browser&apos;s <code>localStorage</code> under the key <code>soundcraft_theme</code> strictly for visual usability. This preference never leaves your browser.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">4. Google AdSense &amp; Advertising Cookies</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">4. Google AdSense, Third-Party Vendors &amp; Cookies</h2>
             <p>
-              To keep all utilities 100% free, <strong>rajvarshith.com</strong> displays advertisements served by <strong>Google AdSense</strong> and Google&apos;s certified ad partners:
+              To keep all utilities 100% free, <strong>rajvarshith.com</strong> displays advertisements served by <strong>Google AdSense</strong> and Google&apos;s certified third-party ad partners:
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li>Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites on the internet.</li>
+              <li>Third-party vendors, including Google, use cookies, web beacons, or similar local storage technologies to serve ads based on your prior visits to this website or other websites on the internet.</li>
               <li>Google&apos;s use of advertising cookies enables it and its partners to serve personalized ads based on your visit to our site and/or other sites online.</li>
-              <li>You may opt out of personalized advertising anytime by visiting{' '}
+              <li>Learn more about how Google collects and processes data across partner websites by reviewing{' '}
                 <a
-                  href="https://adssettings.google.com"
+                  href="https://policies.google.com/technologies/partner-sites"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
                 >
-                  Google Ads Settings
-                </a>{' '}
-                or{' '}
+                  How Google uses information from sites or apps that use our services
+                </a>.
+              </li>
+              <li>You may opt out of personalized advertising anytime by visiting{' '}
+                <a
+                  href="https://myadcenter.google.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                >
+                  Google My Ad Center
+                </a>, the{' '}
                 <a
                   href="https://www.aboutads.info/choices/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
                 >
-                  aboutads.info
+                  Digital Advertising Alliance (aboutads.info)
+                </a>, or the{' '}
+                <a
+                  href="https://optout.networkadvertising.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                >
+                  Network Advertising Initiative
                 </a>.
               </li>
             </ul>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">5. Privacy Contact Information</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">5. Infrastructure Logs &amp; Regional Privacy Rights (EEA, UK &amp; US)</h2>
             <p>
-              If you have questions regarding this Privacy Policy or data handling practices, please write to{' '}
+              Our domain routes through Cloudflare&apos;s edge network for HTTPS encryption, DDoS protection, and caching. Cloudflare processes transient request metadata (such as IP address and user agent headers) strictly for network security and delivery. Visitors in the European Economic Area (EEA), the United Kingdom, Switzerland, and California may manage or withdraw advertising cookie consent through our consent banner when presented or through browser cookie controls.
+            </p>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">6. Privacy Contact Information</h2>
+            <p>
+              If you have questions regarding this Privacy Policy, consent settings, or data handling practices, please write to{' '}
               <a
-                href="https://mail.google.com/mail/?view=cm&fs=1&to=rajvarshithreddy@gmail.com&su=Privacy%20Policy%20Inquiry"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="mailto:rajvarshithreddy@gmail.com?subject=Privacy%20Policy%20Inquiry"
                 className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
               >
                 rajvarshithreddy@gmail.com
@@ -271,9 +285,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
             <p>
               If you discover a security vulnerability or privacy bug anywhere on the platform, please report it directly to{' '}
               <a
-                href="https://mail.google.com/mail/?view=cm&fs=1&to=rajvarshithreddy@gmail.com&su=Security%20Vulnerability%20Report"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="mailto:rajvarshithreddy@gmail.com?subject=Security%20Vulnerability%20Report"
                 className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
               >
                 rajvarshithreddy@gmail.com

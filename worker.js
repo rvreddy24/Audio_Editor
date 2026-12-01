@@ -84,7 +84,7 @@ const LEGAL_PAGE_META = {
     title: 'Privacy Policy | rajvarshith.com',
     h1: 'Privacy Policy | rajvarshith.com',
     description: 'Official Privacy Policy covering local browser execution, ephemeral media handling, Google AdSense cookies, and user privacy rights.',
-    body: `<article class="seo-card"><h2>1. Local Browser Processing &amp; Zero File Retention</h2><p>Core PDF, Image, and Calculator suites execute locally inside your browser memory using HTML5 Canvas, JavaScript, and WebAssembly APIs. Ephemeral FFmpeg/QPDF tasks transmit strictly over encrypted HTTPS connections and are automatically purged after completion.</p><h2>2. Google AdSense &amp; Third-Party Cookies</h2><p>Third-party vendors, including Google, use cookies to serve ads based on user visits to this website or other websites on the internet. Users may opt out of personalized advertising by visiting Google Ads Settings (adssettings.google.com) or aboutads.info.</p><h2>3. Privacy Contact</h2><p>For privacy inquiries, email <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>.</p></article>`,
+    body: `<article class="seo-card"><h2>1. Local Browser Processing &amp; Ephemeral Transfers</h2><p>Core PDF, Image, and Calculator suites execute locally inside your browser memory using HTML5 Canvas, JavaScript, and WebAssembly APIs. Ephemeral FFmpeg/QPDF tasks transmit strictly over encrypted HTTPS connections and are automatically purged after completion.</p><h2>2. Google AdSense, Third-Party Vendors &amp; Cookies</h2><p>Third-party vendors, including Google, use cookies, web beacons, or similar technologies to serve ads based on user visits to this website or other websites on the internet. Learn <a href="https://policies.google.com/technologies/partner-sites" style="color:#f97316;">how Google uses information from sites or apps that use our services</a>. Users may opt out of personalized advertising via <a href="https://myadcenter.google.com/" style="color:#f97316;">Google My Ad Center</a>, <a href="https://www.aboutads.info/choices/" style="color:#f97316;">aboutads.info</a>, or the <a href="https://optout.networkadvertising.org/" style="color:#f97316;">Network Advertising Initiative</a>.</p><h2>3. Regional Rights &amp; Contact</h2><p>Visitors in the EEA, UK, Switzerland, and California may manage consent preferences via our consent prompt or browser settings. For privacy inquiries, email <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>.</p></article>`,
   },
   terms: {
     title: 'Terms of Service | rajvarshith.com',
@@ -154,17 +154,17 @@ function resolveRouteSeo(pathname) {
   if (root === 'pdf' && (!sub || (segments.length === 2 && VALID_PDF_TOOLS.has(sub)))) {
     const label = sub ? formatSlug(sub) : null;
     const desc = label
-      ? `Use ${label} online for free directly inside your browser with complete client-side privacy and zero uploads.`
-      : 'Merge, split, compress, OCR, sign, protect, and convert PDF, Word, Excel, and PowerPoint files privately inside your browser.';
+      ? `Use ${label} online for free with local browser processing or ephemeral encrypted HTTPS execution and zero file retention.`
+      : 'Merge, split, compress, OCR, sign, protect, and convert PDF, Word, Excel, and PowerPoint files with privacy-first execution.';
     return {
       isKnownRoute: true,
       canonicalUrl: `${CANONICAL_ORIGIN}${clean}`,
       title: label
         ? `${label} | Free Online PDF Tool | rajvarshith.com`
-        : 'PDF & Office Studio (33 Free Client-Side PDF Tools) | rajvarshith.com',
+        : 'PDF & Office Studio (33 Free Online PDF Tools) | rajvarshith.com',
       description: desc,
       h1: label ? `${label}: Online PDF Workstation` : 'PDF & Office Workstation (33 Free Tools)',
-      mainHtml: `<article class="seo-card"><h2>${label || 'Complete Client-Side PDF &amp; Office Suite'}</h2><p>${desc}</p><p>Unlike cloud proxies that upload confidential contracts and resumes to remote storage, our PDF studio utilizes object-stream compression, local Tesseract OCR recognition, digital signature stamping, and 256-bit AES encryption. Supported workflows include Merge, Split, Compress, Word/Excel/PPT to PDF, PDF to Word/Excel/JPG, Repair Xref, Crop, Redact, and Watermark.</p><p>Explore our technical guide: <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">Lossless PDF Compression &amp; AES-256 Encryption Explained</a>.</p></article>`,
+      mainHtml: `<article class="seo-card"><h2>${label || 'Complete Privacy-First PDF &amp; Office Suite'}</h2><p>${desc}</p><p>Core PDF utilities utilize local object-stream compression, Tesseract OCR recognition, digital signature stamping, and page editing directly in your browser. Specialized server operations (such as QPDF 256-bit AES encryption or Office rendering) transmit strictly over encrypted HTTPS and purge automatically on completion.</p><p>Explore our technical guide: <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">Lossless PDF Compression &amp; AES-256 Encryption Explained</a>.</p></article>`,
     };
   }
 

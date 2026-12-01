@@ -275,10 +275,10 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
     case 'pdf':
       title = titleLabel
         ? `${titleLabel} | Free Online PDF Tool | rajvarshith.com`
-        : 'PDF & Office Studio (33 Free Client-Side PDF Tools) | rajvarshith.com';
+        : 'PDF & Office Studio (33 Free Online PDF Tools) | rajvarshith.com';
       description =
         descLabel ||
-        'Merge, split, compress, OCR, sign, protect, and convert PDF, Word, Excel, and PowerPoint files privately inside your browser.';
+        'Merge, split, compress, OCR, sign, protect, and convert PDF, Word, Excel, and PowerPoint files with privacy-first execution.';
       break;
     case 'image':
       title = titleLabel

@@ -34,7 +34,7 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
   const faqs = [
     {
       q: 'Are my files and documents uploaded to any server or stored in the cloud?',
-      a: 'No. At rajvarshith.com, privacy is our foundational architecture. All PDF merging, image compression, photo editing, and audio processing execute 100% locally inside your web browser using modern WebAssembly (Wasm) and HTML5 client APIs. Your files never leave your device, are never transmitted over external networks, and are never saved to any remote storage.',
+      a: 'Core PDF editing, image compression, biometric photo tools, and all 22 calculators execute 100% locally inside your web browser using WebAssembly (Wasm), HTML5 Canvas, and client-side JavaScript. Specialized server-grade tasks such as FFmpeg audio/video encoding and QPDF 256-bit AES protection run ephemerally over encrypted HTTPS and are automatically purged after download with zero permanent storage.',
     },
     {
       q: 'Is rajvarshith.com completely free to use?',
@@ -94,10 +94,10 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-tight mb-2">
-                100% Client-Side Privacy
+                Privacy-First Browser Architecture
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                Your sensitive PDFs, contracts, and images never upload to external servers. Computation happens strictly inside your device’s sandbox via WebAssembly and HTML5 client APIs.
+                Core PDF, image, and calculator tools run directly inside your browser sandbox via WebAssembly and HTML5 APIs, while ephemeral media encoding purges immediately after export.
               </p>
             </div>
 
