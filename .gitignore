@@ -26,3 +26,14 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Android
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/.idea/
+*.apk
+*.aab
+*.keystore
+*.jks
