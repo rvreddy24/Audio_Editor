@@ -283,26 +283,28 @@ export const VideoToAudioTab: React.FC<VideoToAudioTabProps> = ({
         </div>
       )}
 
-      {/* Extract Button */}
-      <div className="flex justify-end pt-2 border-t border-slate-100">
-        <button
-          onClick={handleExtract}
-          disabled={isProcessing}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-xl shadow-xs flex items-center gap-2 text-xs transition-colors disabled:opacity-50"
-        >
-          {isProcessing ? (
-            <>
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              Extracting Audio...
-            </>
-          ) : (
-            <>
-              <Music className="w-4 h-4" />
-              Extract Audio to {targetFormat.toUpperCase()} ({bitrate})
-            </>
-          )}
-        </button>
-      </div>
+      {/* Extract Button (only when a video file is loaded) */}
+      {isVideo && (
+        <div className="flex justify-end pt-2 border-t border-slate-100">
+          <button
+            onClick={handleExtract}
+            disabled={isProcessing}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-xl shadow-xs flex items-center gap-2 text-xs transition-colors disabled:opacity-50"
+          >
+            {isProcessing ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                Extracting Audio...
+              </>
+            ) : (
+              <>
+                <Music className="w-4 h-4" />
+                Extract Audio to {targetFormat.toUpperCase()} ({bitrate})
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

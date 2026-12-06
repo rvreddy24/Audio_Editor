@@ -35,11 +35,15 @@ export const SplitWorkspace: React.FC<SplitWorkspaceProps> = ({ onBack }) => {
 
   const handleFileSelected = async (files: File[]) => {
     if (files.length > 0) {
-      const parsed = await parsePdfFile(files[0]);
-      setFile(parsed);
-      setRangeInput(`1-${Math.min(2, parsed.pageCount)}`);
-      setPageCountChunk(Math.min(2, Math.max(1, Math.floor(parsed.pageCount / 2) || 1)));
-      setCachedResult(null);
+      try {
+        const parsed = await parsePdfFile(files[0]);
+        setFile(parsed);
+        setRangeInput(`1-${Math.min(2, parsed.pageCount)}`);
+        setPageCountChunk(Math.min(2, Math.max(1, Math.floor(parsed.pageCount / 2) || 1)));
+        setCachedResult(null);
+      } catch (err: any) {
+        alert(err?.message || 'Failed to read PDF file. Please select a valid PDF.');
+      }
     }
   };
 

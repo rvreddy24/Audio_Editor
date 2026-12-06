@@ -28,10 +28,14 @@ export const OcrPdfWorkspace: React.FC<OcrPdfWorkspaceProps> = ({ onBack }) => {
 
   const handleFileSelected = async (files: File[]) => {
     if (files.length > 0) {
-      const parsed = await parsePdfFile(files[0]);
-      setFile(parsed);
-      setSelectedPage(1);
-      setRecognizedText('');
+      try {
+        const parsed = await parsePdfFile(files[0]);
+        setFile(parsed);
+        setSelectedPage(1);
+        setRecognizedText('');
+      } catch (err: any) {
+        alert(err?.message || 'Failed to read PDF file. Please select a valid PDF.');
+      }
     }
   };
 

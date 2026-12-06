@@ -12,6 +12,7 @@ interface WaveformEditorProps {
   cutMode?: 'keep' | 'remove';
   isPlaying?: boolean;
   onPlayStateChange?: (playing: boolean) => void;
+  seekRequest?: { time: number; seq: number } | null;
 }
 
 export const WaveformEditor: React.FC<WaveformEditorProps> = ({
@@ -23,7 +24,8 @@ export const WaveformEditor: React.FC<WaveformEditorProps> = ({
   onCurrentTimeChange,
   cutMode = 'keep',
   isPlaying: externalIsPlaying,
-  onPlayStateChange
+  onPlayStateChange,
+  seekRequest
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -352,6 +354,11 @@ export const WaveformEditor: React.FC<WaveformEditorProps> = ({
     if (onCurrentTimeChange) onCurrentTimeChange(clamped);
   }, [duration, onCurrentTimeChange]);
 
+  useEffect(() => {
+    if (!seekRequest) return;
+    seek(seekRequest.time);
+  }, [seekRequest, seek]);
+
   const handlePointerDown = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     const { x, time, rect } = getPixelCoords(e);
     if (!rect) return;
@@ -438,7 +445,9 @@ export const WaveformEditor: React.FC<WaveformEditorProps> = ({
   };
 
   const togglePlayRef = useRef(togglePlay);
-  togglePlayRef.current = togglePlay;
+  useEffect(() => {
+    togglePlayRef.current = togglePlay;
+  });
 
   // Keyboard transport controls (Spacebar toggle)
   useEffect(() => {

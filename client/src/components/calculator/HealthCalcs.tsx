@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Scale, HeartPulse, Activity, ArrowLeft, Flame, Award, AlertTriangle, Info } from 'lucide-react';
+import { Scale, HeartPulse, Activity, ArrowLeft, Flame, Award, AlertTriangle } from 'lucide-react';
 import { CalculatorKey, parseCalcInput } from './types';
 
 interface HealthCalcsProps {
@@ -975,6 +975,20 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
           </div>
         </div>
       )}
+
+      {/* Category-Specific Health & Medical YMYL Disclaimer */}
+      <aside
+        aria-label="Medical and Health Disclaimer"
+        className="mt-6 rounded-2xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/80 p-4 sm:p-5 flex items-start gap-3 text-xs text-rose-950 dark:text-rose-200 leading-relaxed"
+      >
+        <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+        <div className="space-y-1">
+          <div className="font-bold">Medical &amp; Health Information Disclaimer</div>
+          <p>
+            BMI, BMR (Mifflin-St Jeor / Harris-Benedict), daily calorie needs, ideal body weight, and US Navy circumference body-fat formulas are population-level screening estimates intended solely for general educational reference. They do not directly measure visceral fat, bone density, or metabolic health and may be inaccurate for athletes, older adults, pregnant or nursing individuals, children, or people with medical conditions. This tool does not provide medical advice or diagnosis—always consult a qualified physician or registered dietitian before making dietary, fitness, or health changes.
+          </p>
+        </div>
+      </aside>
 
       <style>{`
         .calc-input {

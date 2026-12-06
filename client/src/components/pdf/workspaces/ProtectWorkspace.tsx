@@ -15,6 +15,12 @@ import {
   downloadBlob,
   PdfFileInfo,
 } from '../../../utils/pdfOperations';
+import {
+  API_BASE,
+  MAX_SERVER_UPLOAD_BYTES,
+  MAX_SERVER_UPLOAD_MB,
+  formatApiHttpError,
+} from '../../../api';
 import { formatFileSize } from '../../../utils/formatters';
 
 interface ProtectWorkspaceProps {
@@ -28,31 +34,48 @@ export const ProtectWorkspace: React.FC<ProtectWorkspaceProps> = ({ onBack }) =>
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const [protectedBlob, setProtectedBlob] = useState<Blob | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleFileSelected = async (files: File[]) => {
     if (files.length > 0) {
-      const parsed = await parsePdfFile(files[0]);
-      setFile(parsed);
-      setProtectedBlob(null);
+      setErrorMsg(null);
+      if (files[0].size > MAX_SERVER_UPLOAD_BYTES) {
+        setErrorMsg(`PDF exceeds the ${MAX_SERVER_UPLOAD_MB} MB server upload limit.`);
+        return;
+      }
+      try {
+        const parsed = await parsePdfFile(files[0]);
+        setFile(parsed);
+        setProtectedBlob(null);
+      } catch (err: any) {
+        setErrorMsg(err?.message || 'Failed to read PDF file. Please verify it is a valid PDF.');
+      }
     }
   };
 
   const handleProtect = async () => {
-    if (!file || !password) return;
+    if (!file || !password.trim()) return;
     setIsProcessing(true);
+    setErrorMsg(null);
     try {
       const formData = new FormData();
       formData.append('file', file.file);
-      formData.append('password', password);
+      formData.append('password', password.trim());
 
-      const res = await fetch('/api/pdf/protect', {
+      const res = await fetch(`${API_BASE}/pdf/protect`, {
         method: 'POST',
         body: formData,
       });
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || 'Failed to encrypt PDF with password. Please check backend server.');
+        throw new Error(
+          errJson.error ||
+            formatApiHttpError(
+              res.status,
+              'Failed to encrypt PDF with password. Please check backend server.'
+            )
+        );
       }
 
       const blob = await res.blob();
@@ -60,7 +83,7 @@ export const ProtectWorkspace: React.FC<ProtectWorkspaceProps> = ({ onBack }) =>
       downloadBlob(blob, `protected_${file.name}`);
       setIsDone(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to protect PDF');
+      setErrorMsg(err.message || 'Failed to protect PDF');
     } finally {
       setIsProcessing(false);
     }
@@ -80,12 +103,18 @@ export const ProtectWorkspace: React.FC<ProtectWorkspaceProps> = ({ onBack }) =>
 
       <div className="text-center mb-10">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-          Protect PDF file
+          Protect PDF file (AES-256)
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Protect PDF files with a password. Encrypt PDF documents to prevent unauthorized access.
+          Encrypt PDF documents with 256-bit AES password protection over encrypted HTTPS (up to 95 MB; files are deleted immediately after download).
         </p>
       </div>
+
+      {errorMsg && (
+        <div className="max-w-3xl mx-auto mb-6 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl px-4 py-3 text-xs font-semibold">
+          {errorMsg}
+        </div>
+      )}
 
       {!file ? (
         <PdfDropzone
@@ -176,7 +205,7 @@ export const ProtectWorkspace: React.FC<ProtectWorkspaceProps> = ({ onBack }) =>
             </div>
 
             <button
-              disabled={isProcessing || !password}
+              disabled={isProcessing || !password.trim()}
               onClick={handleProtect}
               className="w-full bg-[#e5322d] hover:bg-[#d02824] disabled:opacity-50 text-white font-bold py-4 rounded-2xl text-sm shadow-md transition-all hover:scale-102 flex items-center justify-center gap-2"
             >

@@ -1,6 +1,29 @@
 import { LoadedFile, ProcessingResult } from './types';
 
-const API_BASE = '/api';
+export const API_BASE = ((import.meta as any).env?.VITE_API_BASE || '/api').replace(/\/+$/, '');
+export const MAX_SERVER_UPLOAD_MB = 95;
+export const MAX_SERVER_UPLOAD_BYTES = MAX_SERVER_UPLOAD_MB * 1024 * 1024;
+
+export function formatApiHttpError(status: number, fallback: string): string {
+  if (status === 413) {
+    return `File exceeds the ${MAX_SERVER_UPLOAD_MB} MB server upload limit. Please compress or trim the file first.`;
+  }
+  if (status === 429) {
+    return 'Too many requests in a short period. Please wait a moment and try again.';
+  }
+  if (status === 502 || status === 503 || status === 504) {
+    return 'The media processing server is temporarily waking up or unavailable. Please wait a few seconds and retry.';
+  }
+  return fallback;
+}
+
+async function readApiError(res: Response, fallback: string): Promise<string> {
+  const err = await res.json().catch(() => null);
+  if (err && typeof err.error === 'string' && err.error.trim()) {
+    return err.error;
+  }
+  return formatApiHttpError(res.status, `${fallback} (HTTP ${res.status})`);
+}
 
 export async function checkHealth(): Promise<{ status: string; ffmpeg: boolean; version: string }> {
   const res = await fetch(`${API_BASE}/health`);
@@ -12,6 +35,14 @@ export function uploadFile(
   file: File,
   onProgress?: (percent: number) => void
 ): Promise<LoadedFile> {
+  if (file.size > MAX_SERVER_UPLOAD_BYTES) {
+    return Promise.reject(
+      new Error(
+        `File "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the ${MAX_SERVER_UPLOAD_MB} MB server upload limit.`
+      )
+    );
+  }
+
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const formData = new FormData();
@@ -42,14 +73,28 @@ export function uploadFile(
       } else {
         try {
           const errData = JSON.parse(xhr.responseText);
-          reject(new Error(errData.error || `Upload failed with status ${xhr.status}`));
+          reject(
+            new Error(
+              errData.error ||
+                formatApiHttpError(xhr.status, `Upload failed with status ${xhr.status}`)
+            )
+          );
         } catch {
-          reject(new Error(`Upload failed with status ${xhr.status}`));
+          reject(
+            new Error(formatApiHttpError(xhr.status, `Upload failed with status ${xhr.status}`))
+          );
         }
       }
     };
 
-    xhr.onerror = () => reject(new Error('Network error during upload'));
+    xhr.onerror = () =>
+      reject(
+        new Error(
+          'Network error during upload. Please verify your internet connection or try again shortly.'
+        )
+      );
+    xhr.ontimeout = () =>
+      reject(new Error('Upload timed out. Please try again with a smaller file or stable connection.'));
     xhr.send(formData);
   });
 }
@@ -67,8 +112,7 @@ export async function convertAudio(params: {
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Conversion failed' }));
-    throw new Error(err.error || 'Conversion failed');
+    throw new Error(await readApiError(res, 'Conversion failed'));
   }
   return res.json();
 }
@@ -89,8 +133,7 @@ export async function trimAudio(params: {
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Trimming failed' }));
-    throw new Error(err.error || 'Trimming failed');
+    throw new Error(await readApiError(res, 'Trimming failed'));
   }
   return res.json();
 }
@@ -110,8 +153,7 @@ export async function videoToAudio(params: {
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Extraction failed' }));
-    throw new Error(err.error || 'Extraction failed');
+    throw new Error(await readApiError(res, 'Extraction failed'));
   }
   return res.json();
 }
@@ -139,8 +181,7 @@ export async function applyEffects(params: {
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Effects processing failed' }));
-    throw new Error(err.error || 'Effects processing failed');
+    throw new Error(await readApiError(res, 'Effects processing failed'));
   }
   return res.json();
 }
@@ -157,8 +198,7 @@ export async function adjustVolume(params: {
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Volume adjustment failed' }));
-    throw new Error(err.error || 'Volume adjustment failed');
+    throw new Error(await readApiError(res, 'Volume adjustment failed'));
   }
   return res.json();
 }
@@ -176,8 +216,7 @@ export async function reduceNoise(params: {
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Noise reduction failed' }));
-    throw new Error(err.error || 'Noise reduction failed');
+    throw new Error(await readApiError(res, 'Noise reduction failed'));
   }
   return res.json();
 }
@@ -192,6 +231,11 @@ export async function mergeAudio(params: {
   const formData = new FormData();
   if (params.files) {
     for (const f of params.files) {
+      if (f.size > MAX_SERVER_UPLOAD_BYTES) {
+        throw new Error(
+          `File "${f.name}" exceeds the ${MAX_SERVER_UPLOAD_MB} MB server upload limit.`
+        );
+      }
       formData.append('files', f);
     }
   }
@@ -207,8 +251,7 @@ export async function mergeAudio(params: {
     body: formData,
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Audio merge failed' }));
-    throw new Error(err.error || 'Audio merge failed');
+    throw new Error(await readApiError(res, 'Audio merge failed'));
   }
   return res.json();
 }
@@ -228,8 +271,7 @@ export async function updateMetadata(params: {
     body: JSON.stringify(params),
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Metadata update failed' }));
-    throw new Error(err.error || 'Metadata update failed');
+    throw new Error(await readApiError(res, 'Metadata update failed'));
   }
   return res.json();
 }

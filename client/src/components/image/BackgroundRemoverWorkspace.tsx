@@ -14,9 +14,6 @@ import {
   Maximize2,
   Eye,
   CheckCircle2,
-  Sparkles,
-  Sliders,
-  ShieldCheck,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -67,7 +64,6 @@ export const BackgroundRemoverWorkspace: React.FC<BackgroundRemoverWorkspaceProp
   const [zoom, setZoom] = useState<number>(1);
   const [showOriginal, setShowOriginal] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [cursorPos, setCursorPos] = useState<{ x: number; y: number } | null>(null);
 
   // Canvases
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -211,11 +207,6 @@ export const BackgroundRemoverWorkspace: React.FC<BackgroundRemoverWorkspaceProp
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = displayCanvasRef.current;
-    if (canvas) {
-      const rect = canvas.getBoundingClientRect();
-      setCursorPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-    }
     if (isPaintingRef.current) {
       applyBrushAt(e.clientX, e.clientY);
     }
@@ -695,8 +686,12 @@ export const BackgroundRemoverWorkspace: React.FC<BackgroundRemoverWorkspaceProp
                   onTouchStart={handleTouchStart}
                   onTouchMove={handleTouchMove}
                   onTouchEnd={handleTouchEnd}
-                  className={`block max-w-none cursor-${
-                    toolMode === 'eyedropper' ? 'crosshair' : toolMode === 'eraser' || toolMode === 'restore' ? 'cell' : 'default'
+                  className={`block max-w-none ${
+                    toolMode === 'eyedropper'
+                      ? 'cursor-crosshair'
+                      : toolMode === 'eraser' || toolMode === 'restore'
+                      ? 'cursor-cell'
+                      : 'cursor-default'
                   }`}
                   style={{ maxHeight: '75vh', maxWidth: '100%', objectFit: 'contain', touchAction: 'none' }}
                 />

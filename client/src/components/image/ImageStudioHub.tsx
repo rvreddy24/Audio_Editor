@@ -27,7 +27,7 @@ import {
   FileSearch,
   Eraser,
 } from 'lucide-react';
-import { ImageToolKey, ImageCategory, IMAGE_TOOLS, ImageToolMeta } from './types';
+import { ImageToolKey, IMAGE_TOOLS } from './types';
 import { TargetCompressor } from './TargetCompressor';
 import { DimensionResizer } from './DimensionResizer';
 import { PassportPhotoMaker } from './PassportPhotoMaker';
@@ -56,7 +56,6 @@ interface ImageStudioHubProps {
 export const ImageStudioHub: React.FC<ImageStudioHubProps> = ({
   initialTool,
   onSelectTool,
-  onBackToHome,
 }) => {
   const [activeTool, setActiveTool] = useState<ImageToolKey | null>(initialTool || null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -278,10 +277,16 @@ export const ImageStudioHub: React.FC<ImageStudioHubProps> = ({
       {/* Tool Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredTools.map((tool) => (
-          <div
+          <a
             key={tool.key}
-            onClick={() => handleSelectTool(tool.key)}
-            className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden"
+            href={`/image/${tool.key}`}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                e.preventDefault();
+                handleSelectTool(tool.key);
+              }
+            }}
+            className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-emerald-100/40 dark:bg-emerald-950/20 blur-2xl group-hover:bg-emerald-200/50 dark:group-hover:bg-emerald-900/30 transition-colors pointer-events-none" />
 
@@ -309,7 +314,7 @@ export const ImageStudioHub: React.FC<ImageStudioHubProps> = ({
               <span>Launch Tool</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
-          </div>
+          </a>
         ))}
       </div>
     </div>

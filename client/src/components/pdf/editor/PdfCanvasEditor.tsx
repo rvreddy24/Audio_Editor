@@ -99,6 +99,28 @@ export const PdfCanvasEditor: React.FC<PdfCanvasEditorProps> = ({
   const [isApplying, setIsApplying] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const downloadUrlRef = useRef<string | null>(null);
+
+  const updateDownloadUrl = useCallback((nextUrl: string | null) => {
+    if (downloadUrlRef.current) {
+      try {
+        URL.revokeObjectURL(downloadUrlRef.current);
+      } catch {}
+    }
+    downloadUrlRef.current = nextUrl;
+    setDownloadUrl(nextUrl);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (downloadUrlRef.current) {
+        try {
+          URL.revokeObjectURL(downloadUrlRef.current);
+        } catch {}
+        downloadUrlRef.current = null;
+      }
+    };
+  }, []);
 
   // Canvas refs per page
   const pageCanvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -857,7 +879,7 @@ export const PdfCanvasEditor: React.FC<PdfCanvasEditorProps> = ({
 
       const blob = new Blob([outputBytes as unknown as BlobPart], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
-      setDownloadUrl(url);
+      updateDownloadUrl(url);
       setIsSuccess(true);
     } catch (err: any) {
       alert('Failed to apply changes: ' + (err.message || 'Unknown error'));
@@ -942,7 +964,7 @@ export const PdfCanvasEditor: React.FC<PdfCanvasEditorProps> = ({
 
           <div>
             <h2 className="text-2xl font-bold text-slate-900">
-              PDF Successfully {mode === 'sign' ? 'Signed' : 'Edited'}!
+              PDF Successfully {mode === 'sign' ? 'Signed' : mode === 'redact' ? 'Redacted' : 'Edited'}!
             </h2>
             <p className="text-xs text-slate-500 mt-1">
               Your edits, signatures, whiteouts, and highlights are burned into the document.
@@ -953,7 +975,7 @@ export const PdfCanvasEditor: React.FC<PdfCanvasEditorProps> = ({
             {downloadUrl && (
               <a
                 href={downloadUrl}
-                download={`${mode === 'sign' ? 'signed' : 'edited'}_${file.name}`}
+                download={`${mode === 'sign' ? 'signed' : mode === 'redact' ? 'redacted' : 'edited'}_${file.name}`}
                 className="flex-1 bg-[#e5322d] hover:bg-[#d02824] text-white font-bold py-3.5 rounded-2xl text-xs shadow-md transition-all flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" />
@@ -963,7 +985,7 @@ export const PdfCanvasEditor: React.FC<PdfCanvasEditorProps> = ({
             <button
               onClick={() => {
                 setIsSuccess(false);
-                setDownloadUrl(null);
+                updateDownloadUrl(null);
               }}
               className="px-5 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-2xl text-xs transition-colors"
             >
@@ -977,6 +999,7 @@ export const PdfCanvasEditor: React.FC<PdfCanvasEditorProps> = ({
               setItems([]);
               setStrokes([]);
               setIsSuccess(false);
+              updateDownloadUrl(null);
             }}
             className="text-xs font-semibold text-slate-400 hover:text-slate-600"
           >

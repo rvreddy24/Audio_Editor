@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import {
   Scissors,
   RefreshCw,
@@ -10,11 +10,13 @@ import {
   ArrowLeft,
   Music,
   Loader2,
+  AlertTriangle,
 } from 'lucide-react';
 
 // Common Components (Eagerly loaded for instant homepage mount)
 import { StudioNavbar } from './components/common/StudioNavbar';
 import { StudioFooter } from './components/common/StudioFooter';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HomeHub } from './components/home/HomeHub';
 
 // Lightweight Type & Metadata Registries
@@ -59,6 +61,10 @@ const LegalPages = lazyNamed(() => import('./components/editorial/LegalPages'), 
 const StudioEditorialGuide = lazyNamed(
   () => import('./components/editorial/StudioEditorialGuide'),
   'StudioEditorialGuide'
+);
+const ToolEditorialCard = lazyNamed(
+  () => import('./components/editorial/StudioEditorialGuide'),
+  'ToolEditorialCard'
 );
 
 // PDF Workspaces (Lazy Loaded per tool so heavy PDF/Office/OCR engines load on demand)
@@ -120,20 +126,20 @@ import { GUIDE_ARTICLES } from './components/editorial/guidesData';
 type TabKey = 'trim' | 'convert' | 'video' | 'effects' | 'merge' | 'tags';
 
 export function App() {
-  // Parse initial route from URL on page load / browser reload
-  const initialRoute = useRef<RouteState>(parseRouteFromLocation());
+  // Parse initial route from URL once on mount (avoids reading ref during render)
+  const [initialRoute] = useState<RouteState>(() => parseRouteFromLocation());
 
   // Navigation Router state
-  const [viewMode, setViewMode] = useState<ViewMode>(initialRoute.current.viewMode);
-  const [activePdfTool, setActivePdfTool] = useState<PdfToolKey>(initialRoute.current.pdfTool);
-  const [activeCalc, setActiveCalc] = useState<CalculatorKey>(initialRoute.current.calcTool);
-  const [activeImageTool, setActiveImageTool] = useState<ImageToolKey | undefined>(initialRoute.current.imageTool);
-  const [activeGuideSlug, setActiveGuideSlug] = useState<string | undefined>(initialRoute.current.guideSlug);
-  const [activeLegalPage, setActiveLegalPage] = useState<LegalPageKey>(initialRoute.current.legalPage || 'about');
+  const [viewMode, setViewMode] = useState<ViewMode>(initialRoute.viewMode);
+  const [activePdfTool, setActivePdfTool] = useState<PdfToolKey>(initialRoute.pdfTool);
+  const [activeCalc, setActiveCalc] = useState<CalculatorKey>(initialRoute.calcTool);
+  const [activeImageTool, setActiveImageTool] = useState<ImageToolKey | undefined>(initialRoute.imageTool);
+  const [activeGuideSlug, setActiveGuideSlug] = useState<string | undefined>(initialRoute.guideSlug);
+  const [activeLegalPage, setActiveLegalPage] = useState<LegalPageKey>(initialRoute.legalPage || 'about');
 
   // Audio state
   const [currentFile, setCurrentFile] = useState<LoadedFile | null>(null);
-  const [activeTab, setActiveTab] = useState<TabKey>(initialRoute.current.audioTab || 'trim');
+  const [activeTab, setActiveTab] = useState<TabKey>(initialRoute.audioTab || 'trim');
 
   // Trimmer states
   const [startTime, setStartTime] = useState<number>(0);
@@ -141,19 +147,35 @@ export function App() {
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [cutMode, setCutMode] = useState<'keep' | 'remove'>('keep');
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [seekRequest, setSeekRequest] = useState<{ time: number; seq: number } | null>(null);
 
-  // UI modal states
+  // UI modal & server health states
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [isRecorderOpen, setIsRecorderOpen] = useState<boolean>(false);
   const [lastResult, setLastResult] = useState<ProcessingResult | null>(null);
+  const [serverOffline, setServerOffline] = useState<boolean>(false);
 
-  // Initial server health check
+  const isServerBackedView =
+    viewMode === 'audio' ||
+    viewMode === 'video' ||
+    (viewMode === 'pdf' && (activePdfTool === 'protect' || activePdfTool === 'unlock'));
+
+  // Scoped server health check only when visiting server-backed studios
   useEffect(() => {
-    checkHealth().catch((err) => {
-      console.error('Server check error:', err);
-    });
-  }, []);
+    if (!isServerBackedView) return;
+    let cancelled = false;
+    checkHealth()
+      .then(() => {
+        if (!cancelled) setServerOffline(false);
+      })
+      .catch(() => {
+        if (!cancelled) setServerOffline(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isServerBackedView]);
 
   // Listen to browser Back and Forward navigation buttons
   useEffect(() => {
@@ -399,6 +421,15 @@ export function App() {
       )}
 
       {viewMode !== 'home' && (
+        <ErrorBoundary onResetHome={handleOpenHome}>
+          {serverOffline && isServerBackedView && (
+            <div className="bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800 px-4 py-2 text-center text-xs text-amber-800 dark:text-amber-300 flex items-center justify-center gap-2">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                The media/encryption server is waking up or temporarily unreachable. Please retry in a few seconds — all browser-local PDF, Image, and Calculator tools remain available.
+              </span>
+            </div>
+          )}
         <Suspense fallback={<StudioLoadingFallback />}>
           {/* VIEW: MEDIA HUB (Unified Audio & Video Landing with Dedicated Cards) */}
           {viewMode === 'media' && (
@@ -572,6 +603,16 @@ export function App() {
           {activePdfTool === 'watermark-image' && (
             <WatermarkImageWorkspace onBack={() => handleOpenPdf('home')} />
           )}
+
+          {activePdfTool !== 'home' && currentPdfToolMeta && (
+            <ToolEditorialCard
+              studio="pdf"
+              toolId={activePdfTool}
+              toolName={currentPdfToolMeta.title}
+              toolDescription={currentPdfToolMeta.shortDesc}
+              onNavigateGuides={() => handleOpenGuides()}
+            />
+          )}
         </main>
       )}
 
@@ -621,7 +662,7 @@ export function App() {
             hasFile={!!currentFile}
             isPlaying={isPlaying}
             onTogglePlay={() => setIsPlaying(!isPlaying)}
-            onRewind={() => setCurrentTime(startTime)}
+            onRewind={() => setSeekRequest((prev) => ({ time: startTime, seq: (prev?.seq || 0) + 1 }))}
             currentTime={currentTime}
             duration={currentFile ? currentFile.probe.duration : 0}
           />
@@ -727,6 +768,7 @@ export function App() {
                   cutMode={cutMode}
                   isPlaying={isPlaying}
                   onPlayStateChange={setIsPlaying}
+                  seekRequest={seekRequest}
                 />
 
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200/80 dark:border-slate-800 no-scrollbar scrollbar-none">
@@ -756,6 +798,7 @@ export function App() {
                 <div className="transition-all duration-200">
                   {activeTab === 'trim' && (
                     <TrimmerTab
+                      key={currentFile.fileId}
                       currentFile={currentFile}
                       startTime={startTime}
                       endTime={endTime}
@@ -769,6 +812,7 @@ export function App() {
 
                   {activeTab === 'convert' && (
                     <ConverterTab
+                      key={currentFile.fileId}
                       currentFile={currentFile}
                       onProcessed={handleProcessedResult}
                     />
@@ -776,6 +820,7 @@ export function App() {
 
                   {activeTab === 'video' && (
                     <VideoToAudioTab
+                      key={currentFile.fileId}
                       currentFile={currentFile}
                       onProcessed={handleProcessedResult}
                       onUploadNewVideo={handleFileSelect}
@@ -784,6 +829,7 @@ export function App() {
 
                   {activeTab === 'effects' && (
                     <EffectsTab
+                      key={currentFile.fileId}
                       currentFile={currentFile}
                       onProcessed={handleProcessedResult}
                     />
@@ -791,6 +837,7 @@ export function App() {
 
                   {activeTab === 'merge' && (
                     <MergerTab
+                      key={currentFile.fileId}
                       currentFile={currentFile}
                       onProcessed={handleProcessedResult}
                     />
@@ -798,6 +845,7 @@ export function App() {
 
                   {activeTab === 'tags' && (
                     <TagEditorTab
+                      key={currentFile.fileId}
                       currentFile={currentFile}
                       onProcessed={handleProcessedResult}
                     />
@@ -875,10 +923,22 @@ export function App() {
 
           <ImageStudioHub
             initialTool={activeImageTool}
-            onSelectTool={(tool: ImageToolKey) => handleOpenImage(tool)}
+            onSelectTool={(tool: ImageToolKey | null) => handleOpenImage(tool)}
             onBackToHome={handleOpenHome}
           />
-          {!activeImageTool && <StudioEditorialGuide studio="image" onOpenGuide={handleOpenGuides} />}
+          {!activeImageTool ? (
+            <StudioEditorialGuide studio="image" onOpenGuide={handleOpenGuides} />
+          ) : (
+            currentImageToolMeta && (
+              <ToolEditorialCard
+                studio="image"
+                toolId={activeImageTool}
+                toolName={currentImageToolMeta.title}
+                toolDescription={currentImageToolMeta.shortDesc}
+                onNavigateGuides={() => handleOpenGuides()}
+              />
+            )
+          )}
         </main>
       )}
 
@@ -954,6 +1014,7 @@ export function App() {
         </main>
       )}
         </Suspense>
+        </ErrorBoundary>
       )}
 
       {/* Universal Studio Footer */}
@@ -961,7 +1022,7 @@ export function App() {
         onSelectPdfTool={(tool) => handleOpenPdf(tool)}
         onOpenMedia={() => handleOpenMedia()}
         onOpenVideo={() => handleOpenVideo()}
-        onOpenAudio={() => handleOpenAudio()}
+        onOpenAudio={(tab) => handleOpenAudio(tab)}
         onOpenCalc={(tool) => handleOpenCalc(tool)}
         onOpenImage={(tool) => handleOpenImage(tool)}
         onNavigateHome={handleOpenHome}

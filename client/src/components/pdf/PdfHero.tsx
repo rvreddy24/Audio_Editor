@@ -12,8 +12,8 @@ export const PdfHero: React.FC = () => {
         Complete PDF Toolkit at Your Fingertips
       </h1>
       <p className="mt-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
-        Fast, private, and <span className="font-bold text-red-600">100% FREE</span>! Merge,
-        split, compress, convert, rotate, unlock and watermark PDFs with just a few clicks.
+        Fast, privacy-focused, and <span className="font-bold text-red-600">100% FREE</span>! Merge,
+        split, compress, convert, rotate, protect, and watermark PDFs — with 31 tools running locally in your browser and AES-256 encryption/authorized decryption over HTTPS.
       </p>
     </section>
   );

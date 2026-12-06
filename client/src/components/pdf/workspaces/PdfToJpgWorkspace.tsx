@@ -3,7 +3,6 @@ import {
   Download,
   ArrowLeft,
   Loader2,
-  Image as ImageIcon,
   Archive,
 } from 'lucide-react';
 import { PdfDropzone } from '../PdfDropzone';
@@ -11,7 +10,6 @@ import {
   parsePdfFile,
   convertPdfToImagesZip,
   downloadBlob,
-  downloadBytes,
   getBufferFromFile,
   PdfFileInfo,
 } from '../../../utils/pdfOperations';
@@ -49,9 +47,13 @@ export const PdfToJpgWorkspace: React.FC<PdfToJpgWorkspaceProps> = ({ onBack }) 
 
   const handleFileSelected = async (files: File[]) => {
     if (files.length === 0) return;
-    const parsed = await parsePdfFile(files[0]);
-    setFile(parsed);
-    await extractPages(parsed, format);
+    try {
+      const parsed = await parsePdfFile(files[0]);
+      setFile(parsed);
+      await extractPages(parsed, format);
+    } catch (err: any) {
+      alert(err?.message || 'Failed to read PDF file. Please select a valid PDF.');
+    }
   };
 
   const handleFormatChange = async (newFormat: 'jpg' | 'png') => {

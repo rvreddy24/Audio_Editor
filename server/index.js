@@ -3,15 +3,79 @@ const cors = require('cors');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { v4: uuidv4 } = require('uuid');
-const { probeFile, runFFmpeg } = require('./ffmpeg-helper');
+const { randomUUID: uuidv4 } = require('crypto');
+const { probeFile, runFFmpeg, checkFFmpeg } = require('./ffmpeg-helper');
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 
-// Enable CORS and JSON parsing
-app.use(cors());
-app.use(express.json());
+// CORS allowlist (Cloudflare Workers proxies /api/* on apex; allow apex + local dev origins)
+const ALLOWED_ORIGINS = new Set([
+  'https://rajvarshith.com',
+  'https://www.rajvarshith.com',
+  'http://localhost:5173',
+  'http://localhost:4173',
+  'http://localhost:3000',
+]);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || ALLOWED_ORIGINS.has(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  exposedHeaders: ['X-Original-Size', 'X-Compressed-Size'],
+}));
+app.use(express.json({ limit: '2mb' }));
+
+// Express 5 compatibility: ensure req.body is always an object
+app.use((req, res, next) => {
+  if (req.body === undefined || req.body === null) {
+    req.body = {};
+  }
+  next();
+});
+
+// Lightweight per-IP sliding window rate limiter for /api/* (excludes /api/health)
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 120;
+const rateLimitStore = new Map();
+
+function apiRateLimiter(req, res, next) {
+  if (req.path === '/health') return next();
+  const rawIp =
+    req.headers['cf-connecting-ip'] ||
+    (typeof req.headers['x-forwarded-for'] === 'string' ? req.headers['x-forwarded-for'].split(',')[0].trim() : '') ||
+    req.ip ||
+    'unknown';
+  const now = Date.now();
+  let entry = rateLimitStore.get(rawIp);
+  if (!entry || now > entry.resetAt) {
+    entry = { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS };
+    rateLimitStore.set(rawIp, entry);
+  } else {
+    entry.count += 1;
+  }
+  res.setHeader('X-RateLimit-Limit', String(RATE_LIMIT_MAX_REQUESTS));
+  res.setHeader('X-RateLimit-Remaining', String(Math.max(0, RATE_LIMIT_MAX_REQUESTS - entry.count)));
+  if (entry.count > RATE_LIMIT_MAX_REQUESTS) {
+    return res.status(429).json({ error: 'Too many requests. Please wait a moment and try again.' });
+  }
+  next();
+}
+
+const rateLimitCleanup = setInterval(() => {
+  const now = Date.now();
+  for (const [ip, entry] of rateLimitStore.entries()) {
+    if (now > entry.resetAt) rateLimitStore.delete(ip);
+  }
+}, 5 * 60 * 1000);
+if (rateLimitCleanup.unref) rateLimitCleanup.unref();
+
+app.use('/api', apiRateLimiter);
 
 // Directories for temporary uploads and processed outputs
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
@@ -19,6 +83,52 @@ const OUTPUTS_DIR = path.join(__dirname, 'outputs');
 
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 if (!fs.existsSync(OUTPUTS_DIR)) fs.mkdirSync(OUTPUTS_DIR, { recursive: true });
+
+// Security allowlists and parameter sanitization helpers
+const ALLOWED_AUDIO_FORMATS = new Set(['mp3', 'wav', 'aac', 'm4a', 'flac', 'ogg', 'opus', 'wma', 'aiff']);
+const ALLOWED_VIDEO_FORMATS = new Set(['mp4', 'webm', 'mov', 'mkv', 'gif']);
+const ALLOWED_PROCESS_FORMATS = new Set(['mp4', 'webm', 'mov', 'mkv', 'gif', 'mp3', 'wav', 'aac', 'm4a']);
+const SAFE_EXT_RE = /^\.[a-z0-9]{1,10}$/i;
+const FILE_TTL_MS = 30 * 60 * 1000; // 30-minute max temporary file retention
+
+function safeUnlink(filePath) {
+  if (!filePath) return;
+  try {
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  } catch (e) {}
+}
+
+function resolveSafeOutput(format, allowedSet, fallback) {
+  const cleanExt = String(format || fallback).trim().toLowerCase().replace(/^\./, '');
+  if (!allowedSet.has(cleanExt)) {
+    return null;
+  }
+  const outputId = uuidv4();
+  const outputPath = path.resolve(OUTPUTS_DIR, `${outputId}.${cleanExt}`);
+  const safeBase = path.resolve(OUTPUTS_DIR) + path.sep;
+  if (!outputPath.startsWith(safeBase)) {
+    return null;
+  }
+  return { outputId, cleanExt, outputPath };
+}
+
+function clampNumber(val, min, max, fallback) {
+  const n = parseFloat(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function sanitizeBitrate(bitrate, fallback = '320k') {
+  if (bitrate === undefined || bitrate === null || bitrate === '') return fallback;
+  const match = String(bitrate).trim().match(/^(\d{2,4})k?$/i);
+  if (!match) return fallback;
+  const kbps = Math.max(32, Math.min(512, parseInt(match[1], 10)));
+  return `${kbps}k`;
+}
+
+function registerFile(id, info) {
+  fileRegistry.set(id, { ...info, createdAt: Date.now() });
+}
 
 function decodeUtf8Filename(name) {
   if (!name) return 'media';
@@ -36,24 +146,32 @@ const storage = multer.diskStorage({
   filename: (req, file, cb) => {
     file.originalname = decodeUtf8Filename(file.originalname);
     const uniqueId = uuidv4();
-    const ext = path.extname(file.originalname) || '';
+    const rawExt = path.extname(file.originalname || '').toLowerCase();
+    const ext = SAFE_EXT_RE.test(rawExt) ? rawExt : '';
     cb(null, `${uniqueId}${ext}`);
   }
 });
 
+// 95 MB upload cap to stay cleanly within Cloudflare Workers' 100 MB body limit
 const upload = multer({
   storage,
-  limits: { fileSize: 1024 * 1024 * 1024 } // 1 GB limit
+  limits: { fileSize: 95 * 1024 * 1024 }
 });
 
-// Map of in-memory file metadata { fileId: { originalName, path, format, ... } }
+// 50 MB upload cap for in-memory PDF processing routes (protects 512 MB Render dyno from OOM)
+const pdfUpload = multer({
+  storage,
+  limits: { fileSize: 50 * 1024 * 1024 }
+});
+
+// Map of in-memory file metadata { fileId: { originalName, path, format, createdAt, ... } }
 const fileRegistry = new Map();
 
 // Helper to determine codec arguments based on format and bitrate
 function getCodecArgs(targetFormat, bitrate, sampleRate, channels) {
-  const format = (targetFormat || 'mp3').toLowerCase();
+  const format = String(targetFormat || 'mp3').trim().toLowerCase();
   const args = [];
-  const cleanBitrate = bitrate ? (typeof bitrate === 'number' || !bitrate.toString().endsWith('k') ? `${bitrate}k` : bitrate.toString()) : null;
+  const cleanBitrate = bitrate ? sanitizeBitrate(bitrate, null) : null;
 
   switch (format) {
     case 'mp3':
@@ -93,22 +211,31 @@ function getCodecArgs(targetFormat, bitrate, sampleRate, channels) {
       args.push('-c:a', 'libmp3lame', '-b:a', '320k');
   }
 
-  if (sampleRate && !isNaN(parseInt(sampleRate, 10))) {
-    args.push('-ar', sampleRate.toString());
+  if (sampleRate !== undefined && sampleRate !== null && String(sampleRate).trim() !== '') {
+    const sr = Number(String(sampleRate).trim());
+    if (Number.isInteger(sr) && sr >= 8000 && sr <= 192000) {
+      args.push('-ar', String(sr));
+    }
   }
-  if (channels && !isNaN(parseInt(channels, 10))) {
-    args.push('-ac', channels.toString());
+  if (channels !== undefined && channels !== null && String(channels).trim() !== '') {
+    const ch = Number(String(channels).trim());
+    if (Number.isInteger(ch) && ch >= 1 && ch <= 8) {
+      args.push('-ac', String(ch));
+    }
   }
 
   return args;
 }
 
 // 1. Health check endpoint
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  const ff = await checkFFmpeg();
   res.json({
-    status: 'ok',
-    ffmpeg: true,
-    version: '8.1.2',
+    status: ff.available ? 'ok' : 'degraded',
+    ffmpeg: ff.available,
+    version: ff.version || 'unavailable',
+    maxUploadMB: 95,
+    retentionMinutes: 30,
     timestamp: new Date().toISOString()
   });
 });
@@ -135,7 +262,7 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
 
     const fileId = path.parse(req.file.filename).name;
 
-    fileRegistry.set(fileId, {
+    registerFile(fileId, {
       id: fileId,
       originalName: req.file.originalname,
       path: filePath,
@@ -178,8 +305,13 @@ app.get('/api/probe/:fileId', async (req, res) => {
 app.post('/api/convert', async (req, res) => {
   try {
     const { fileId, targetFormat = 'mp3', bitrate = '320k', sampleRate, channels } = req.body;
-    const fileInfo = fileRegistry.get(fileId);
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
 
+    const fileInfo = fileRegistry.get(fileId);
     if (!fileInfo || !fs.existsSync(fileInfo.path)) {
       return res.status(404).json({ error: 'Source file not found' });
     }
@@ -187,11 +319,6 @@ app.post('/api/convert', async (req, res) => {
     if (!fileInfo.probe || (!fileInfo.probe.hasAudio && !fileInfo.probe.hasVideo)) {
       return res.status(400).json({ error: 'Source file contains no valid media track to convert' });
     }
-
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
 
     const codecArgs = getCodecArgs(cleanExt, bitrate, sampleRate, channels);
     const ffmpegArgs = ['-y', '-i', fileInfo.path, '-vn', ...codecArgs, outputPath];
@@ -201,7 +328,7 @@ app.post('/api/convert', async (req, res) => {
     const probe = await probeFile(outputPath);
     const downloadName = `${path.parse(fileInfo.originalName).name}_converted.${cleanExt}`;
 
-    fileRegistry.set(outputId, {
+    registerFile(outputId, {
       id: outputId,
       originalName: downloadName,
       path: outputPath,
@@ -236,6 +363,12 @@ app.post('/api/trim', async (req, res) => {
       bitrate = '320k'
     } = req.body;
 
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
+
     const fileInfo = fileRegistry.get(fileId);
     if (!fileInfo || !fs.existsSync(fileInfo.path)) {
       return res.status(404).json({ error: 'Source file not found' });
@@ -249,10 +382,6 @@ app.post('/api/trim', async (req, res) => {
       return res.status(400).json({ error: 'End time must be greater than start time' });
     }
 
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
     const codecArgs = getCodecArgs(cleanExt, bitrate);
 
     let ffmpegArgs = [];
@@ -323,7 +452,7 @@ app.post('/api/trim', async (req, res) => {
     const probe = await probeFile(outputPath);
     const downloadName = `${path.parse(fileInfo.originalName).name}_${mode === 'keep' ? 'trimmed' : 'cut'}.${cleanExt}`;
 
-    fileRegistry.set(outputId, {
+    registerFile(outputId, {
       id: outputId,
       originalName: downloadName,
       path: outputPath,
@@ -357,23 +486,26 @@ app.post(['/api/video-to-audio', '/api/extract-audio'], async (req, res) => {
       end
     } = req.body;
 
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
+
     const fileInfo = fileRegistry.get(fileId);
     if (!fileInfo || !fs.existsSync(fileInfo.path)) {
       return res.status(404).json({ error: 'Source video file not found' });
     }
 
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
-
     const ffmpegArgs = ['-y'];
 
-    if (start !== undefined && start !== null && !isNaN(parseFloat(start))) {
-      ffmpegArgs.push('-ss', start.toString());
+    const parsedStart = start !== undefined && start !== null && start !== '' ? parseFloat(start) : NaN;
+    const parsedEnd = end !== undefined && end !== null && end !== '' ? parseFloat(end) : NaN;
+    if (Number.isFinite(parsedStart) && parsedStart >= 0) {
+      ffmpegArgs.push('-ss', parsedStart.toFixed(3));
     }
-    if (end !== undefined && end !== null && !isNaN(parseFloat(end))) {
-      ffmpegArgs.push('-to', end.toString());
+    if (Number.isFinite(parsedEnd) && parsedEnd > 0) {
+      ffmpegArgs.push('-to', parsedEnd.toFixed(3));
     }
 
     ffmpegArgs.push('-i', fileInfo.path, '-vn');
@@ -386,7 +518,7 @@ app.post(['/api/video-to-audio', '/api/extract-audio'], async (req, res) => {
     const probe = await probeFile(outputPath);
     const downloadName = `${path.parse(fileInfo.originalName).name}_audio.${cleanExt}`;
 
-    fileRegistry.set(outputId, {
+    registerFile(outputId, {
       id: outputId,
       originalName: downloadName,
       path: outputPath,
@@ -428,6 +560,12 @@ app.post('/api/effects', async (req, res) => {
       bitrate = '320k'
     } = req.body;
 
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
+
     const fileInfo = fileRegistry.get(fileId);
     if (!fileInfo || !fs.existsSync(fileInfo.path)) {
       return res.status(404).json({ error: 'Source file not found' });
@@ -454,9 +592,9 @@ app.post('/api/effects', async (req, res) => {
       filters.push('aformat=channel_layouts=stereo,stereotools=mlev=0.015625:slev=1.4');
     }
 
-    // Speed & Pitch
-    const parsedSpeed = parseFloat(speed) || 1.0;
-    const parsedPitch = parseInt(pitch, 10) || 0;
+    // Speed & Pitch (strictly clamped to prevent infinite atempo loops / invalid values)
+    const parsedSpeed = clampNumber(speed, 0.25, 4.0, 1.0);
+    const parsedPitch = Math.round(clampNumber(pitch, -12, 12, 0));
 
     if (parsedPitch !== 0 || parsedSpeed !== 1.0) {
       if (parsedPitch !== 0 && preservePitch) {
@@ -466,7 +604,7 @@ app.post('/api/effects', async (req, res) => {
       } else if (parsedSpeed !== 1.0 && !preservePitch) {
         // Vinyl speed/pitch change
         const sampleRate = fileInfo.probe && fileInfo.probe.audio ? fileInfo.probe.audio.sampleRate : 44100;
-        const newRate = Math.round(sampleRate * parsedSpeed);
+        const newRate = Math.max(4000, Math.round(sampleRate * parsedSpeed));
         filters.push(`asetrate=${newRate},aresample=${sampleRate}`);
       } else if (parsedSpeed !== 1.0 && preservePitch) {
         // Multiple atempo filters chained if speed is outside [0.5, 2.0]
@@ -492,12 +630,14 @@ app.post('/api/effects', async (req, res) => {
       filters.push('highpass=f=600,lowpass=f=2800,equalizer=f=1200:t=q:w=2:g=6');
     }
 
-    // Custom Bass & Treble
-    if (bass !== 0) {
-      filters.push(`bass=g=${bass}:f=120`);
+    // Custom Bass & Treble (strictly parsed & clamped to prevent FFmpeg filtergraph injection)
+    const parsedBass = clampNumber(bass, -20, 20, 0);
+    const parsedTreble = clampNumber(treble, -20, 20, 0);
+    if (parsedBass !== 0) {
+      filters.push(`bass=g=${parsedBass.toFixed(2)}:f=120`);
     }
-    if (treble !== 0) {
-      filters.push(`treble=g=${treble}:f=3200`);
+    if (parsedTreble !== 0) {
+      filters.push(`treble=g=${parsedTreble.toFixed(2)}:f=3200`);
     }
 
     // 8D Audio Panning
@@ -506,8 +646,8 @@ app.post('/api/effects', async (req, res) => {
     }
 
     // Volume adjustment with soft limiter to prevent clipping on boost
-    const parsedVol = parseFloat(volume);
-    if (!isNaN(parsedVol) && parsedVol !== 1.0) {
+    const parsedVol = clampNumber(volume, 0, 3.0, 1.0);
+    if (parsedVol !== 1.0) {
       if (parsedVol > 1.0) {
         filters.push(`volume=${parsedVol.toFixed(2)},alimiter=limit=0.98:attack=5:release=50:asc=true`);
       } else if (parsedVol >= 0) {
@@ -522,10 +662,6 @@ app.post('/api/effects', async (req, res) => {
       filters.push('alimiter=limit=0.95:level=true');
     }
 
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
     const codecArgs = getCodecArgs(cleanExt, bitrate);
 
     const ffmpegArgs = ['-y', '-i', fileInfo.path, '-vn'];
@@ -539,7 +675,7 @@ app.post('/api/effects', async (req, res) => {
     const probe = await probeFile(outputPath);
     const downloadName = `${path.parse(fileInfo.originalName).name}_fx.${cleanExt}`;
 
-    fileRegistry.set(outputId, {
+    registerFile(outputId, {
       id: outputId,
       originalName: downloadName,
       path: outputPath,
@@ -589,13 +725,16 @@ app.post(['/api/merge', '/api/merge-audio'], upload.array('files', 20), async (r
     }
 
     if (filesToMerge.length < 2) {
+      if (req.files) req.files.forEach(f => safeUnlink(f.path));
       return res.status(400).json({ error: 'At least 2 audio files are required to merge' });
     }
 
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      if (req.files) req.files.forEach(f => safeUnlink(f.path));
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
     const codecArgs = getCodecArgs(cleanExt, bitrate);
 
     const crossfadeDuration = parseFloat(crossfade) || 0;
@@ -650,7 +789,10 @@ app.post(['/api/merge', '/api/merge-audio'], upload.array('files', 20), async (r
     const probe = await probeFile(outputPath);
     const downloadName = `merged_soundcraft_${Date.now()}.${cleanExt}`;
 
-    fileRegistry.set(outputId, {
+    // Clean up one-off uploaded merge source files now that output is produced
+    if (req.files) req.files.forEach(f => safeUnlink(f.path));
+
+    registerFile(outputId, {
       id: outputId,
       originalName: downloadName,
       path: outputPath,
@@ -666,6 +808,7 @@ app.post(['/api/merge', '/api/merge-audio'], upload.array('files', 20), async (r
       probe
     });
   } catch (err) {
+    if (req.files) req.files.forEach(f => safeUnlink(f.path));
     console.error('Merge error:', err);
     res.status(500).json({ error: err.message });
   }
@@ -674,20 +817,25 @@ app.post(['/api/merge', '/api/merge-audio'], upload.array('files', 20), async (r
 // Dedicated DSP Endpoint: /api/volume (0% to 300% gain, soft limiter / clipping prevention)
 app.post('/api/volume', async (req, res) => {
   try {
-    const { fileId, volume = 1.0, gain, targetFormat = 'mp3', bitrate = '320k' } = req.body;
+    const { fileId, volume, gain, targetFormat = 'mp3', bitrate = '320k' } = req.body;
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
+
     const fileInfo = fileRegistry.get(fileId);
     if (!fileInfo || !fs.existsSync(fileInfo.path)) {
       return res.status(404).json({ error: 'Source file not found' });
     }
 
-    let rawVol = volume !== undefined ? volume : gain;
-    let parsedVol = typeof rawVol === 'string' && rawVol.endsWith('%') ? parseFloat(rawVol) / 100 : parseFloat(rawVol);
-    if (isNaN(parsedVol) || parsedVol < 0) parsedVol = 1.0;
+    const rawVol = volume !== undefined ? volume : (gain !== undefined ? gain : 1.0);
+    let parsedVol = typeof rawVol === 'string' && rawVol.trim().endsWith('%')
+      ? parseFloat(rawVol) / 100
+      : parseFloat(rawVol);
+    if (!Number.isFinite(parsedVol) || parsedVol < 0) parsedVol = 1.0;
+    parsedVol = Math.min(3.0, parsedVol);
 
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
     const codecArgs = getCodecArgs(cleanExt, bitrate);
 
     const filter = parsedVol > 1.0
@@ -699,7 +847,7 @@ app.post('/api/volume', async (req, res) => {
 
     const probe = await probeFile(outputPath);
     const downloadName = `${path.parse(fileInfo.originalName).name}_vol_${Math.round(parsedVol * 100)}pct.${cleanExt}`;
-    fileRegistry.set(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
 
     res.json({ outputId, downloadName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
   } catch (err) {
@@ -712,13 +860,19 @@ app.post('/api/volume', async (req, res) => {
 app.post('/api/speed', async (req, res) => {
   try {
     const { fileId, speed = 1.0, pitch = 0, preservePitch = true, targetFormat = 'mp3', bitrate = '320k' } = req.body;
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
+
     const fileInfo = fileRegistry.get(fileId);
     if (!fileInfo || !fs.existsSync(fileInfo.path)) {
       return res.status(404).json({ error: 'Source file not found' });
     }
 
-    const parsedSpeed = Math.max(0.25, Math.min(4.0, parseFloat(speed) || 1.0));
-    const parsedPitch = parseInt(pitch, 10) || 0;
+    const parsedSpeed = clampNumber(speed, 0.25, 4.0, 1.0);
+    const parsedPitch = Math.round(clampNumber(pitch, -12, 12, 0));
     const filters = [];
 
     if (parsedPitch !== 0 && preservePitch) {
@@ -726,7 +880,7 @@ app.post('/api/speed', async (req, res) => {
       filters.push(`rubberband=pitch=${pitchScale.toFixed(4)}:tempo=${parsedSpeed.toFixed(4)}`);
     } else if (parsedSpeed !== 1.0 && !preservePitch) {
       const sampleRate = fileInfo.probe?.audio?.sampleRate || 44100;
-      const newRate = Math.round(sampleRate * parsedSpeed);
+      const newRate = Math.max(4000, Math.round(sampleRate * parsedSpeed));
       filters.push(`asetrate=${newRate},aresample=${sampleRate}`);
     } else if (parsedSpeed !== 1.0 && preservePitch) {
       let current = parsedSpeed;
@@ -741,10 +895,6 @@ app.post('/api/speed', async (req, res) => {
       filters.push(`atempo=${current.toFixed(4)}`);
     }
 
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
     const codecArgs = getCodecArgs(cleanExt, bitrate);
 
     const ffmpegArgs = ['-y', '-i', fileInfo.path, '-vn'];
@@ -755,7 +905,7 @@ app.post('/api/speed', async (req, res) => {
 
     const probe = await probeFile(outputPath);
     const downloadName = `${path.parse(fileInfo.originalName).name}_speed_${parsedSpeed}x.${cleanExt}`;
-    fileRegistry.set(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
 
     res.json({ outputId, downloadName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
   } catch (err) {
@@ -768,15 +918,16 @@ app.post('/api/speed', async (req, res) => {
 app.post('/api/reverse', async (req, res) => {
   try {
     const { fileId, targetFormat = 'mp3', bitrate = '320k' } = req.body;
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
+
     const fileInfo = fileRegistry.get(fileId);
     if (!fileInfo || !fs.existsSync(fileInfo.path)) {
       return res.status(404).json({ error: 'Source file not found' });
     }
-
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
     const codecArgs = getCodecArgs(cleanExt, bitrate);
 
     const ffmpegArgs = ['-y', '-i', fileInfo.path, '-vn', '-af', 'areverse', ...codecArgs, outputPath];
@@ -784,7 +935,7 @@ app.post('/api/reverse', async (req, res) => {
 
     const probe = await probeFile(outputPath);
     const downloadName = `${path.parse(fileInfo.originalName).name}_reversed.${cleanExt}`;
-    fileRegistry.set(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
 
     res.json({ outputId, downloadName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
   } catch (err) {
@@ -797,6 +948,12 @@ app.post('/api/reverse', async (req, res) => {
 app.post('/api/noise-reduction', async (req, res) => {
   try {
     const { fileId, strength = 'medium', noiseReductionDb, targetFormat = 'mp3', bitrate = '320k' } = req.body;
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
+
     const fileInfo = fileRegistry.get(fileId);
     if (!fileInfo || !fs.existsSync(fileInfo.path)) {
       return res.status(404).json({ error: 'Source file not found' });
@@ -816,10 +973,6 @@ app.post('/api/noise-reduction', async (req, res) => {
     }
 
     const filter = `afftdn=nr=${nr}:nf=${nf}:tn=1`;
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
     const codecArgs = getCodecArgs(cleanExt, bitrate);
 
     const ffmpegArgs = ['-y', '-i', fileInfo.path, '-vn', '-af', filter, ...codecArgs, outputPath];
@@ -827,7 +980,7 @@ app.post('/api/noise-reduction', async (req, res) => {
 
     const probe = await probeFile(outputPath);
     const downloadName = `${path.parse(fileInfo.originalName).name}_denoised.${cleanExt}`;
-    fileRegistry.set(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
 
     res.json({ outputId, downloadName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
   } catch (err) {
@@ -840,16 +993,18 @@ app.post('/api/noise-reduction', async (req, res) => {
 app.post('/api/vocal-remover', async (req, res) => {
   try {
     const { fileId, targetFormat = 'mp3', bitrate = '320k' } = req.body;
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt, outputPath } = out;
+
     const fileInfo = fileRegistry.get(fileId);
     if (!fileInfo || !fs.existsSync(fileInfo.path)) {
       return res.status(404).json({ error: 'Source file not found' });
     }
 
     const filter = 'aformat=channel_layouts=stereo,stereotools=mlev=0.015625:slev=1.4';
-    const outputId = uuidv4();
-    const cleanExt = targetFormat.toLowerCase();
-    const outputFileName = `${outputId}.${cleanExt}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
     const codecArgs = getCodecArgs(cleanExt, bitrate);
 
     const ffmpegArgs = ['-y', '-i', fileInfo.path, '-vn', '-af', filter, ...codecArgs, outputPath];
@@ -857,7 +1012,7 @@ app.post('/api/vocal-remover', async (req, res) => {
 
     const probe = await probeFile(outputPath);
     const downloadName = `${path.parse(fileInfo.originalName).name}_karaoke.${cleanExt}`;
-    fileRegistry.set(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: downloadName, path: outputPath, size: probe.size, probe });
 
     res.json({ outputId, downloadName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
   } catch (err) {
@@ -876,18 +1031,20 @@ app.post('/api/metadata', async (req, res) => {
       return res.status(404).json({ error: 'Source file not found' });
     }
 
-    const ext = path.extname(fileInfo.path);
+    const rawExt = path.extname(fileInfo.path).toLowerCase();
+    const ext = SAFE_EXT_RE.test(rawExt) ? rawExt : '.mp3';
     const outputId = uuidv4();
     const outputFileName = `${outputId}${ext}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
+    const outputPath = path.resolve(OUTPUTS_DIR, outputFileName);
 
     const metaArgs = [];
-    if (title !== undefined) metaArgs.push('-metadata', `title=${title}`);
-    if (artist !== undefined) metaArgs.push('-metadata', `artist=${artist}`);
-    if (album !== undefined) metaArgs.push('-metadata', `album=${album}`);
-    if (year !== undefined) metaArgs.push('-metadata', `date=${year}`);
-    if (genre !== undefined) metaArgs.push('-metadata', `genre=${genre}`);
-    if (comment !== undefined) metaArgs.push('-metadata', `comment=${comment}`);
+    const cleanTag = (v) => String(v).replace(/[\r\n\0]/g, ' ').slice(0, 500);
+    if (title !== undefined) metaArgs.push('-metadata', `title=${cleanTag(title)}`);
+    if (artist !== undefined) metaArgs.push('-metadata', `artist=${cleanTag(artist)}`);
+    if (album !== undefined) metaArgs.push('-metadata', `album=${cleanTag(album)}`);
+    if (year !== undefined) metaArgs.push('-metadata', `date=${cleanTag(year)}`);
+    if (genre !== undefined) metaArgs.push('-metadata', `genre=${cleanTag(genre)}`);
+    if (comment !== undefined) metaArgs.push('-metadata', `comment=${cleanTag(comment)}`);
 
     const ffmpegArgs = ['-y', '-i', fileInfo.path, '-c', 'copy', ...metaArgs, outputPath];
     await runFFmpeg(ffmpegArgs);
@@ -895,7 +1052,7 @@ app.post('/api/metadata', async (req, res) => {
     const probe = await probeFile(outputPath);
     const downloadName = fileInfo.originalName;
 
-    fileRegistry.set(outputId, {
+    registerFile(outputId, {
       id: outputId,
       originalName: downloadName,
       path: outputPath,
@@ -916,7 +1073,7 @@ app.post('/api/metadata', async (req, res) => {
   }
 });
 
-// 10. Audio & Video Streaming with Range header support
+// 10. Audio & Video Streaming with RFC 7233 Range header validation
 app.get('/api/stream/:fileId', (req, res) => {
   const fileInfo = fileRegistry.get(req.params.fileId);
   if (!fileInfo || !fs.existsSync(fileInfo.path)) {
@@ -924,7 +1081,12 @@ app.get('/api/stream/:fileId', (req, res) => {
   }
 
   const filePath = fileInfo.path;
-  const stat = fs.statSync(filePath);
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch (err) {
+    return res.status(404).json({ error: 'File not found' });
+  }
   const fileSize = stat.size;
   const range = req.headers.range;
 
@@ -944,32 +1106,68 @@ app.get('/api/stream/:fileId', (req, res) => {
     '.webm': 'video/webm',
     '.mkv': 'video/x-matroska',
     '.mov': 'video/quicktime',
-    '.avi': 'video/x-msvideo'
+    '.avi': 'video/x-msvideo',
+    '.gif': 'image/gif'
   };
   const contentType = mimeTypes[ext] || 'application/octet-stream';
 
+  const pipeStream = (stream) => {
+    stream.on('error', (err) => {
+      console.error('[Stream Read Error]:', err.message);
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Failed to stream media file' });
+      } else {
+        res.end();
+      }
+    });
+    res.on('close', () => {
+      if (!stream.destroyed) stream.destroy();
+    });
+    stream.pipe(res);
+  };
+
   if (range) {
-    const parts = range.replace(/bytes=/, '').split('-');
-    const start = parseInt(parts[0], 10);
-    const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+    const match = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
+    if (!match || (!match[1] && !match[2]) || fileSize === 0) {
+      res.setHeader('Content-Range', `bytes */${fileSize}`);
+      return res.status(416).json({ error: 'Requested range not satisfiable' });
+    }
+    let start;
+    let end;
+    if (!match[1] && match[2]) {
+      // Suffix byte range: bytes=-500
+      const suffix = parseInt(match[2], 10);
+      if (!Number.isFinite(suffix) || suffix <= 0) {
+        res.setHeader('Content-Range', `bytes */${fileSize}`);
+        return res.status(416).json({ error: 'Requested range not satisfiable' });
+      }
+      start = Math.max(0, fileSize - suffix);
+      end = fileSize - 1;
+    } else {
+      start = parseInt(match[1], 10);
+      end = match[2] ? parseInt(match[2], 10) : fileSize - 1;
+    }
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= fileSize || start > end) {
+      res.setHeader('Content-Range', `bytes */${fileSize}`);
+      return res.status(416).json({ error: 'Requested range not satisfiable' });
+    }
+    end = Math.min(end, fileSize - 1);
     const chunksize = end - start + 1;
     const file = fs.createReadStream(filePath, { start, end });
-    const head = {
+    res.writeHead(206, {
       'Content-Range': `bytes ${start}-${end}/${fileSize}`,
       'Accept-Ranges': 'bytes',
       'Content-Length': chunksize,
       'Content-Type': contentType
-    };
-    res.writeHead(206, head);
-    file.pipe(res);
+    });
+    pipeStream(file);
   } else {
-    const head = {
+    res.writeHead(200, {
       'Content-Length': fileSize,
       'Content-Type': contentType,
       'Accept-Ranges': 'bytes'
-    };
-    res.writeHead(200, head);
-    fs.createReadStream(filePath).pipe(res);
+    });
+    pipeStream(fs.createReadStream(filePath));
   }
 });
 
@@ -987,16 +1185,26 @@ async function resolveVideoSource(req) {
   let fileInfo;
   if (req.file) {
     const up = req.file;
-    const fid = path.parse(up.filename).name;
-    const probe = await probeFile(up.path);
-    fileInfo = { id: fid, originalName: up.originalname, path: up.path, size: up.size, probe };
-    fileRegistry.set(fid, fileInfo);
+    try {
+      const fid = path.parse(up.filename).name;
+      const probe = await probeFile(up.path);
+      fileInfo = { id: fid, originalName: up.originalname, path: up.path, size: up.size, probe };
+      registerFile(fid, fileInfo);
+    } catch (err) {
+      safeUnlink(up.path);
+      throw err;
+    }
   } else if (req.files && req.files.file && req.files.file[0]) {
     const up = req.files.file[0];
-    const fid = path.parse(up.filename).name;
-    const probe = await probeFile(up.path);
-    fileInfo = { id: fid, originalName: up.originalname, path: up.path, size: up.size, probe };
-    fileRegistry.set(fid, fileInfo);
+    try {
+      const fid = path.parse(up.filename).name;
+      const probe = await probeFile(up.path);
+      fileInfo = { id: fid, originalName: up.originalname, path: up.path, size: up.size, probe };
+      registerFile(fid, fileInfo);
+    } catch (err) {
+      safeUnlink(up.path);
+      throw err;
+    }
   } else if (req.body && req.body.fileId) {
     fileInfo = fileRegistry.get(req.body.fileId);
   }
@@ -1039,7 +1247,7 @@ function getAspectRatioMultiplier(preset) {
 // DEDICATED ENDPOINT: Video Trimmer & Precision Cut
 app.post('/api/video/trim', upload.single('file'), async (req, res) => {
   let runningProc = null;
-  req.on('close', () => {
+  res.on('close', () => {
     if (!res.writableEnded && runningProc) {
       try { runningProc.kill('SIGKILL'); } catch (e) {}
     }
@@ -1094,7 +1302,7 @@ app.post('/api/video/trim', upload.single('file'), async (req, res) => {
     await runFFmpeg(args, null, { onSpawn: p => { runningProc = p; } });
     const probe = await probeFile(outputPath);
     const dlName = `${path.parse(fileInfo.originalName).name}_trimmed${cleanExt}`;
-    fileRegistry.set(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
     res.json({ outputId, downloadName: dlName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
   } catch (err) {
     console.error('[Video Trim Error]:', err);
@@ -1105,7 +1313,7 @@ app.post('/api/video/trim', upload.single('file'), async (req, res) => {
 // DEDICATED ENDPOINT: 9:16 Shorts / Reels Crop
 app.post('/api/video/crop-shorts', upload.single('file'), async (req, res) => {
   let runningProc = null;
-  req.on('close', () => {
+  res.on('close', () => {
     if (!res.writableEnded && runningProc) {
       try { runningProc.kill('SIGKILL'); } catch (e) {}
     }
@@ -1176,7 +1384,7 @@ app.post('/api/video/crop-shorts', upload.single('file'), async (req, res) => {
     await runFFmpeg(args, null, { onSpawn: p => { runningProc = p; } });
     const probe = await probeFile(outputPath);
     const dlName = `${path.parse(fileInfo.originalName).name}_shorts_916.mp4`;
-    fileRegistry.set(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
     res.json({ outputId, downloadName: dlName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
   } catch (err) {
     console.error('[Video Shorts Crop Error]:', err);
@@ -1187,7 +1395,7 @@ app.post('/api/video/crop-shorts', upload.single('file'), async (req, res) => {
 // DEDICATED ENDPOINT: Video to Animated GIF
 app.post('/api/video/to-gif', upload.single('file'), async (req, res) => {
   let runningProc = null;
-  req.on('close', () => {
+  res.on('close', () => {
     if (!res.writableEnded && runningProc) {
       try { runningProc.kill('SIGKILL'); } catch (e) {}
     }
@@ -1219,9 +1427,9 @@ app.post('/api/video/to-gif', upload.single('file'), async (req, res) => {
     const targetWidth = Math.min(1080, Math.max(240, parseInt(width, 10) || 480));
 
     let vf = `fps=${targetFps},scale=${targetWidth}:-2:flags=lanczos`;
-    const spd = parseFloat(speed) || 1.0;
+    const spd = clampNumber(speed, 0.25, 4.0, 1.0);
     if (spd !== 1.0) {
-      vf = `setpts=(1/${spd})*PTS,` + vf;
+      vf = `setpts=(1/${spd.toFixed(4)})*PTS,` + vf;
     }
 
     let ditherOpt = 'dither=bayer:bayer_scale=4';
@@ -1234,7 +1442,7 @@ app.post('/api/video/to-gif', upload.single('file'), async (req, res) => {
     await runFFmpeg(args, null, { onSpawn: p => { runningProc = p; } });
     const stats = fs.statSync(outputPath);
     const dlName = `${path.parse(fileInfo.originalName).name}_clip.gif`;
-    fileRegistry.set(outputId, { id: outputId, originalName: dlName, path: outputPath, size: stats.size });
+    registerFile(outputId, { id: outputId, originalName: dlName, path: outputPath, size: stats.size });
     res.json({ outputId, downloadName: dlName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, size: stats.size });
   } catch (err) {
     console.error('[Video to GIF Error]:', err);
@@ -1245,7 +1453,7 @@ app.post('/api/video/to-gif', upload.single('file'), async (req, res) => {
 // DEDICATED ENDPOINT: Video Compressor
 app.post('/api/video/compress', upload.single('file'), async (req, res) => {
   let runningProc = null;
-  req.on('close', () => {
+  res.on('close', () => {
     if (!res.writableEnded && runningProc) {
       try { runningProc.kill('SIGKILL'); } catch (e) {}
     }
@@ -1294,7 +1502,7 @@ app.post('/api/video/compress', upload.single('file'), async (req, res) => {
     await runFFmpeg(args, null, { onSpawn: p => { runningProc = p; } });
     const probe = await probeFile(outputPath);
     const dlName = `${path.parse(fileInfo.originalName).name}_compressed.mp4`;
-    fileRegistry.set(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
     res.json({ outputId, downloadName: dlName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe, originalSize: fileInfo.size, compressedSize: probe.size });
   } catch (err) {
     console.error('[Video Compress Error]:', err);
@@ -1305,7 +1513,7 @@ app.post('/api/video/compress', upload.single('file'), async (req, res) => {
 // DEDICATED ENDPOINT: Video Format Converter
 app.post('/api/video/convert', upload.single('file'), async (req, res) => {
   let runningProc = null;
-  req.on('close', () => {
+  res.on('close', () => {
     if (!res.writableEnded && runningProc) {
       try { runningProc.kill('SIGKILL'); } catch (e) {}
     }
@@ -1318,10 +1526,11 @@ app.post('/api/video/convert', upload.single('file'), async (req, res) => {
     }
 
     const { targetFormat = 'mp4', quality = 'medium', resolution = 'original' } = req.body;
-    const cleanFormat = targetFormat.toLowerCase();
-    const outputId = uuidv4();
-    const outputFileName = `${outputId}.${cleanFormat}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
+    const out = resolveSafeOutput(targetFormat, ALLOWED_VIDEO_FORMATS, 'mp4');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target video format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt: cleanFormat, outputPath } = out;
 
     const vfParts = [];
     if (resolution === '1080p') vfParts.push('scale=-2:1080');
@@ -1357,7 +1566,7 @@ app.post('/api/video/convert', upload.single('file'), async (req, res) => {
     await runFFmpeg(args, null, { onSpawn: p => { runningProc = p; } });
     const probe = await probeFile(outputPath);
     const dlName = `${path.parse(fileInfo.originalName).name}_converted.${cleanFormat}`;
-    fileRegistry.set(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
     res.json({ outputId, downloadName: dlName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
   } catch (err) {
     console.error('[Video Convert Error]:', err);
@@ -1368,7 +1577,7 @@ app.post('/api/video/convert', upload.single('file'), async (req, res) => {
 // DEDICATED ENDPOINT: Audio Extraction from Video
 app.post('/api/video/extract-audio', upload.single('file'), async (req, res) => {
   let runningProc = null;
-  req.on('close', () => {
+  res.on('close', () => {
     if (!res.writableEnded && runningProc) {
       try { runningProc.kill('SIGKILL'); } catch (e) {}
     }
@@ -1385,35 +1594,36 @@ app.post('/api/video/extract-audio', upload.single('file'), async (req, res) => 
     }
 
     const { targetFormat = 'mp3', bitrate = '320k', trimStart = 0, trimEnd } = req.body;
-    const cleanFormat = (targetFormat || 'mp3').toLowerCase();
-    const outputId = uuidv4();
-    const outputFileName = `${outputId}.${cleanFormat}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
+    const out = resolveSafeOutput(targetFormat, ALLOWED_AUDIO_FORMATS, 'mp3');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported target audio format: ${targetFormat}` });
+    }
+    const { outputId, cleanExt: cleanFormat, outputPath } = out;
 
     const s = Math.max(0, parseFloat(trimStart) || 0);
     const e = parseFloat(trimEnd) || 0;
     const args = ['-y'];
-    if (s > 0) args.push('-ss', s.toString());
-    if (e > s) args.push('-t', (e - s).toString());
+    if (s > 0) args.push('-ss', s.toFixed(3));
+    if (e > s) args.push('-t', (e - s).toFixed(3));
     args.push('-i', fileInfo.path, '-vn');
 
     if (cleanFormat === 'mp3') {
-      args.push('-c:a', 'libmp3lame', '-b:a', bitrate || '320k');
+      args.push('-c:a', 'libmp3lame', '-b:a', sanitizeBitrate(bitrate, '320k'));
     } else if (cleanFormat === 'wav') {
       args.push('-c:a', 'pcm_s16le');
     } else if (cleanFormat === 'm4a' || cleanFormat === 'aac') {
-      args.push('-c:a', 'aac', '-b:a', bitrate || '256k');
+      args.push('-c:a', 'aac', '-b:a', sanitizeBitrate(bitrate, '256k'));
     } else if (cleanFormat === 'opus' || cleanFormat === 'ogg') {
-      args.push('-c:a', 'libopus', '-b:a', bitrate || '128k');
+      args.push('-c:a', 'libopus', '-b:a', sanitizeBitrate(bitrate, '128k'));
     } else {
-      args.push('-c:a', 'libmp3lame', '-b:a', '320k');
+      args.push(...getCodecArgs(cleanFormat, bitrate));
     }
     args.push(outputPath);
 
     await runFFmpeg(args, null, { onSpawn: p => { runningProc = p; } });
     const probe = await probeFile(outputPath);
     const dlName = `${path.parse(fileInfo.originalName).name}_audio.${cleanFormat}`;
-    fileRegistry.set(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
+    registerFile(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
     res.json({ outputId, downloadName: dlName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
   } catch (err) {
     console.error('[Video Extract Audio Error]:', err);
@@ -1424,7 +1634,7 @@ app.post('/api/video/extract-audio', upload.single('file'), async (req, res) => 
 // MASTER UNIFIED VIDEO STUDIO PROCESSOR
 app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { name: 'audio', maxCount: 1 }]), async (req, res) => {
   let runningProc = null;
-  req.on('close', () => {
+  res.on('close', () => {
     if (!res.writableEnded && runningProc) {
       try { runningProc.kill('SIGKILL'); } catch (e) {}
     }
@@ -1434,10 +1644,15 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
     let fileInfo;
     if (req.files && req.files.file && req.files.file[0]) {
       const up = req.files.file[0];
-      const fid = path.parse(up.filename).name;
-      const probe = await probeFile(up.path);
-      fileInfo = { id: fid, originalName: up.originalname, path: up.path, size: up.size, probe };
-      fileRegistry.set(fid, fileInfo);
+      try {
+        const fid = path.parse(up.filename).name;
+        const probe = await probeFile(up.path);
+        fileInfo = { id: fid, originalName: up.originalname, path: up.path, size: up.size, probe };
+        registerFile(fid, fileInfo);
+      } catch (probeErr) {
+        safeUnlink(up.path);
+        throw probeErr;
+      }
     } else if (req.body.fileId) {
       fileInfo = fileRegistry.get(req.body.fileId);
     }
@@ -1454,7 +1669,7 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
       const aup = req.files.audio[0];
       const afid = path.parse(aup.filename).name;
       audioFileInfo = { id: afid, originalName: aup.originalname, path: aup.path };
-      fileRegistry.set(afid, audioFileInfo);
+      registerFile(afid, audioFileInfo);
     } else if (req.body.audioFileId) {
       audioFileInfo = fileRegistry.get(req.body.audioFileId);
     }
@@ -1493,21 +1708,22 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
       gifDither = 'bayer'
     } = req.body;
 
-    const outputId = uuidv4();
-    const cleanFormat = (outputFormat || 'mp4').toLowerCase();
-    const outputFileName = `${outputId}.${cleanFormat}`;
-    const outputPath = path.join(OUTPUTS_DIR, outputFileName);
+    const out = resolveSafeOutput(outputFormat, ALLOWED_PROCESS_FORMATS, 'mp4');
+    if (!out) {
+      return res.status(400).json({ error: `Unsupported output format: ${outputFormat}` });
+    }
+    const { outputId, cleanExt: cleanFormat, outputPath } = out;
 
     // Audio Extraction Mode (MP3, WAV, AAC, M4A)
     if (cleanFormat === 'mp3' || cleanFormat === 'wav' || cleanFormat === 'aac' || cleanFormat === 'm4a') {
       if (!fileInfo.probe?.hasAudio) {
         return res.status(400).json({ error: 'Source video file does not have an audio track to extract.' });
       }
-      const s = parseFloat(trimStart) || 0;
+      const s = Math.max(0, parseFloat(trimStart) || 0);
       const e = parseFloat(trimEnd) || 0;
       const args = ['-y'];
-      if (s > 0) args.push('-ss', s.toString());
-      if (e > s) args.push('-t', (e - s).toString());
+      if (s > 0) args.push('-ss', s.toFixed(3));
+      if (e > s) args.push('-t', (e - s).toFixed(3));
       args.push('-i', fileInfo.path, '-vn');
       if (cleanFormat === 'mp3') {
         args.push('-c:a', 'libmp3lame', '-b:a', '320k');
@@ -1520,7 +1736,7 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
       await runFFmpeg(args, null, { onSpawn: p => { runningProc = p; } });
       const probe = await probeFile(outputPath);
       const dlName = `${path.parse(fileInfo.originalName).name}_audio.${cleanFormat}`;
-      fileRegistry.set(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
+      registerFile(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
       return res.json({
         outputId,
         downloadName: dlName,
@@ -1532,12 +1748,12 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
 
     // High quality Animated GIF mode
     if (cleanFormat === 'gif') {
-      const s = parseFloat(trimStart) || 0;
+      const s = Math.max(0, parseFloat(trimStart) || 0);
       const e = parseFloat(trimEnd) || 0;
       const args = ['-y'];
-      if (s > 0) args.push('-ss', s.toString());
+      if (s > 0) args.push('-ss', s.toFixed(3));
       if (e > s) {
-        args.push('-t', (e - s).toString());
+        args.push('-t', (e - s).toFixed(3));
       } else if (s === 0 && (!e || e > 15)) {
         args.push('-t', '10');
       }
@@ -1547,8 +1763,9 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
       const targetWidth = Math.min(1080, Math.max(240, parseInt(gifWidth, 10) || 480));
 
       let vf = `fps=${targetFps},scale=${targetWidth}:-2:flags=lanczos`;
-      if (speed && parseFloat(speed) !== 1.0) {
-        vf = `setpts=(1/${parseFloat(speed)})*PTS,` + vf;
+      const gifSpd = clampNumber(speed, 0.25, 4.0, 1.0);
+      if (gifSpd !== 1.0) {
+        vf = `setpts=(1/${gifSpd.toFixed(4)})*PTS,` + vf;
       }
       if (filterType === 'grayscale') vf += ',hue=s=0';
       else if (filterType === 'sepia') vf += ',colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131';
@@ -1564,7 +1781,7 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
       await runFFmpeg(args, null, { onSpawn: p => { runningProc = p; } });
       const stats = fs.statSync(outputPath);
       const dlName = `${path.parse(fileInfo.originalName).name}_clip.gif`;
-      fileRegistry.set(outputId, { id: outputId, originalName: dlName, path: outputPath, size: stats.size });
+      registerFile(outputId, { id: outputId, originalName: dlName, path: outputPath, size: stats.size });
       return res.json({
         outputId,
         downloadName: dlName,
@@ -1594,17 +1811,20 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
     const srcW = isSwapped ? rawH : rawW;
     const srcH = isSwapped ? rawW : rawH;
 
-    // 2. Speed
-    const spd = parseFloat(speed) || 1.0;
+    // 2. Speed (clamped to [0.25, 4.0] with safe chained atempo)
+    const spd = clampNumber(speed, 0.25, 4.0, 1.0);
     if (spd !== 1.0) {
-      vfParts.push(`setpts=(1/${spd})*(PTS-STARTPTS)`);
-      if (spd >= 0.5 && spd <= 2.0) {
-        afParts.push(`atempo=${spd}`);
-      } else if (spd > 2.0) {
-        afParts.push(`atempo=2.0,atempo=${(spd / 2.0).toFixed(2)}`);
-      } else if (spd < 0.5) {
-        afParts.push(`atempo=0.5,atempo=${(spd / 0.5).toFixed(2)}`);
+      vfParts.push(`setpts=(1/${spd.toFixed(4)})*(PTS-STARTPTS)`);
+      let cur = spd;
+      while (cur > 2.0) {
+        afParts.push('atempo=2.0');
+        cur /= 2.0;
       }
+      while (cur < 0.5) {
+        afParts.push('atempo=0.5');
+        cur /= 0.5;
+      }
+      afParts.push(`atempo=${cur.toFixed(4)}`);
     }
 
     // 3. Aspect Ratio & Framing
@@ -1681,25 +1901,28 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
       vfParts.push('negate');
     }
 
-    // 5. Watermark text overlay (Windows font compatible without quotes around colon)
-    if (watermarkText && watermarkText.trim()) {
+    // 5. Watermark text overlay (sanitized against FFmpeg filtergraph delimiters)
+    if (watermarkText && String(watermarkText).trim()) {
       const font = getSystemFontFile();
-      const cleanText = watermarkText.trim()
-        .replace(/['"\\]/g, '')
+      const cleanText = String(watermarkText).trim()
+        .slice(0, 120)
+        .replace(/[\x00-\x1f\x7f'"\\;\[\]]/g, '')
         .replace(/:/g, '\\:')
         .replace(/,/g, '\\,')
         .replace(/%/g, '\\%');
-      let pos = 'x=w-tw-25:y=h-th-25';
-      if (watermarkPosition === 'bottom-left') pos = 'x=25:y=h-th-25';
-      else if (watermarkPosition === 'top-right') pos = 'x=w-tw-25:y=25';
-      else if (watermarkPosition === 'top-left') pos = 'x=25:y=25';
-      else if (watermarkPosition === 'center') pos = 'x=(w-tw)/2:y=(h-th)/2';
+      if (cleanText) {
+        let pos = 'x=w-tw-25:y=h-th-25';
+        if (watermarkPosition === 'bottom-left') pos = 'x=25:y=h-th-25';
+        else if (watermarkPosition === 'top-right') pos = 'x=w-tw-25:y=25';
+        else if (watermarkPosition === 'top-left') pos = 'x=25:y=25';
+        else if (watermarkPosition === 'center') pos = 'x=(w-tw)/2:y=(h-th)/2';
 
-      let drawtext = `drawtext=text='${cleanText}':${pos}:fontsize=28:fontcolor=white@0.9:box=1:boxcolor=black@0.55:boxborderw=6`;
-      if (font) {
-        drawtext += `:fontfile='${font}'`;
+        let drawtext = `drawtext=text='${cleanText}':${pos}:fontsize=28:fontcolor=white@0.9:box=1:boxcolor=black@0.55:boxborderw=6`;
+        if (font) {
+          drawtext += `:fontfile='${font}'`;
+        }
+        vfParts.push(drawtext);
       }
-      vfParts.push(drawtext);
     }
 
     // 6. Resolution Scaling
@@ -1718,18 +1941,19 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
     vfParts.push('scale=trunc(iw/2)*2:trunc(ih/2)*2');
 
     // 7. Reverse
-    if (reverse === true || reverse === 'true') {
+    const isReverse = reverse === true || reverse === 'true';
+    if (isReverse) {
       vfParts.push('reverse');
       afParts.push('areverse');
     }
 
     // 8. Volume
-    const vol = parseFloat(volume);
-    if (!isNaN(vol) && vol !== 1.0 && vol > 0) {
-      afParts.push(`volume=${vol}`);
+    const vol = clampNumber(volume, 0, 3.0, 1.0);
+    if (vol !== 1.0 && vol > 0) {
+      afParts.push(`volume=${vol.toFixed(2)}`);
     }
 
-    const tStart = parseFloat(trimStart) || 0;
+    const tStart = Math.max(0, parseFloat(trimStart) || 0);
     const tEnd = parseFloat(trimEnd) || 0;
     const durToTrim = tEnd > tStart ? (tEnd - tStart) : 0;
 
@@ -1737,10 +1961,10 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
     const isFastEligible = cutMode === 'fast' &&
       vfParts.length === 1 && // only safeguard scale was added
       afParts.length === 0 &&
-      (!vol || vol === 1.0) &&
+      vol === 1.0 &&
       spd === 1.0 &&
-      !reverse &&
-      aspectRatio === 'original' &&
+      !isReverse &&
+      (!aspectRatio || aspectRatio === 'original') &&
       resolution === 'original' &&
       filterType === 'none' &&
       !watermarkText?.trim() &&
@@ -1749,8 +1973,8 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
 
     if (isFastEligible) {
       const fastArgs = ['-y'];
-      if (tStart > 0) fastArgs.push('-ss', tStart.toString());
-      if (durToTrim > 0) fastArgs.push('-t', durToTrim.toString());
+      if (tStart > 0) fastArgs.push('-ss', tStart.toFixed(3));
+      if (durToTrim > 0) fastArgs.push('-t', durToTrim.toFixed(3));
       fastArgs.push('-i', fileInfo.path);
       if (audioMode === 'mute' || vol === 0) {
         fastArgs.push('-an');
@@ -1760,7 +1984,7 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
       await runFFmpeg(fastArgs, null, { onSpawn: p => { runningProc = p; } });
       const probe = await probeFile(outputPath);
       const dlName = `${path.parse(fileInfo.originalName).name}_edited.${cleanFormat}`;
-      fileRegistry.set(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
+      registerFile(outputId, { id: outputId, originalName: dlName, path: outputPath, size: probe.size, probe });
       return res.json({ outputId, downloadName: dlName, downloadUrl: `/api/download/${outputId}`, streamUrl: `/api/stream/${outputId}`, probe });
     }
 
@@ -1850,7 +2074,7 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
     const probe = await probeFile(outputPath);
     const dlName = `${path.parse(fileInfo.originalName).name}_edited.${cleanFormat}`;
 
-    fileRegistry.set(outputId, {
+    registerFile(outputId, {
       id: outputId,
       originalName: dlName,
       path: outputPath,
@@ -1880,12 +2104,12 @@ function runPdfCrypto(type, inputPath, outputPath, password, callback) {
   const { execFile } = require('child_process');
 
   if (type === 'encrypt') {
-    // 1. Try qpdf first (available in Docker production)
+    // 1. Try qpdf first (available in Docker production; exit code 0 or 3=warnings with valid output)
     execFile('qpdf', ['--encrypt', password, password, '256', '--', inputPath, outputPath], (qerr) => {
-      if (!qerr && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
+      if ((!qerr || qerr.code === 3) && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
         return callback(null, outputPath);
       }
-      // 2. Fallback to python with pypdf (AES-256)
+      // 2. Fallback to python with pypdf (AES-256) for local dev environments without qpdf
       const pyScript = `import sys, pypdf
 inp, outp, pwd = sys.argv[1], sys.argv[2], sys.argv[3]
 reader = pypdf.PdfReader(inp)
@@ -1904,9 +2128,9 @@ with open(outp, "wb") as f:
       });
     });
   } else if (type === 'decrypt') {
-    // 1. Try qpdf first
-    execFile('qpdf', ['--password=' + password, '--decrypt', inputPath, outputPath], (qerr) => {
-      if (!qerr && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
+    // 1. Try qpdf first (exit code 0 or 3=warnings with valid output)
+    execFile('qpdf', ['--password=' + password, '--decrypt', '--', inputPath, outputPath], (qerr) => {
+      if ((!qerr || qerr.code === 3) && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
         return callback(null, outputPath);
       }
       if (qerr && qerr.code === 2) {
@@ -1943,63 +2167,70 @@ with open(outp, "wb") as f:
   }
 }
 
-// 13.1 PDF Protect
+// 13.1 PDF Protect (AES-256 via disk-based QPDF — supports up to 95 MB matching frontend & Cloudflare limit)
 app.post('/api/pdf/protect', upload.single('file'), (req, res) => {
   if (!req.file || req.file.size === 0) {
+    if (req.file) safeUnlink(req.file.path);
     return res.status(400).json({ error: 'No PDF file uploaded or file is empty' });
   }
   const password = req.body.password;
-  if (!password || !password.trim()) {
-    try { fs.unlinkSync(req.file.path); } catch (e) {}
+  if (!password || !String(password).trim()) {
+    safeUnlink(req.file.path);
     return res.status(400).json({ error: 'Password is required to protect the PDF.' });
   }
 
   const inputPath = req.file.path;
-  const outputPath = path.join(OUTPUTS_DIR, `protected_${req.file.filename}`);
+  const outputPath = path.join(OUTPUTS_DIR, `protected_${uuidv4()}.pdf`);
 
-  runPdfCrypto('encrypt', inputPath, outputPath, password, (err) => {
+  runPdfCrypto('encrypt', inputPath, outputPath, String(password), (err) => {
     if (err) {
-      try { fs.unlinkSync(inputPath); } catch (e) {}
-      try { if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath); } catch (e) {}
+      safeUnlink(inputPath);
+      safeUnlink(outputPath);
       return res.status(500).json({ error: err.message || 'PDF encryption failed' });
     }
 
-    res.download(outputPath, `protected_${req.file.originalname}`, (dlErr) => {
-      try { fs.unlinkSync(inputPath); } catch (e) {}
-      try { fs.unlinkSync(outputPath); } catch (e) {}
+    res.download(outputPath, `protected_${req.file.originalname}`, () => {
+      safeUnlink(inputPath);
+      safeUnlink(outputPath);
     });
   });
 });
 
-// 13.2 PDF Unlock
+// 13.2 PDF Unlock (Authorized Decryption with Known Password via disk-based QPDF — supports up to 95 MB)
 app.post('/api/pdf/unlock', upload.single('file'), (req, res) => {
   if (!req.file || req.file.size === 0) {
+    if (req.file) safeUnlink(req.file.path);
     return res.status(400).json({ error: 'No PDF file uploaded or file is empty' });
   }
-  const password = req.body.password || '';
-  const inputPath = req.file.path;
-  const outputPath = path.join(OUTPUTS_DIR, `unlocked_${req.file.filename}`);
+  const password = req.body.password;
+  if (!password || !String(password).trim()) {
+    safeUnlink(req.file.path);
+    return res.status(400).json({ error: 'The document password is required to authorize decryption.' });
+  }
 
-  runPdfCrypto('decrypt', inputPath, outputPath, password, (err) => {
+  const inputPath = req.file.path;
+  const outputPath = path.join(OUTPUTS_DIR, `unlocked_${uuidv4()}.pdf`);
+
+  runPdfCrypto('decrypt', inputPath, outputPath, String(password), (err) => {
     if (err) {
-      try { fs.unlinkSync(inputPath); } catch (e) {}
-      try { if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath); } catch (e) {}
+      safeUnlink(inputPath);
+      safeUnlink(outputPath);
       const status = err.statusCode || 500;
       return res.status(status).json({ error: err.message || 'Failed to unlock PDF' });
     }
 
-    res.download(outputPath, `unlocked_${req.file.originalname}`, (dlErr) => {
-      try { fs.unlinkSync(inputPath); } catch (e) {}
-      try { fs.unlinkSync(outputPath); } catch (e) {}
+    res.download(outputPath, `unlocked_${req.file.originalname}`, () => {
+      safeUnlink(inputPath);
+      safeUnlink(outputPath);
     });
   });
 });
 
 // 13.3 PDF Merge
-app.post('/api/pdf/merge', upload.array('files', 50), async (req, res) => {
+app.post('/api/pdf/merge', pdfUpload.array('files', 50), async (req, res) => {
   const uploadedFiles = req.files || [];
   if (uploadedFiles.length < 2) {
-    uploadedFiles.forEach(f => { try { fs.unlinkSync(f.path); } catch (e) {} });
+    uploadedFiles.forEach(f => safeUnlink(f.path));
     return res.status(400).json({ error: 'At least 2 PDF files are required to merge.' });
   }
 
@@ -2017,24 +2248,25 @@ app.post('/api/pdf/merge', upload.array('files', 50), async (req, res) => {
     }
 
     const mergedBytes = await mergedDoc.save({ useObjectStreams: false });
-    const outputName = `merged_${Date.now()}.pdf`;
+    const outputName = `merged_${uuidv4()}.pdf`;
     const outputPath = path.join(OUTPUTS_DIR, outputName);
     fs.writeFileSync(outputPath, mergedBytes);
 
     res.download(outputPath, 'merged_document.pdf', () => {
-      uploadedFiles.forEach(f => { try { fs.unlinkSync(f.path); } catch (e) {} });
-      try { fs.unlinkSync(outputPath); } catch (e) {}
+      uploadedFiles.forEach(f => safeUnlink(f.path));
+      safeUnlink(outputPath);
     });
   } catch (err) {
-    uploadedFiles.forEach(f => { try { fs.unlinkSync(f.path); } catch (e) {} });
+    uploadedFiles.forEach(f => safeUnlink(f.path));
     console.error('[PDF Merge Error]:', err);
     res.status(400).json({ error: err.message || 'Failed to merge PDF files.' });
   }
 });
 
 // 13.4 PDF Split
-app.post('/api/pdf/split', upload.single('file'), async (req, res) => {
+app.post('/api/pdf/split', pdfUpload.single('file'), async (req, res) => {
   if (!req.file || req.file.size === 0) {
+    if (req.file) safeUnlink(req.file.path);
     return res.status(400).json({ error: 'No PDF file uploaded or file is empty' });
   }
 
@@ -2074,24 +2306,25 @@ app.post('/api/pdf/split', upload.single('file'), async (req, res) => {
     copiedPages.forEach(p => destDoc.addPage(p));
 
     const splitBytes = await destDoc.save();
-    const outputName = `split_${Date.now()}.pdf`;
+    const outputName = `split_${uuidv4()}.pdf`;
     const outputPath = path.join(OUTPUTS_DIR, outputName);
     fs.writeFileSync(outputPath, splitBytes);
 
     res.download(outputPath, `split_${req.file.originalname}`, () => {
-      try { fs.unlinkSync(inputPath); } catch (e) {}
-      try { fs.unlinkSync(outputPath); } catch (e) {}
+      safeUnlink(inputPath);
+      safeUnlink(outputPath);
     });
   } catch (err) {
-    try { fs.unlinkSync(inputPath); } catch (e) {}
+    safeUnlink(inputPath);
     console.error('[PDF Split Error]:', err);
     res.status(400).json({ error: err.message || 'Failed to split PDF.' });
   }
 });
 
 // 13.5 PDF Compress
-app.post('/api/pdf/compress', upload.single('file'), async (req, res) => {
+app.post('/api/pdf/compress', pdfUpload.single('file'), async (req, res) => {
   if (!req.file || req.file.size === 0) {
+    if (req.file) safeUnlink(req.file.path);
     return res.status(400).json({ error: 'No PDF file uploaded or file is empty' });
   }
 
@@ -2118,7 +2351,7 @@ app.post('/api/pdf/compress', upload.single('file'), async (req, res) => {
     const compressedBytes = await srcDoc.save({ useObjectStreams: true, addDefaultPage: false });
     const finalBytes = compressedBytes.length < originalSize ? compressedBytes : b;
 
-    const outputName = `compressed_${Date.now()}.pdf`;
+    const outputName = `compressed_${uuidv4()}.pdf`;
     const outputPath = path.join(OUTPUTS_DIR, outputName);
     fs.writeFileSync(outputPath, finalBytes);
 
@@ -2126,19 +2359,20 @@ app.post('/api/pdf/compress', upload.single('file'), async (req, res) => {
     res.setHeader('X-Compressed-Size', finalBytes.length.toString());
 
     res.download(outputPath, `compressed_${req.file.originalname}`, () => {
-      try { fs.unlinkSync(inputPath); } catch (e) {}
-      try { fs.unlinkSync(outputPath); } catch (e) {}
+      safeUnlink(inputPath);
+      safeUnlink(outputPath);
     });
   } catch (err) {
-    try { fs.unlinkSync(inputPath); } catch (e) {}
+    safeUnlink(inputPath);
     console.error('[PDF Compress Error]:', err);
     res.status(400).json({ error: err.message || 'Failed to compress PDF.' });
   }
 });
 
 // 13.6 PDF Rotate
-app.post('/api/pdf/rotate', upload.single('file'), async (req, res) => {
+app.post('/api/pdf/rotate', pdfUpload.single('file'), async (req, res) => {
   if (!req.file || req.file.size === 0) {
+    if (req.file) safeUnlink(req.file.path);
     return res.status(400).json({ error: 'No PDF file uploaded or file is empty' });
   }
 
@@ -2155,32 +2389,33 @@ app.post('/api/pdf/rotate', upload.single('file'), async (req, res) => {
     });
 
     const rotBytes = await srcDoc.save();
-    const outputName = `rotated_${Date.now()}.pdf`;
+    const outputName = `rotated_${uuidv4()}.pdf`;
     const outputPath = path.join(OUTPUTS_DIR, outputName);
     fs.writeFileSync(outputPath, rotBytes);
 
     res.download(outputPath, `rotated_${req.file.originalname}`, () => {
-      try { fs.unlinkSync(inputPath); } catch (e) {}
-      try { fs.unlinkSync(outputPath); } catch (e) {}
+      safeUnlink(inputPath);
+      safeUnlink(outputPath);
     });
   } catch (err) {
-    try { fs.unlinkSync(inputPath); } catch (e) {}
+    safeUnlink(inputPath);
     console.error('[PDF Rotate Error]:', err);
     res.status(400).json({ error: err.message || 'Failed to rotate PDF.' });
   }
 });
 
 // 13.7 PDF Watermark
-app.post('/api/pdf/watermark', upload.single('file'), async (req, res) => {
+app.post('/api/pdf/watermark', pdfUpload.single('file'), async (req, res) => {
   if (!req.file || req.file.size === 0) {
+    if (req.file) safeUnlink(req.file.path);
     return res.status(400).json({ error: 'No PDF file uploaded or file is empty' });
   }
 
   const inputPath = req.file.path;
-  const text = req.body.text || 'CONFIDENTIAL';
-  const opacity = parseFloat(req.body.opacity) || 0.3;
-  const fontSize = parseInt(req.body.fontSize, 10) || 36;
-  const rotation = parseInt(req.body.rotation, 10) || -45;
+  const text = String(req.body.text || 'CONFIDENTIAL').slice(0, 120);
+  const opacity = clampNumber(req.body.opacity, 0.05, 1.0, 0.3);
+  const fontSize = Math.round(clampNumber(req.body.fontSize, 8, 120, 36));
+  const rotation = Math.round(clampNumber(req.body.rotation, -180, 180, -45));
 
   try {
     const b = fs.readFileSync(inputPath);
@@ -2213,44 +2448,68 @@ app.post('/api/pdf/watermark', upload.single('file'), async (req, res) => {
     });
 
     const wmBytes = await srcDoc.save();
-    const outputName = `watermarked_${Date.now()}.pdf`;
+    const outputName = `watermarked_${uuidv4()}.pdf`;
     const outputPath = path.join(OUTPUTS_DIR, outputName);
     fs.writeFileSync(outputPath, wmBytes);
 
     res.download(outputPath, `watermarked_${req.file.originalname}`, () => {
-      try { fs.unlinkSync(inputPath); } catch (e) {}
-      try { fs.unlinkSync(outputPath); } catch (e) {}
+      safeUnlink(inputPath);
+      safeUnlink(outputPath);
     });
   } catch (err) {
-    try { fs.unlinkSync(inputPath); } catch (e) {}
+    safeUnlink(inputPath);
     console.error('[PDF Watermark Error]:', err);
     res.status(400).json({ error: err.message || 'Failed to watermark PDF.' });
   }
 });
 
-// Periodic cleanup of temp files older than 2 hours (unref to avoid hanging tests)
-const cleanupInterval = setInterval(() => {
+// Automatic temporary file & registry purge (30-minute max TTL, skips .gitkeep)
+function cleanupExpiredFiles(maxAgeMs = FILE_TTL_MS) {
   const now = Date.now();
-  const maxAge = 2 * 60 * 60 * 1000;
+
+  // Evict expired or missing entries from in-memory fileRegistry
+  for (const [id, info] of fileRegistry.entries()) {
+    const age = info.createdAt ? now - info.createdAt : maxAgeMs + 1;
+    if (age > maxAgeMs || (info.path && !fs.existsSync(info.path))) {
+      if (info.path) safeUnlink(info.path);
+      fileRegistry.delete(id);
+    }
+  }
+
   [UPLOADS_DIR, OUTPUTS_DIR].forEach(dir => {
     fs.readdir(dir, (err, files) => {
       if (err) return;
       files.forEach(file => {
+        if (file === '.gitkeep') return;
         const filePath = path.join(dir, file);
-        fs.stat(filePath, (err, stat) => {
-          if (!err && now - stat.mtimeMs > maxAge) {
+        fs.stat(filePath, (statErr, stat) => {
+          if (!statErr && stat.isFile() && now - stat.mtimeMs > maxAgeMs) {
             fs.unlink(filePath, () => {});
           }
         });
       });
     });
   });
-}, 30 * 60 * 1000);
+}
+
+// Sweep every 5 minutes (unref so tests & short-lived scripts exit cleanly)
+const cleanupInterval = setInterval(() => cleanupExpiredFiles(FILE_TTL_MS), 5 * 60 * 1000);
 if (cleanupInterval.unref) cleanupInterval.unref();
 
-// Serve static client build if it exists
+// JSON 404 handler for unknown /api/* routes
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API endpoint not found' });
+});
+
+// Serve static client build only if present locally (marked noindex so backend host is never indexed)
 const CLIENT_DIST = path.join(__dirname, '../client/dist');
 if (fs.existsSync(CLIENT_DIST)) {
+  app.use((req, res, next) => {
+    if (!req.path.startsWith('/api')) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+    next();
+  });
   app.use(express.static(CLIENT_DIST));
   app.use((req, res, next) => {
     if (req.method === 'GET' && !req.path.startsWith('/api')) {
@@ -2260,7 +2519,31 @@ if (fs.existsSync(CLIENT_DIST)) {
   });
 }
 
+// Global JSON error handler (handles JSON SyntaxError, Multer limits, and hides stack traces in production)
+app.use((err, req, res, next) => {
+  if (!err) return next();
+  if (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400)) {
+    return res.status(400).json({ error: 'Invalid JSON request payload' });
+  }
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: 'File exceeds the maximum allowed upload size (95 MB for Audio, Video, and PDF Protect/Unlock; 50 MB for legacy in-memory PDF API routes).' });
+    }
+    return res.status(400).json({ error: `Upload error: ${err.message}` });
+  }
+  console.error('[Unhandled Server Error]:', err);
+  const status = err.statusCode || err.status || 500;
+  const message = process.env.NODE_ENV === 'production'
+    ? 'Internal server error'
+    : (err.message || 'Internal server error');
+  res.status(status).json({ error: message });
+});
+
 if (require.main === module) {
+  process.on('unhandledRejection', (reason) => {
+    console.error('[Unhandled Promise Rejection]:', reason);
+  });
+  cleanupExpiredFiles(FILE_TTL_MS);
   app.listen(PORT, () => {
     console.log(`[SoundCraft Studio API] Server running at http://localhost:${PORT}`);
   });

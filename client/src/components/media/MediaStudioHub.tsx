@@ -8,17 +8,14 @@ import {
   Sparkles,
   Layers,
   Tag,
-  Mic,
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
   Zap,
   Maximize2,
   Palette,
-  Clock,
   ShieldCheck,
   Video,
-  FileAudio,
 } from 'lucide-react';
 
 interface MediaStudioHubProps {
@@ -32,6 +29,14 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
   onSelectAudio,
   onBackToHome,
 }) => {
+  const handleSpaLink = (e: React.MouseEvent<HTMLAnchorElement>, action: () => void) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      action();
+    }
+  };
+
   return (
     <div className="min-h-[85vh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
       {/* Subheader Bar */}
@@ -74,7 +79,15 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
           {/* CARD 1: VIDEO EDITOR & SHORTS */}
           <div
             onClick={onSelectVideo}
-            className="group relative bg-white dark:bg-slate-900/90 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 hover:border-rose-500 dark:hover:border-rose-500 p-6 sm:p-8 flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-200 cursor-pointer overflow-hidden"
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                onSelectVideo();
+              }
+            }}
+            className="group relative bg-white dark:bg-slate-900/90 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 hover:border-rose-500 dark:hover:border-rose-500 p-6 sm:p-8 flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
           >
             <div className="absolute top-0 right-0 -mt-12 -mr-12 w-48 h-48 rounded-full bg-rose-100/50 dark:bg-rose-950/20 blur-3xl group-hover:bg-rose-200/60 dark:group-hover:bg-rose-900/30 transition-colors pointer-events-none" />
 
@@ -131,22 +144,28 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
               </div>
             </div>
 
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectVideo();
-              }}
+            <a
+              href="/video"
+              onClick={(e) => handleSpaLink(e, onSelectVideo)}
               className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-bold text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2 group/btn transition-all"
             >
               <span>Launch Video Editor</span>
               <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-            </button>
+            </a>
           </div>
 
           {/* CARD 2: AUDIO EDITOR & TOOLS */}
           <div
             onClick={() => onSelectAudio()}
-            className="group relative bg-white dark:bg-slate-900/90 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 hover:border-indigo-600 dark:hover:border-indigo-500 p-6 sm:p-8 flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-200 cursor-pointer overflow-hidden"
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                onSelectAudio();
+              }
+            }}
+            className="group relative bg-white dark:bg-slate-900/90 rounded-3xl border-2 border-slate-200/90 dark:border-slate-800 hover:border-indigo-600 dark:hover:border-indigo-500 p-6 sm:p-8 flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             <div className="absolute top-0 right-0 -mt-12 -mr-12 w-48 h-48 rounded-full bg-indigo-100/50 dark:bg-indigo-950/20 blur-3xl group-hover:bg-indigo-200/60 dark:group-hover:bg-indigo-900/30 transition-colors pointer-events-none" />
 
@@ -245,16 +264,14 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
               </div>
             </div>
 
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectAudio();
-              }}
+            <a
+              href="/audio"
+              onClick={(e) => handleSpaLink(e, () => onSelectAudio())}
               className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2 group/btn transition-all"
             >
               <span>Launch Audio Editor</span>
               <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-            </button>
+            </a>
           </div>
         </div>
 
@@ -266,8 +283,8 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white">100% Private & Secure</h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">Your media files never leave your control</p>
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">Encrypted HTTPS &amp; Auto-Purge</h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Processed ephemerally and purged within 30 minutes</p>
               </div>
             </div>
 

@@ -11,9 +11,9 @@ import {
   Hash,
   Activity,
   ArrowRight,
-  TrendingUp,
+  AlertTriangle,
 } from 'lucide-react';
-import { CalcCategory, CalculatorKey, ALL_CALCULATORS, CalculatorMeta } from './types';
+import { CalcCategory, CalculatorKey, ALL_CALCULATORS } from './types';
 import { ScientificCalc } from './ScientificCalc';
 import { FinancialCalcs } from './FinancialCalcs';
 import { HealthCalcs } from './HealthCalcs';
@@ -148,9 +148,13 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({ activeCalc, onSele
         {['age', 'date', 'hours', 'tip', 'unit-converter'].includes(activeCalc) && (
           <EverydayCalcs toolKey={activeCalc} onBack={() => onSelectCalc('home')} />
         )}
-        <p className="mt-6 text-[11px] text-center text-slate-500 dark:text-slate-400 max-w-3xl mx-auto">
-          Educational &amp; Informational Disclaimer: All calculations are provided for estimation and informational purposes only and do not constitute financial, tax, legal, or medical advice.
-        </p>
+        <div className="mt-6 max-w-4xl mx-auto rounded-xl bg-slate-100/80 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 px-4 py-3 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+          <p>
+            <strong className="text-slate-800 dark:text-slate-100">Educational &amp; Informational Disclaimer:</strong>{' '}
+            All calculator results run 100% locally in your browser for estimation and educational purposes only. Outputs do not constitute financial, investment, tax, legal, or medical advice.
+          </p>
+        </div>
       </div>
     );
   }
@@ -218,10 +222,16 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({ activeCalc, onSele
         {filteredCalcs.map((calc) => {
           const theme = getCategoryTheme(calc.category);
           return (
-            <div
+            <a
               key={calc.key}
-              onClick={() => onSelectCalc(calc.key)}
-              className={`group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col justify-between shadow-2xs hover:shadow-lg ${theme.hoverBorder} hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden`}
+              href={`/calc/${calc.key}`}
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  onSelectCalc(calc.key);
+                }
+              }}
+              className={`group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col justify-between shadow-2xs hover:shadow-lg ${theme.hoverBorder} hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus:outline-none focus:ring-2 focus:ring-orange-500`}
             >
               <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-orange-100/40 dark:bg-orange-950/20 blur-2xl group-hover:bg-orange-200/50 dark:group-hover:bg-orange-900/30 transition-colors pointer-events-none" />
 
@@ -251,9 +261,18 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({ activeCalc, onSele
                 <span>Open Calculator</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </div>
-            </div>
+            </a>
           );
         })}
+      </div>
+
+      {/* YMYL Hub Disclaimer Banner */}
+      <div className="mt-8 rounded-2xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/90 dark:border-amber-800/70 p-4 sm:p-5 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
+        <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div>
+          <strong className="font-bold">Financial &amp; Health Estimation Notice: </strong>
+          All 22 calculators run 100% locally in your browser using standard published formulas for educational and planning estimates only. Financial tools do not account for individualized lender APRs, closing costs, PMI, or local tax law; health tools (BMI, BMR, calorie, and body-fat formulas) do not replace clinical diagnosis. Consult a licensed financial advisor, CPA, or qualified healthcare professional before making financial or medical decisions.
+        </div>
       </div>
 
       {filteredCalcs.length === 0 && (

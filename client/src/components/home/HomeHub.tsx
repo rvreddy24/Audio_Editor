@@ -1,17 +1,10 @@
 import React from 'react';
 import {
   FileText,
-  Music,
   ArrowRight,
-  Sparkles,
   Layers,
-  Scissors,
   Minimize2,
-  Image as ImageIcon,
-  Sliders,
-  RefreshCw,
   Film,
-  Lock,
   PenTool,
   Calculator,
   DollarSign,
@@ -43,6 +36,13 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   onOpenMedia,
   onOpenGuide,
 }) => {
+  const handleSpaLink = (e: React.MouseEvent<HTMLAnchorElement>, action: () => void) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      action();
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       {/* Official Brand Banner (Transparent PNG with reserved height to prevent layout shift) */}
@@ -90,9 +90,10 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       {/* Primary Category Master Cards (4-Workstation Layout: PDF, Image, Audio & Video, Calculators) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8 sm:mb-10">
         {/* CARD 1: PDF & OFFICE TOOLS */}
-        <div
-          onClick={() => onOpenPdf()}
-          className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-red-500 dark:hover:border-red-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden"
+        <a
+          href="/pdf"
+          onClick={(e) => handleSpaLink(e, () => onOpenPdf())}
+          className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-red-500 dark:hover:border-red-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
         >
           <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-red-100/50 dark:bg-red-950/30 blur-2xl group-hover:bg-red-200/50 dark:group-hover:bg-red-900/40 transition-colors pointer-events-none" />
 
@@ -104,12 +105,12 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors leading-tight">
-                    PDF & Office
+                    PDF &amp; Office
                   </h2>
                 </div>
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200/80 dark:border-red-800/80 px-2 py-0.5 rounded-full shrink-0">
-                25+ Tools
+                33 Tools
               </span>
             </div>
 
@@ -130,12 +131,13 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             <span>Open PDF Studio</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
-        </div>
+        </a>
 
         {/* CARD 2: IMAGE STUDIO */}
-        <div
-          onClick={() => onOpenImage && onOpenImage()}
-          className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden"
+        <a
+          href="/image"
+          onClick={(e) => handleSpaLink(e, () => onOpenImage && onOpenImage())}
+          className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
         >
           <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-emerald-100/50 dark:bg-emerald-950/30 blur-2xl group-hover:bg-emerald-200/50 dark:group-hover:bg-emerald-900/40 transition-colors pointer-events-none" />
 
@@ -157,7 +159,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-              Target KB compression, remove background, transparent PNG maker, passport photos, photo & sign merge, crop & censor.
+              Target KB compression, remove background, transparent PNG maker, passport photos, photo &amp; sign merge, crop &amp; censor.
             </p>
 
             <div className="flex flex-wrap gap-1 mb-4">
@@ -173,12 +175,15 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             <span>Open Image Studio</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
-        </div>
+        </a>
 
         {/* CARD 3: AUDIO & VIDEO STUDIO */}
-        <div
-          onClick={() => (onOpenMedia ? onOpenMedia() : onOpenVideo ? onOpenVideo() : onOpenAudio())}
-          className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-purple-500 dark:hover:border-purple-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden"
+        <a
+          href="/media"
+          onClick={(e) =>
+            handleSpaLink(e, () => (onOpenMedia ? onOpenMedia() : onOpenVideo ? onOpenVideo() : onOpenAudio()))
+          }
+          className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-purple-500 dark:hover:border-purple-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
         >
           <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-purple-100/50 dark:bg-purple-950/30 blur-2xl group-hover:bg-purple-200/50 dark:group-hover:bg-purple-900/40 transition-colors pointer-events-none" />
 
@@ -190,7 +195,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors leading-tight">
-                    Audio & Video
+                    Audio &amp; Video
                   </h2>
                 </div>
               </div>
@@ -200,7 +205,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-              All-in-one multimedia suite: edit video timelines, make 9:16 Shorts, cut audio waveforms, convert formats & apply studio audio effects.
+              All-in-one multimedia suite: edit video timelines, make 9:16 Shorts, cut audio waveforms, convert formats &amp; apply studio audio effects.
             </p>
 
             <div className="flex flex-wrap gap-1 mb-4">
@@ -213,15 +218,16 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           </div>
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-purple-600 dark:text-purple-400 group-hover:text-purple-700">
-            <span>Open Audio & Video Studio</span>
+            <span>Open Audio &amp; Video Studio</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
-        </div>
+        </a>
 
         {/* CARD 4: CALCULATOR STUDIO */}
-        <div
-          onClick={() => onOpenCalc()}
-          className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-orange-500 dark:hover:border-orange-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden"
+        <a
+          href="/calc"
+          onClick={(e) => handleSpaLink(e, () => onOpenCalc())}
+          className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-orange-500 dark:hover:border-orange-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
         >
           <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-orange-100/50 dark:bg-orange-950/30 blur-2xl group-hover:bg-orange-200/50 dark:group-hover:bg-orange-900/40 transition-colors pointer-events-none" />
 
@@ -238,12 +244,12 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 </div>
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/80 px-2 py-0.5 rounded-full shrink-0">
-                22+ Tools
+                22 Tools
               </span>
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-              Scientific LCD calculator, mortgage & loan EMI, compound interest, BMI, and universal unit converter.
+              Scientific LCD calculator, mortgage &amp; loan EMI, compound interest, BMI, and universal unit converter.
             </p>
 
             <div className="flex flex-wrap gap-1 mb-4">
@@ -259,7 +265,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             <span>Open Calculators</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
-        </div>
+        </a>
       </div>
 
       {/* Quick Launch Row */}

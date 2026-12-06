@@ -4,7 +4,6 @@ import {
   Scissors,
   Crop,
   RotateCw,
-  RotateCcw,
   FlipHorizontal,
   FlipVertical,
   Gauge,
@@ -13,29 +12,23 @@ import {
   Music,
   Sliders,
   Type,
-  RefreshCw,
   Download,
   Upload,
   Play,
   Pause,
-  Maximize,
   CheckCircle2,
   Loader2,
   Sparkles,
-  ArrowLeft,
-  ArrowRight,
   Repeat,
   Zap,
   Image as ImageIcon,
   FileAudio,
-  ChevronRight,
   Check,
   XCircle,
   Camera,
 } from 'lucide-react';
 import {
   VideoFileInfo,
-  VideoEditOptions,
   ASPECT_RATIOS,
   SPEED_PRESETS,
   FILTER_PRESETS,
@@ -49,13 +42,20 @@ import {
   GifDither,
   WatermarkPosition,
 } from './types';
+import {
+  API_BASE,
+  MAX_SERVER_UPLOAD_BYTES,
+  MAX_SERVER_UPLOAD_MB,
+  formatApiHttpError,
+} from '../../api';
 
 interface VideoStudioHubProps {
   onBack?: () => void;
 }
 
-export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
+export const VideoStudioHub: React.FC<VideoStudioHubProps> = () => {
   const [videoInfo, setVideoInfo] = useState<VideoFileInfo | null>(null);
+  const [previewNotice, setPreviewNotice] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -149,26 +149,29 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
   };
 
   const loadVideo = (file: File) => {
+    if (file.size > MAX_SERVER_UPLOAD_BYTES) {
+      alert(
+        `Video "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the ${MAX_SERVER_UPLOAD_MB} MB server upload limit. Please select a smaller clip.`
+      );
+      return;
+    }
+
     if (activeObjectUrlRef.current) {
       URL.revokeObjectURL(activeObjectUrlRef.current);
       activeObjectUrlRef.current = null;
     }
     const objectUrl = URL.createObjectURL(file);
     activeObjectUrlRef.current = objectUrl;
+    setPreviewNotice(null);
 
-    const tempVideo = document.createElement('video');
-    tempVideo.preload = 'metadata';
-    tempVideo.src = objectUrl;
-
-    tempVideo.onloadedmetadata = () => {
-      const dur = tempVideo.duration || 10;
+    const resetEditorState = (dur: number, width: number, height: number) => {
       setVideoInfo({
         file,
         name: file.name,
         size: file.size,
         duration: dur,
-        width: tempVideo.videoWidth || 1280,
-        height: tempVideo.videoHeight || 720,
+        width,
+        height,
         fps: 30,
         objectUrl,
       });
@@ -192,6 +195,23 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
       setCutMode('precise');
       setTargetSizeMB(undefined);
       setResultModal(null);
+    };
+
+    const tempVideo = document.createElement('video');
+    tempVideo.preload = 'metadata';
+    tempVideo.src = objectUrl;
+
+    tempVideo.onloadedmetadata = () => {
+      const dur = Number.isFinite(tempVideo.duration) && tempVideo.duration > 0 ? tempVideo.duration : 10;
+      resetEditorState(dur, tempVideo.videoWidth || 1280, tempVideo.videoHeight || 720);
+      tempVideo.src = '';
+    };
+
+    tempVideo.onerror = () => {
+      setPreviewNotice(
+        'Your browser cannot natively preview this video container/codec (common with MKV or AVI). You can still convert or export it to MP4/WebM/GIF using the FFmpeg render engine below.'
+      );
+      resetEditorState(0, 1280, 720);
       tempVideo.src = '';
     };
   };
@@ -237,7 +257,9 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
   };
 
   const togglePlayRef = useRef(togglePlay);
-  togglePlayRef.current = togglePlay;
+  useEffect(() => {
+    togglePlayRef.current = togglePlay;
+  });
 
   // Keyboard transport controls (Spacebar toggle when video is loaded)
   useEffect(() => {
@@ -420,6 +442,14 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
   // Execute processing via backend FFmpeg
   const handleProcessVideo = async () => {
     if (!videoInfo) return;
+    if (videoInfo.file.size > MAX_SERVER_UPLOAD_BYTES) {
+      alert(`Video exceeds the ${MAX_SERVER_UPLOAD_MB} MB server upload limit.`);
+      return;
+    }
+    if (bgAudioFile && (audioMode === 'replace' || audioMode === 'mix') && bgAudioFile.size > MAX_SERVER_UPLOAD_BYTES) {
+      alert(`Background audio file exceeds the ${MAX_SERVER_UPLOAD_MB} MB server upload limit.`);
+      return;
+    }
     setIsProcessing(true);
     setProcessProgress(10);
     setProcessStatusText('Uploading media to render engine...');
@@ -479,7 +509,7 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
       formData.append('gifWidth', gifWidth.toString());
       formData.append('gifDither', gifDither);
 
-      const res = await fetch('/api/video/process', {
+      const res = await fetch(`${API_BASE}/video/process`, {
         method: 'POST',
         body: formData,
         signal: abortController.signal,
@@ -491,7 +521,9 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || `Server responded with ${res.status}`);
+        throw new Error(
+          errJson.error || formatApiHttpError(res.status, `Server responded with ${res.status}`)
+        );
       }
 
       const data = await res.json();
@@ -524,15 +556,6 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
       {/* Header & Breadcrumb */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-2xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>All Tools</span>
-            </button>
-          )}
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-xs">
               <Film className="w-4 h-4" />
@@ -585,7 +608,7 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
                 <span>Select Video File</span>
               </span>
               <p className="text-[11px] text-slate-400 mt-4">
-                Supports MP4, WebM, MOV, MKV, AVI • Up to 1 GB • 100% Free & Private
+                Supports MP4, WebM, MOV, MKV, AVI • Up to 95 MB • Encrypted HTTPS &amp; auto-purged within 30 min
               </p>
               <input
                 type="file"
@@ -661,6 +684,11 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT 7 COLS: INTERACTIVE VIDEO CANVAS & TIMELINE */}
           <div className="lg:col-span-7 space-y-4">
+            {previewNotice && (
+              <div className="bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl px-4 py-3 text-xs font-medium">
+                {previewNotice}
+              </div>
+            )}
             {/* Video Viewport Container with Live Framing */}
             <div className="bg-slate-950 rounded-3xl p-3 sm:p-4 shadow-md border border-slate-800 flex flex-col items-center justify-center relative overflow-hidden">
               <div className="w-full h-[240px] xs:h-[280px] sm:h-[380px] md:h-[460px] max-h-[460px] flex items-center justify-center relative overflow-hidden rounded-2xl transition-all duration-300 bg-slate-900">
@@ -1833,7 +1861,7 @@ export const VideoStudioHub: React.FC<VideoStudioHubProps> = ({ onBack }) => {
             <div className="rounded-2xl overflow-hidden bg-slate-950 max-h-64 flex items-center justify-center">
               {resultModal.format === 'gif' ? (
                 <img
-                  src={resultModal.downloadUrl}
+                  src={resultModal.streamUrl || resultModal.downloadUrl}
                   alt="GIF result"
                   className="w-full h-auto object-contain"
                 />

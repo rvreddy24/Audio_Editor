@@ -12,6 +12,10 @@ server/uploads/*
 server/outputs/*
 !server/outputs/.gitkeep
 
+# Wrangler / local tool caches & temp test dirs
+.wrangler/
+temp_image_test/
+
 # Environment and logs
 .env
 *.log

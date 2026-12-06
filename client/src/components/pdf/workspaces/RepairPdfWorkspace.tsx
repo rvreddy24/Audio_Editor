@@ -19,12 +19,33 @@ export const RepairPdfWorkspace: React.FC<RepairPdfWorkspaceProps> = ({ onBack }
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const [repairedBytes, setRepairedBytes] = useState<Uint8Array | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleFileSelected = async (files: File[]) => {
     if (files.length > 0) {
-      const parsed = await parsePdfFile(files[0]);
-      setFile(parsed);
-      setRepairedBytes(null);
+      const selected = files[0];
+      setErrorMsg(null);
+      if (selected.size === 0) {
+        setErrorMsg('The selected PDF file is empty (0 bytes) and cannot be repaired.');
+        return;
+      }
+      try {
+        const parsed = await parsePdfFile(selected);
+        setFile(parsed);
+        setRepairedBytes(null);
+      } catch {
+        // Damaged PDFs often fail strict pre-parsing; allow raw bytes to reach repairPdf()
+        const data = await selected.arrayBuffer();
+        setFile({
+          id: `${Date.now()}-damaged`,
+          file: selected,
+          name: selected.name,
+          size: selected.size,
+          pageCount: 1,
+          data,
+        });
+        setRepairedBytes(null);
+      }
     }
   };
 
@@ -64,6 +85,12 @@ export const RepairPdfWorkspace: React.FC<RepairPdfWorkspaceProps> = ({ onBack }
           Repair damaged or corrupted PDF files and recover data from malformed syntax.
         </p>
       </div>
+
+      {errorMsg && (
+        <div className="max-w-3xl mx-auto mb-6 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl px-4 py-3 text-xs font-semibold">
+          {errorMsg}
+        </div>
+      )}
 
       {!file ? (
         <PdfDropzone

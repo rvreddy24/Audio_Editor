@@ -10,15 +10,19 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>rajvarshith.com | Online PDF, Audio & Calculator Studio</title>
+    <title>rajvarshith.com | Online PDF, Audio &amp; Calculator Studio</title>
     <link rel="canonical" href="https://rajvarshith.com/" />
-    <meta name="description" content="All-in-one web workstation for PDF manipulation, pro audio and video editing, image optimization, and comprehensive scientific, financial, and everyday calculators. Free, private, and fast." />
+    <meta name="description" content="All-in-one web workstation for PDF &amp; Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators. Free, fast, and privacy-focused." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="rajvarshith.com" />
     <meta property="og:url" content="https://rajvarshith.com/" />
-    <meta property="og:title" content="rajvarshith.com | Online PDF, Audio & Calculator Studio" />
-    <meta property="og:description" content="All-in-one web workstation for PDF and Audio processing. Free, secure, and fast tools for converting, trimming, compressing, merging, and editing files." />
-    <meta property="og:image" content="/rv-banner.jpg" />
+    <meta property="og:title" content="rajvarshith.com | Online PDF, Audio &amp; Calculator Studio" />
+    <meta property="og:description" content="All-in-one web workstation for PDF &amp; Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators." />
+    <meta property="og:image" content="https://rajvarshith.com/rv-banner.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="/rv-banner.jpg" />
+    <meta name="twitter:title" content="rajvarshith.com | Online PDF, Audio &amp; Calculator Studio" />
+    <meta name="twitter:description" content="All-in-one web workstation for PDF &amp; Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators." />
+    <meta name="twitter:image" content="https://rajvarshith.com/rv-banner.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Dancing+Script:wght@600&family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Pacifico&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -53,6 +57,8 @@
         color: var(--shell-muted);
         font-family: system-ui, -apple-system, sans-serif;
         min-height: 100vh;
+        display: flex;
+        flex-direction: column;
       }
       html.dark .seo-shell {
         --shell-bg: #020617;
@@ -84,9 +90,26 @@
         border-radius: 1rem;
         padding: 1.5rem;
         color: var(--shell-muted);
+        margin-bottom: 1.25rem;
       }
       .seo-heading {
         color: var(--shell-text);
+      }
+      .seo-footer {
+        margin-top: auto;
+        border-top: 1px solid var(--shell-border);
+        background: var(--shell-nav);
+        padding: 1.5rem;
+        font-size: 0.85rem;
+      }
+      .seo-footer-inner {
+        max-width: 1280px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
       }
     </style>
     <!-- Google AdSense -->
@@ -98,8 +121,8 @@
       <div class="seo-shell">
         <div class="seo-nav">
           <div class="seo-nav-brand" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
-            <span>rajvarshith<span style="color:#f97316">.com</span></span>
-            <nav style="display:flex;gap:1rem;font-size:0.8rem;font-weight:600;" aria-label="Primary Navigation">
+            <a href="/" style="color:inherit;text-decoration:none;">rajvarshith<span style="color:#f97316">.com</span></a>
+            <nav style="display:flex;gap:1rem;font-size:0.8rem;font-weight:600;flex-wrap:wrap;" aria-label="Primary Navigation">
               <a href="/pdf" style="color:inherit;text-decoration:none;">PDF</a>
               <a href="/image" style="color:inherit;text-decoration:none;">Image</a>
               <a href="/audio" style="color:inherit;text-decoration:none;">Audio</a>
@@ -109,18 +132,18 @@
             </nav>
           </div>
         </div>
-        <header style="max-width: 1280px; margin: 0 auto; padding: 3rem 1.5rem 2rem; text-align: center;">
+        <header style="max-width: 1280px; margin: 0 auto; padding: 3rem 1.5rem 1.5rem; text-align: center;">
           <h1 class="seo-heading" style="font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem;">
             Everything You Need to Edit, Convert &amp; Compute
           </h1>
-          <p style="font-size: 0.95rem; max-width: 740px; margin: 0 auto; line-height: 1.6;">
-            All-in-one browser workstation for PDF &amp; Office documents, biometric passport photos and Target KB image compression, high-bitrate audio cutting, 9:16 video reframing, and financial &amp; scientific calculators. Free, private, and built on open web standards.
+          <p id="seo-subtitle" style="font-size: 0.95rem; max-width: 740px; margin: 0 auto; line-height: 1.6;">
+            All-in-one browser workstation for PDF &amp; Office documents, biometric passport photos and Target KB image compression, high-bitrate audio cutting, 9:16 video reframing, and financial, health &amp; scientific calculators.
           </p>
         </header>
 
-        <main id="seo-main" style="max-width: 1280px; margin: 0 auto; padding: 1rem 1.5rem; line-height: 1.6;">
+        <main id="seo-main" style="max-width: 1280px; width: 100%; margin: 0 auto; padding: 1rem 1.5rem; line-height: 1.6;">
           <!-- Core Suites Section -->
-          <section style="margin-bottom: 2.5rem;">
+          <section style="margin-bottom: 2rem;">
             <h2 class="seo-heading" style="font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem;">
               Specialized Digital Workstations
             </h2>
@@ -130,12 +153,12 @@
                 <h3 style="font-size: 1.125rem; font-weight: 700; color: #ef4444; margin-top: 0;">
                   <a href="/pdf" style="color:inherit;text-decoration:none;">1. PDF &amp; Office Workstation</a>
                 </h3>
-                <p>Complete 33-tool suite for managing and transforming digital documents privately inside your browser.</p>
+                <p>Complete 33-tool suite for managing documents: 31 tools run 100% locally in your browser, while AES-256 Protect and Authorized Unlock execute over encrypted HTTPS with immediate deletion.</p>
                 <ul style="padding-left: 1.25rem; font-size: 0.875rem;">
-                  <li><strong>Merge &amp; Split PDF:</strong> Combine reports or extract pages with custom visual ordering.</li>
+                  <li><strong>Merge &amp; Split PDF:</strong> Combine reports or extract pages locally with custom visual ordering.</li>
                   <li><strong>Lossless Compress &amp; Repair:</strong> Object-stream compression preserving vector fonts plus xref repair.</li>
-                  <li><strong>Word / Excel / PPT Conversions:</strong> Bidirectionally convert Office files cleanly to and from PDF.</li>
-                  <li><strong>OCR &amp; AES-256 Encryption:</strong> Recognize scanned text locally and protect sensitive documents.</li>
+                  <li><strong>Word / Excel / PPT Conversions:</strong> Convert Office files cleanly to and from PDF inside your browser.</li>
+                  <li><strong>OCR &amp; AES-256 Encryption:</strong> Browser Tesseract OCR plus QPDF 256-bit AES encryption and authorized decryption.</li>
                 </ul>
               </article>
 
@@ -143,12 +166,12 @@
                 <h3 style="font-size: 1.125rem; font-weight: 700; color: #10b981; margin-top: 0;">
                   <a href="/image" style="color:inherit;text-decoration:none;">2. Image Studio &amp; Exam Portal Prep</a>
                 </h3>
-                <p>Precision HTML5 Canvas graphic tools built for passports, job portals, and clean photography assets.</p>
+                <p>22 precision HTML5 Canvas graphic tools executing 100% locally in your browser for passports, recruitment portals, and clean photography assets.</p>
                 <ul style="padding-left: 1.25rem; font-size: 0.875rem;">
                   <li><strong>Target KB Compressor:</strong> Exact 20KB, 50KB, or 100KB sizing via binary-search optimization.</li>
-                  <li><strong>Biometric Passport &amp; Sign Merge:</strong> Multi-country 300 DPI presets, DoP banners, and 4×6 print sheets.</li>
+                  <li><strong>Biometric Passport &amp; Sign Merge:</strong> Multi-country 300 DPI presets, DoP banners, and 4&times;6 print sheets.</li>
                   <li><strong>Background Remover &amp; PNG Maker:</strong> Perimeter flood-fill alpha cutouts with color de-fringing.</li>
-                  <li><strong>Redaction &amp; Metadata Stripper:</strong> Censor sensitive IDs and wipe embedded GPS EXIF tags.</li>
+                  <li><strong>Redaction &amp; Metadata Stripper:</strong> Censor sensitive IDs and wipe embedded GPS EXIF tags locally.</li>
                 </ul>
               </article>
 
@@ -156,9 +179,9 @@
                 <h3 style="font-size: 1.125rem; font-weight: 700; color: #8b5cf6; margin-top: 0;">
                   <a href="/audio" style="color:inherit;text-decoration:none;">3. Audio &amp; Video Production Suite</a>
                 </h3>
-                <p>Studio-grade multimedia tools powered by Web Audio waveforms and FFmpeg 8.x encoding.</p>
+                <p>Studio multimedia tools pairing local Web Audio waveform previews with encrypted HTTPS FFmpeg processing (up to 95 MB; temporary files automatically purged within 30 minutes).</p>
                 <ul style="padding-left: 1.25rem; font-size: 0.875rem;">
-                  <li><strong>Waveform Cutter &amp; Merger:</strong> Millisecond zoomable trim markers, fades, and crossfades.</li>
+                  <li><strong>Waveform Cutter &amp; Merger:</strong> Millisecond zoomable trim markers, fades, and multi-track crossfades.</li>
                   <li><strong>320 kbps High-Bitrate Export:</strong> Convert MP3, WAV PCM, FLAC, AAC, M4A, OPUS, and OGG.</li>
                   <li><strong>Video Trimmer &amp; 9:16 Shorts:</strong> Reframe landscape footage into vertical mobile aspect ratios.</li>
                   <li><strong>Soft Limiting &amp; EBU R128:</strong> Boost quiet recordings cleanly without digital clipping.</li>
@@ -169,7 +192,7 @@
                 <h3 style="font-size: 1.125rem; font-weight: 700; color: #f97316; margin-top: 0;">
                   <a href="/calc" style="color:inherit;text-decoration:none;">4. Financial, Health &amp; Scientific Calculators</a>
                 </h3>
-                <p>Twenty-two transparent calculation engines built directly on actuarial and clinical formulas.</p>
+                <p>22 transparent client-side calculation engines built directly on published actuarial, clinical, and mathematical formulas.</p>
                 <ul style="padding-left: 1.25rem; font-size: 0.875rem;">
                   <li><strong>Mortgage &amp; Loan EMIs:</strong> French amortization schedules and trade-in auto tax logic.</li>
                   <li><strong>Compound Interest &amp; Retirement:</strong> Multi-frequency yield growth and 4% safe withdrawal planning.</li>
@@ -180,18 +203,30 @@
             </div>
           </section>
 
-          <section class="seo-card" style="margin-bottom: 2.5rem;">
+          <section class="seo-card">
             <h2 class="seo-heading" style="font-size: 1.25rem; font-weight: 700; margin-top: 0;">
-              Technical Guides, Architecture &amp; Privacy Guarantee
+              Technical Guides &amp; Transparent Privacy Architecture
             </h2>
             <p style="font-size: 0.9rem;">
-              At <strong class="seo-heading">rajvarshith.com</strong>, all core computations execute directly inside your browser sandbox using <strong class="seo-heading">WebAssembly (Wasm)</strong>, <strong class="seo-heading">Web Audio API</strong>, and <strong class="seo-heading">HTML5 Canvas</strong>. Explore our in-depth documentation on <a href="/guides/target-kb-exam-photos" style="color:#f97316;">Biometric Passport &amp; Target KB Compression</a>, <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">Lossless PDF &amp; AES-256 Encryption</a>, <a href="/guides/audio-bitrates-and-waveform-editing" style="color:#f97316;">320 kbps Audio &amp; Loudness Normalization</a>, and <a href="/guides/mortgage-amortization-and-compound-interest" style="color:#f97316;">Mortgage &amp; Compound Interest Math</a>.
-            </p>
-            <p style="font-size: 0.85rem; margin-bottom: 0;">
-              Platform documentation &amp; policies: <a href="/guides" style="color:#f97316;">Guides</a> • <a href="/about" style="color:#f97316;">About Us</a> • <a href="/contact" style="color:#f97316;">Contact Us</a> • <a href="/privacy-policy" style="color:#f97316;">Privacy Policy</a> • <a href="/terms" style="color:#f97316;">Terms of Service</a> • <a href="/security" style="color:#f97316;">Security</a> • Email: <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>
+              At <strong class="seo-heading">rajvarshith.com</strong>, 31 PDF tools, all 22 Image Studio tools, and all 22 Calculators run 100% inside your browser sandbox using HTML5 Canvas, JavaScript, and WebAssembly with zero file uploads. Audio Studio, Video Studio, and PDF AES-256 Protect/Unlock transmit over TLS 1.3 HTTPS to isolated temporary storage (PDF Protect/Unlock files delete immediately upon download; Audio/Video temp files purge automatically within 30 minutes). Explore our technical documentation on <a href="/guides/target-kb-exam-photos" style="color:#f97316;">Biometric Passport &amp; Target KB Compression</a>, <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">Lossless PDF &amp; AES-256 Encryption</a>, <a href="/guides/audio-bitrates-and-waveform-editing" style="color:#f97316;">320 kbps Audio &amp; Loudness Normalization</a>, <a href="/guides/mortgage-amortization-and-compound-interest" style="color:#f97316;">Mortgage &amp; Compound Interest Math</a>, <a href="/guides/client-side-wasm-privacy-architecture" style="color:#f97316;">Browser Privacy Architecture</a>, and <a href="/guides/vertical-video-9-16-shorts-guide" style="color:#f97316;">9:16 Vertical Shorts Reframing</a>.
             </p>
           </section>
         </main>
+
+        <footer id="seo-footer" class="seo-footer" aria-label="Site Footer">
+          <div class="seo-footer-inner">
+            <span>&copy; 2026 <strong class="seo-heading">rajvarshith.com</strong> &mdash; Engineered by Raj Varshith Reddy Malgireddy</span>
+            <nav style="display:flex;flex-wrap:wrap;gap:1rem;" aria-label="Legal and Documentation Links">
+              <a href="/guides" style="color:#f97316;text-decoration:none;">Guides</a>
+              <a href="/about" style="color:#f97316;text-decoration:none;">About Us</a>
+              <a href="/contact" style="color:#f97316;text-decoration:none;">Contact</a>
+              <a href="/privacy-policy" style="color:#f97316;text-decoration:none;">Privacy Policy</a>
+              <a href="/terms" style="color:#f97316;text-decoration:none;">Terms of Service</a>
+              <a href="/security" style="color:#f97316;text-decoration:none;">Security</a>
+              <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;text-decoration:none;">rajvarshithreddy@gmail.com</a>
+            </nav>
+          </div>
+        </footer>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

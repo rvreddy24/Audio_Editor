@@ -38,19 +38,23 @@ export const MergerTab: React.FC<MergerTabProps> = ({ currentFile, onProcessed }
   const [error, setError] = useState<string | null>(null);
 
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
-  const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
+  const audioElRef = React.useRef<HTMLAudioElement | null>(null);
   const objectUrlsRef = React.useRef<Map<string, string>>(new Map());
 
-  // Clean up object URLs on unmount
+  // Clean up object URLs and active audio element strictly on unmount
   React.useEffect(() => {
+    const urls = objectUrlsRef.current;
     return () => {
-      objectUrlsRef.current.forEach((url) => {
-        try { URL.revokeObjectURL(url); } catch (e) {}
+      urls.forEach((url) => {
+        try { URL.revokeObjectURL(url); } catch {}
       });
-      objectUrlsRef.current.clear();
-      if (audioEl) audioEl.pause();
+      urls.clear();
+      if (audioElRef.current) {
+        audioElRef.current.pause();
+        audioElRef.current = null;
+      }
     };
-  }, [audioEl]);
+  }, []);
 
   const handleAddFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
@@ -79,12 +83,13 @@ export const MergerTab: React.FC<MergerTabProps> = ({ currentFile, onProcessed }
     if (trackToRemove && objectUrlsRef.current.has(trackToRemove.id)) {
       const url = objectUrlsRef.current.get(trackToRemove.id);
       if (url) {
-        try { URL.revokeObjectURL(url); } catch (e) {}
+        try { URL.revokeObjectURL(url); } catch {}
       }
       objectUrlsRef.current.delete(trackToRemove.id);
     }
-    if (playingTrackId === trackToRemove?.id && audioEl) {
-      audioEl.pause();
+    if (playingTrackId === trackToRemove?.id && audioElRef.current) {
+      audioElRef.current.pause();
+      audioElRef.current = null;
       setPlayingTrackId(null);
     }
     setTracks(prev => prev.filter((_, i) => i !== index));
@@ -92,10 +97,16 @@ export const MergerTab: React.FC<MergerTabProps> = ({ currentFile, onProcessed }
 
   const toggleTrackPlay = (track: TrackItem) => {
     if (playingTrackId === track.id) {
-      if (audioEl) audioEl.pause();
+      if (audioElRef.current) {
+        audioElRef.current.pause();
+        audioElRef.current = null;
+      }
       setPlayingTrackId(null);
     } else {
-      if (audioEl) audioEl.pause();
+      if (audioElRef.current) {
+        audioElRef.current.pause();
+        audioElRef.current = null;
+      }
       let url = track.streamUrl;
       if (!url && track.file) {
         if (!objectUrlsRef.current.has(track.id)) {
@@ -105,12 +116,16 @@ export const MergerTab: React.FC<MergerTabProps> = ({ currentFile, onProcessed }
       }
       if (!url) return;
       const audio = new Audio(url);
-      audio.onended = () => setPlayingTrackId(null);
+      audio.onended = () => {
+        audioElRef.current = null;
+        setPlayingTrackId(null);
+      };
       audio.play().catch(err => {
         console.warn('Playback error:', err);
+        audioElRef.current = null;
         setPlayingTrackId(null);
       });
-      setAudioEl(audio);
+      audioElRef.current = audio;
       setPlayingTrackId(track.id);
     }
   };
@@ -126,14 +141,21 @@ export const MergerTab: React.FC<MergerTabProps> = ({ currentFile, onProcessed }
 
     try {
       const fileIds: string[] = [];
+      const uploadedIds = new Map<string, string>();
       for (const track of tracks) {
         if (track.fileId) {
           fileIds.push(track.fileId);
         } else if (track.file) {
           const uploaded = await uploadFile(track.file);
-          track.fileId = uploaded.fileId;
+          uploadedIds.set(track.id, uploaded.fileId);
           fileIds.push(uploaded.fileId);
         }
+      }
+
+      if (uploadedIds.size > 0) {
+        setTracks((prev) =>
+          prev.map((t) => (uploadedIds.has(t.id) ? { ...t, fileId: uploadedIds.get(t.id) } : t))
+        );
       }
 
       const res = await mergeAudio({

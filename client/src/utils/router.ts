@@ -246,7 +246,7 @@ export function buildRouteUrl(route: Partial<RouteState>): string {
 export function syncRouteToUrl(route: Partial<RouteState>, replace: boolean = false) {
   if (typeof window === 'undefined') return;
   const targetUrl = buildRouteUrl(route);
-  if (window.location.pathname !== targetUrl) {
+  if (window.location.pathname !== targetUrl || window.location.hash !== '') {
     if (replace) {
       window.history.replaceState({ ...route }, '', targetUrl);
     } else {

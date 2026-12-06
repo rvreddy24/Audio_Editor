@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DollarSign, ArrowLeft, TrendingUp, Calendar, PieChart, ShieldCheck } from 'lucide-react';
+import { DollarSign, ArrowLeft, TrendingUp, Calendar, AlertTriangle } from 'lucide-react';
 import { CalculatorKey, parseCalcInput } from './types';
 
 interface FinancialCalcsProps {
@@ -1166,6 +1166,20 @@ export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack 
           </div>
         </div>
       )}
+
+      {/* Category-Specific Financial YMYL Disclaimer */}
+      <aside
+        aria-label="Financial Disclaimer"
+        className="mt-6 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/80 p-4 sm:p-5 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200 leading-relaxed"
+      >
+        <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div className="space-y-1">
+          <div className="font-bold">Financial &amp; Actuarial Estimation Disclaimer</div>
+          <p>
+            Results shown above are mathematical estimates based on standard amortization and compounding equations and are provided strictly for informational and educational planning. Actual lender APRs, origination fees, closing costs, private mortgage insurance (PMI), regional sales/income tax rules, inflation, and investment market volatility can materially change real-world outcomes. Please consult a licensed financial advisor, mortgage officer, or certified public accountant (CPA) before making borrowing, tax, or investment decisions.
+          </p>
+        </div>
+      </aside>
 
       <style>{`
         .calc-input {

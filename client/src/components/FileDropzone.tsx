@@ -75,7 +75,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
           Drop Audio or Video to Start Editing
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-          Support for MP3, WAV, AAC, M4A, FLAC, OGG, OPUS, MP4, MKV, MOV, WebM, and AVI files up to 1 GB.
+          Support for MP3, WAV, AAC, M4A, FLAC, OGG, OPUS, MP4, MKV, MOV, WebM, and AVI files up to 95 MB. Processed over encrypted HTTPS and automatically purged within 30 minutes.
         </p>
       </div>
 

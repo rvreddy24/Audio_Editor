@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Camera,
   Film,
+  BookOpen,
   Menu,
   X,
   Sun,
@@ -44,7 +45,14 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
   onNavigateGuides,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { theme, isDark, toggleTheme } = useTheme();
+  const { isDark, toggleTheme } = useTheme();
+
+  const handleSpaLink = (e: React.MouseEvent<HTMLAnchorElement>, action: () => void) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      action();
+    }
+  };
 
   const getActiveViewLabel = () => {
     switch (currentView) {
@@ -98,12 +106,15 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo & Breadcrumb */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onNavigateHome();
-              }}
-              className="flex items-center gap-2 sm:gap-2.5 group cursor-pointer text-left focus:outline-none shrink-0"
+            <a
+              href="/"
+              onClick={(e) =>
+                handleSpaLink(e, () => {
+                  setMobileMenuOpen(false);
+                  onNavigateHome();
+                })
+              }
+              className="flex items-center gap-2 sm:gap-2.5 group cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-lg shrink-0"
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <img
@@ -125,7 +136,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                   Studio
                 </span>
               </div>
-            </button>
+            </a>
 
             {/* Desktop Breadcrumb if inside tool */}
             {currentView !== 'home' && (
@@ -190,11 +201,12 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
           </div>
 
           {/* Desktop Navigation Switchers + Theme Toggle */}
-          <div className="hidden md:flex items-center gap-1.5 lg:gap-2">
-            {/* Home button */}
-            <button
-              onClick={onNavigateHome}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+          <nav className="hidden md:flex items-center gap-1 lg:gap-1.5" aria-label="Primary Navigation">
+            {/* Home link */}
+            <a
+              href="/"
+              onClick={(e) => handleSpaLink(e, onNavigateHome)}
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                 currentView === 'home'
                   ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -202,74 +214,109 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
             >
               <LayoutGrid className="w-3.5 h-3.5" />
               <span>All Tools</span>
-            </button>
+            </a>
 
-            {/* PDF Tools button */}
-            <button
-              onClick={onNavigatePdf}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            {/* PDF Tools link */}
+            <a
+              href="/pdf"
+              onClick={(e) => handleSpaLink(e, onNavigatePdf)}
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                 currentView === 'pdf'
                   ? 'bg-red-600 text-white shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50/60 dark:hover:bg-red-950/40'
               }`}
             >
-              <FileText className="w-3.5 h-3.5 text-red-500" />
+              <FileText className={`w-3.5 h-3.5 ${currentView === 'pdf' ? 'text-white' : 'text-red-500'}`} />
               <span>PDF Tools</span>
-            </button>
+            </a>
 
-            {/* Image Studio button */}
-            <button
-              onClick={onNavigateImage}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            {/* Image Studio link */}
+            <a
+              href="/image"
+              onClick={(e) => handleSpaLink(e, onNavigateImage)}
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                 currentView === 'image'
                   ? 'bg-emerald-600 text-white shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/40'
               }`}
             >
-              <Camera className="w-3.5 h-3.5 text-emerald-500" />
+              <Camera className={`w-3.5 h-3.5 ${currentView === 'image' ? 'text-white' : 'text-emerald-500'}`} />
               <span>Image Studio</span>
-            </button>
+            </a>
 
-            {/* Audio & Video Studio button */}
-            <button
-              onClick={() => {
-                if (onNavigateMedia) onNavigateMedia();
-                else if (currentView === 'audio') onNavigateAudio();
-                else onNavigateVideo();
-              }}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            {/* Audio & Video Studio link */}
+            <a
+              href="/media"
+              onClick={(e) =>
+                handleSpaLink(e, () => {
+                  if (onNavigateMedia) onNavigateMedia();
+                  else if (currentView === 'audio') onNavigateAudio();
+                  else onNavigateVideo();
+                })
+              }
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                 currentView === 'video' || currentView === 'audio' || currentView === 'media'
                   ? 'bg-purple-600 text-white shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50/60 dark:hover:bg-purple-950/40'
               }`}
             >
-              <Film className="w-3.5 h-3.5 text-rose-500" />
-              <Music className="w-3 h-3 text-indigo-400 -ml-1" />
+              <Film
+                className={`w-3.5 h-3.5 ${
+                  currentView === 'video' || currentView === 'audio' || currentView === 'media'
+                    ? 'text-white'
+                    : 'text-rose-500'
+                }`}
+              />
+              <Music
+                className={`w-3 h-3 -ml-1 ${
+                  currentView === 'video' || currentView === 'audio' || currentView === 'media'
+                    ? 'text-purple-100'
+                    : 'text-indigo-400'
+                }`}
+              />
               <span>Audio & Video</span>
-            </button>
+            </a>
 
-            {/* Calculator Studio button */}
-            <button
-              onClick={onNavigateCalc}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            {/* Calculator Studio link */}
+            <a
+              href="/calc"
+              onClick={(e) => handleSpaLink(e, onNavigateCalc)}
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                 currentView === 'calc'
                   ? 'bg-orange-600 text-white shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-50/60 dark:hover:bg-orange-950/40'
               }`}
             >
-              <Calculator className="w-3.5 h-3.5 text-orange-500" />
+              <Calculator className={`w-3.5 h-3.5 ${currentView === 'calc' ? 'text-white' : 'text-orange-500'}`} />
               <span>Calculators</span>
-            </button>
+            </a>
+
+            {/* Guides link */}
+            {onNavigateGuides && (
+              <a
+                href="/guides"
+                onClick={(e) => handleSpaLink(e, onNavigateGuides)}
+                className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  currentView === 'guides'
+                    ? 'bg-amber-600 text-white shadow-2xs font-bold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50/60 dark:hover:bg-amber-950/40'
+                }`}
+              >
+                <BookOpen className={`w-3.5 h-3.5 ${currentView === 'guides' ? 'text-white' : 'text-amber-500'}`} />
+                <span>Guides</span>
+              </a>
+            )}
 
             {/* Vertical Separator */}
             <div className="h-5 w-px bg-slate-200 dark:bg-slate-700/80 mx-1" />
 
             {/* Dark Mode Switch Button (Desktop) */}
             <button
+              type="button"
               onClick={toggleTheme}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs transition-all active:scale-95 cursor-pointer"
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={isDark ? 'Switch to light mode (☀️)' : 'Switch to dark mode (🌙)'}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {isDark ? (
                 <>
@@ -283,7 +330,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                 </>
               )}
             </button>
-          </div>
+          </nav>
 
           {/* Mobile Right Controls: Active View Pill + Theme Switch + Hamburger Button */}
           <div className="flex md:hidden items-center gap-2">
@@ -323,9 +370,13 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
 
       {/* Mobile Drawer Dropdown Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200/90 dark:border-slate-800 bg-white/98 dark:bg-slate-900/98 backdrop-blur-lg shadow-lg px-4 pt-3 pb-5 space-y-2 animate-in fade-in slide-in-from-top-2 duration-150">
-          <button
-            onClick={() => handleMobileNav(onNavigateHome)}
+        <nav
+          aria-label="Mobile Navigation"
+          className="md:hidden border-t border-slate-200/90 dark:border-slate-800 bg-white/98 dark:bg-slate-900/98 backdrop-blur-lg shadow-lg px-4 pt-3 pb-5 space-y-2 animate-in fade-in slide-in-from-top-2 duration-150"
+        >
+          <a
+            href="/"
+            onClick={(e) => handleSpaLink(e, () => handleMobileNav(onNavigateHome))}
             className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-all ${
               currentView === 'home'
                 ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-bold'
@@ -339,15 +390,16 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
               <div>
                 <div className="text-xs font-bold">All Tools Dashboard</div>
                 <div className={`text-[10px] ${currentView === 'home' ? 'text-slate-300 dark:text-slate-700' : 'text-slate-500 dark:text-slate-400'}`}>
-                  Overview of all 5 studios
+                  Overview of all 4 studios
                 </div>
               </div>
             </div>
             <ChevronRight className="w-4 h-4 opacity-70" />
-          </button>
+          </a>
 
-          <button
-            onClick={() => handleMobileNav(onNavigatePdf)}
+          <a
+            href="/pdf"
+            onClick={(e) => handleSpaLink(e, () => handleMobileNav(onNavigatePdf))}
             className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-all ${
               currentView === 'pdf'
                 ? 'bg-red-600 text-white font-bold'
@@ -365,13 +417,14 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                 </div>
               </div>
             </div>
-            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-red-600/20 text-red-700 dark:text-red-300">
-              25+
+            <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${currentView === 'pdf' ? 'bg-white/20 text-white' : 'bg-red-600/20 text-red-700 dark:text-red-300'}`}>
+              33
             </span>
-          </button>
+          </a>
 
-          <button
-            onClick={() => handleMobileNav(onNavigateImage)}
+          <a
+            href="/image"
+            onClick={(e) => handleSpaLink(e, () => handleMobileNav(onNavigateImage))}
             className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-all ${
               currentView === 'image'
                 ? 'bg-emerald-600 text-white font-bold'
@@ -389,18 +442,21 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                 </div>
               </div>
             </div>
-            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-600/20 text-emerald-700 dark:text-emerald-300">
-              20
+            <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${currentView === 'image' ? 'bg-white/20 text-white' : 'bg-emerald-600/20 text-emerald-700 dark:text-emerald-300'}`}>
+              22
             </span>
-          </button>
+          </a>
 
-          <button
-            onClick={() =>
-              handleMobileNav(() => {
-                if (onNavigateMedia) onNavigateMedia();
-                else if (currentView === 'audio') onNavigateAudio();
-                else onNavigateVideo();
-              })
+          <a
+            href="/media"
+            onClick={(e) =>
+              handleSpaLink(e, () =>
+                handleMobileNav(() => {
+                  if (onNavigateMedia) onNavigateMedia();
+                  else if (currentView === 'audio') onNavigateAudio();
+                  else onNavigateVideo();
+                })
+              )
             }
             className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-all ${
               currentView === 'video' || currentView === 'audio' || currentView === 'media'
@@ -426,10 +482,11 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
               </div>
             </div>
             <ChevronRight className="w-4 h-4 opacity-70" />
-          </button>
+          </a>
 
-          <button
-            onClick={() => handleMobileNav(onNavigateCalc)}
+          <a
+            href="/calc"
+            onClick={(e) => handleSpaLink(e, () => handleMobileNav(onNavigateCalc))}
             className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-all ${
               currentView === 'calc'
                 ? 'bg-orange-600 text-white font-bold'
@@ -447,14 +504,42 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                 </div>
               </div>
             </div>
-            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-orange-600/20 text-orange-700 dark:text-orange-300">
+            <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${currentView === 'calc' ? 'bg-white/20 text-white' : 'bg-orange-600/20 text-orange-700 dark:text-orange-300'}`}>
               22
             </span>
-          </button>
+          </a>
+
+          {onNavigateGuides && (
+            <a
+              href="/guides"
+              onClick={(e) => handleSpaLink(e, () => handleMobileNav(onNavigateGuides))}
+              className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-all ${
+                currentView === 'guides'
+                  ? 'bg-amber-600 text-white font-bold'
+                  : 'bg-amber-50/50 dark:bg-amber-950/20 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-slate-800 dark:text-slate-200 border border-amber-100 dark:border-amber-900/40'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <BookOpen className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold">Guides &amp; Documentation</div>
+                  <div className={`text-[10px] ${currentView === 'guides' ? 'text-amber-100' : 'text-slate-500 dark:text-slate-400'}`}>
+                    Tutorials, Formulas &amp; Best Practices
+                  </div>
+                </div>
+              </div>
+              <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${currentView === 'guides' ? 'bg-white/20 text-white' : 'bg-amber-600/20 text-amber-700 dark:text-amber-300'}`}>
+                6
+              </span>
+            </a>
+          )}
 
           {/* Dedicated Mobile Theme Toggle Row */}
           <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800">
             <button
+              type="button"
               onClick={() => {
                 toggleTheme();
               }}
@@ -480,7 +565,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
               </span>
             </button>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

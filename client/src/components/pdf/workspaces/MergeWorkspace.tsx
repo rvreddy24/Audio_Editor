@@ -26,8 +26,14 @@ export const MergeWorkspace: React.FC<MergeWorkspaceProps> = ({ onBack }) => {
 
   const handleFilesSelected = async (newFiles: File[]) => {
     setErrorMessage(null);
-    const parsed = await Promise.all(newFiles.map(parsePdfFile));
-    setFiles((prev) => [...prev, ...parsed]);
+    try {
+      const parsed = await Promise.all(newFiles.map(parsePdfFile));
+      setFiles((prev) => [...prev, ...parsed]);
+    } catch (err: any) {
+      const msg = err?.message || 'Failed to read one or more PDF files. Please verify they are valid PDFs.';
+      setErrorMessage(msg);
+      alert(msg);
+    }
   };
 
   const handleMove = (index: number, direction: 'up' | 'down') => {

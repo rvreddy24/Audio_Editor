@@ -1,6 +1,55 @@
 const { spawn } = require('child_process');
 const path = require('path');
-const fs = require('fs');
+
+const MAX_STDERR_BYTES = 16 * 1024;
+
+function appendCapped(current, chunk) {
+  const next = current + chunk;
+  return next.length > MAX_STDERR_BYTES ? next.slice(-MAX_STDERR_BYTES) : next;
+}
+
+let cachedFFmpegInfo = null;
+
+function checkFFmpeg(timeoutMs = 5000) {
+  if (cachedFFmpegInfo && cachedFFmpegInfo.available) {
+    return Promise.resolve(cachedFFmpegInfo);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    let output = '';
+    const proc = spawn('ffmpeg', ['-version']);
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try { proc.kill('SIGKILL'); } catch (e) {}
+      resolve({ available: false, version: null });
+    }, timeoutMs);
+
+    proc.stdout.on('data', (d) => {
+      if (output.length < 512) output += d.toString();
+    });
+
+    proc.on('close', (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (code === 0) {
+        const match = output.match(/ffmpeg version\s+([^\s]+)/i);
+        cachedFFmpegInfo = { available: true, version: match ? match[1] : 'unknown' };
+        return resolve(cachedFFmpegInfo);
+      }
+      resolve({ available: false, version: null });
+    });
+
+    proc.on('error', () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ available: false, version: null });
+    });
+  });
+}
 
 function parseFps(fpsStr) {
   if (!fpsStr || fpsStr === '0/0') return 30;
@@ -47,7 +96,7 @@ function probeFile(filePath, options = {}) {
     });
 
     proc.stderr.on('data', data => {
-      stderr += data.toString();
+      stderr = appendCapped(stderr, data.toString());
     });
 
     proc.on('close', code => {
@@ -164,7 +213,7 @@ function runFFmpeg(args, onProgress, options = {}) {
     });
 
     proc.stderr.on('data', data => {
-      stderr += data.toString();
+      stderr = appendCapped(stderr, data.toString());
     });
 
     proc.on('close', code => {
@@ -193,5 +242,6 @@ function runFFmpeg(args, onProgress, options = {}) {
 
 module.exports = {
   probeFile,
-  runFFmpeg
+  runFFmpeg,
+  checkFFmpeg
 };

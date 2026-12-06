@@ -13,6 +13,12 @@ import {
   downloadBlob,
   PdfFileInfo,
 } from '../../../utils/pdfOperations';
+import {
+  API_BASE,
+  MAX_SERVER_UPLOAD_BYTES,
+  MAX_SERVER_UPLOAD_MB,
+  formatApiHttpError,
+} from '../../../api';
 import { formatFileSize } from '../../../utils/formatters';
 
 interface UnlockWorkspaceProps {
@@ -25,31 +31,61 @@ export const UnlockWorkspace: React.FC<UnlockWorkspaceProps> = ({ onBack }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const [unlockedBlob, setUnlockedBlob] = useState<Blob | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleFileSelected = async (files: File[]) => {
     if (files.length > 0) {
-      const parsed = await parsePdfFile(files[0]);
-      setFile(parsed);
-      setUnlockedBlob(null);
+      const selected = files[0];
+      setErrorMsg(null);
+      if (selected.size === 0) {
+        setErrorMsg('The selected PDF file is empty (0 bytes).');
+        return;
+      }
+      if (selected.size > MAX_SERVER_UPLOAD_BYTES) {
+        setErrorMsg(`PDF exceeds the ${MAX_SERVER_UPLOAD_MB} MB server upload limit.`);
+        return;
+      }
+      try {
+        const parsed = await parsePdfFile(selected);
+        setFile(parsed);
+        setUnlockedBlob(null);
+      } catch {
+        // AES-256 encrypted PDFs may not parse client-side via pdf-lib; fall back to raw file for server decryption
+        const data = await selected.arrayBuffer();
+        setFile({
+          id: `${Date.now()}-encrypted`,
+          file: selected,
+          name: selected.name,
+          size: selected.size,
+          pageCount: 1,
+          data,
+          isEncrypted: true,
+        });
+        setUnlockedBlob(null);
+      }
     }
   };
 
   const handleUnlock = async () => {
     if (!file || !password.trim()) return;
     setIsProcessing(true);
+    setErrorMsg(null);
     try {
       const formData = new FormData();
       formData.append('file', file.file);
-      formData.append('password', password);
+      formData.append('password', password.trim());
 
-      const res = await fetch('/api/pdf/unlock', {
+      const res = await fetch(`${API_BASE}/pdf/unlock`, {
         method: 'POST',
         body: formData,
       });
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || 'Incorrect password or failed to decrypt PDF.');
+        throw new Error(
+          errJson.error ||
+            formatApiHttpError(res.status, 'Incorrect password or failed to decrypt PDF.')
+        );
       }
 
       const blob = await res.blob();
@@ -57,7 +93,7 @@ export const UnlockWorkspace: React.FC<UnlockWorkspaceProps> = ({ onBack }) => {
       downloadBlob(blob, `unlocked_${file.name}`);
       setIsDone(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to unlock PDF');
+      setErrorMsg(err.message || 'Failed to decrypt PDF');
     } finally {
       setIsProcessing(false);
     }
@@ -77,12 +113,18 @@ export const UnlockWorkspace: React.FC<UnlockWorkspaceProps> = ({ onBack }) => {
 
       <div className="text-center mb-10">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          Decrypt Password-Protected PDF
+          Decrypt PDF (With Known Password)
         </h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
-          Remove password protection from a PDF document you own or are authorized to access by entering its current password.
+          Export an unencrypted copy of a PDF you own or are authorized to modify by supplying its current password. For authorized use only — this tool does not crack or bypass unknown passwords. Processed over encrypted HTTPS (up to 95 MB) and deleted immediately after download.
         </p>
       </div>
+
+      {errorMsg && (
+        <div className="max-w-3xl mx-auto mb-6 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-2xl px-4 py-3 text-xs font-semibold">
+          {errorMsg}
+        </div>
+      )}
 
       {!file ? (
         <PdfDropzone

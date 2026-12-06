@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Clock, Calendar, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Clock, Calendar, Sparkles, AlertTriangle, Info, HelpCircle } from 'lucide-react';
 import { GUIDE_ARTICLES } from './guidesData';
 import { ViewMode } from '../../utils/router';
 
@@ -9,6 +9,14 @@ interface GuidesHubProps {
   onOpenStudio: (view: ViewMode) => void;
   onBackHome: () => void;
 }
+
+const STUDIO_HREF: Record<'pdf' | 'image' | 'audio' | 'video' | 'calc', string> = {
+  pdf: '/pdf',
+  image: '/image',
+  audio: '/audio',
+  video: '/video',
+  calc: '/calc',
+};
 
 export const GuidesHub: React.FC<GuidesHubProps> = ({
   activeSlug,
@@ -20,6 +28,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
 
   if (activeArticle) {
     const otherGuides = GUIDE_ARTICLES.filter((g) => g.slug !== activeArticle.slug).slice(0, 3);
+    const studioHref = STUDIO_HREF[activeArticle.relatedStudio];
 
     return (
       <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
@@ -38,14 +47,19 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
             <span>All Guides &amp; Documentation</span>
           </a>
 
-          <button
-            type="button"
-            onClick={() => onOpenStudio(activeArticle.relatedStudio)}
+          <a
+            href={studioHref}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                onOpenStudio(activeArticle.relatedStudio);
+              }
+            }}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
           >
             <span>{activeArticle.relatedStudioLabel}</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          </a>
         </div>
 
         <div className="bg-white dark:bg-slate-900/95 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-10 shadow-xs">
@@ -72,7 +86,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
 
           <div className="space-y-8">
             {activeArticle.sections.map((section, idx) => (
-              <section key={idx} className="space-y-3">
+              <section key={idx} className="space-y-3.5">
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                   {section.heading}
                 </h2>
@@ -81,6 +95,39 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
                     {p}
                   </p>
                 ))}
+                {section.table && (
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 my-3">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100">
+                          {section.table.headers.map((h, hIdx) => (
+                            <th key={hIdx} className="px-3.5 py-2.5 font-bold border-b border-slate-200 dark:border-slate-700 whitespace-nowrap">
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                        {section.table.rows.map((row, rIdx) => (
+                          <tr key={rIdx} className="bg-white dark:bg-slate-900/60 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                            {row.map((cell, cIdx) => (
+                              <td
+                                key={cIdx}
+                                className={`px-3.5 py-2.5 align-top leading-relaxed ${
+                                  cIdx === 0
+                                    ? 'font-semibold text-slate-900 dark:text-white'
+                                    : 'text-slate-600 dark:text-slate-300'
+                                }`}
+                              >
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
                 {section.bullets && (
                   <ul className="space-y-2 pl-5 list-disc text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                     {section.bullets.map((b, bIdx) => (
@@ -88,23 +135,71 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
                     ))}
                   </ul>
                 )}
+                {section.callout && (
+                  <div
+                    className={`rounded-xl border p-4 flex items-start gap-3 text-xs leading-relaxed ${
+                      section.callout.tone === 'warning'
+                        ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/80 text-amber-950 dark:text-amber-200'
+                        : 'bg-indigo-50/80 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800/80 text-indigo-950 dark:text-indigo-200'
+                    }`}
+                  >
+                    {section.callout.tone === 'warning' ? (
+                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    ) : (
+                      <Info className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      <div className="font-bold mb-1">{section.callout.title}</div>
+                      <p>{section.callout.body}</p>
+                    </div>
+                  </div>
+                )}
               </section>
             ))}
           </div>
 
+          {activeArticle.faqs.length > 0 && (
+            <section className="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800 space-y-4">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-orange-500" />
+                <span>Frequently Asked Questions</span>
+              </h2>
+              <div className="space-y-3">
+                {activeArticle.faqs.map((faq, fIdx) => (
+                  <div
+                    key={fIdx}
+                    className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 p-4"
+                  >
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mb-1">
+                      {faq.q}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {faq.a}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <div className="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Ready to try this tool in your browser?</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">100% free, private, and no account required.</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Ready to try this workflow?</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Free, transparent privacy architecture, and no account required.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => onOpenStudio(activeArticle.relatedStudio)}
+            <a
+              href={studioHref}
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  onOpenStudio(activeArticle.relatedStudio);
+                }
+              }}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer"
             >
               <span>{activeArticle.relatedStudioLabel}</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </a>
           </div>
         </div>
 
@@ -169,7 +264,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
           Guides, Best Practices &amp; How-To Tutorials
         </h1>
         <p className="mt-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-          Clear explanations covering biometric passport specifications, lossless PDF security, high-bitrate audio encoding, financial formulas, and browser privacy engineering.
+          Clear, practical explanations covering biometric passport specifications, lossless PDF security, high-bitrate audio encoding, financial formulas, vertical video framing, and browser privacy engineering.
         </p>
       </div>
 

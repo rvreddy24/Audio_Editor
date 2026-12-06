@@ -30,9 +30,13 @@ export const RotateWorkspace: React.FC<RotateWorkspaceProps> = ({ onBack }) => {
 
   const handleFileSelected = async (files: File[]) => {
     if (files.length > 0) {
-      const parsed = await parsePdfFile(files[0]);
-      setFile(parsed);
-      setRotationAngle(0);
+      try {
+        const parsed = await parsePdfFile(files[0]);
+        setFile(parsed);
+        setRotationAngle(0);
+      } catch (err: any) {
+        alert(err?.message || 'Failed to read PDF file. Please select a valid PDF.');
+      }
     }
   };
 

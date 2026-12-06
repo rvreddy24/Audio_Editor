@@ -21,25 +21,23 @@ export const RecorderModal: React.FC<RecorderModalProps> = ({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<any>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-
-  useEffect(() => {
-    return () => {
-      cleanupStream();
-      if (previewUrl) {
-        try { URL.revokeObjectURL(previewUrl); } catch (e) {}
-      }
-    };
-  }, [previewUrl]);
+  const previewUrlRef = useRef<string | null>(null);
 
   const cleanupStream = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
@@ -50,11 +48,24 @@ export const RecorderModal: React.FC<RecorderModalProps> = ({
     }
   };
 
+  const revokePreview = () => {
+    if (previewUrlRef.current) {
+      try { URL.revokeObjectURL(previewUrlRef.current); } catch {}
+      previewUrlRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      cleanupStream();
+      revokePreview();
+    };
+  }, []);
+
   const handleClose = () => {
     cleanupStream();
-    if (previewUrl) {
-      try { URL.revokeObjectURL(previewUrl); } catch (e) {}
-    }
+    revokePreview();
+    setPreviewUrl(null);
     onClose();
   };
 
@@ -99,6 +110,8 @@ export const RecorderModal: React.FC<RecorderModalProps> = ({
 
   const startRecording = async () => {
     try {
+      cleanupStream();
+      revokePreview();
       setRecordedBlob(null);
       setPreviewUrl(null);
       setRecordSeconds(0);
@@ -118,8 +131,11 @@ export const RecorderModal: React.FC<RecorderModalProps> = ({
 
       mediaRecorder.onstop = () => {
         const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const nextUrl = URL.createObjectURL(blob);
+        revokePreview();
+        previewUrlRef.current = nextUrl;
         setRecordedBlob(blob);
-        setPreviewUrl(URL.createObjectURL(blob));
+        setPreviewUrl(nextUrl);
         cleanupStream();
       };
 
@@ -141,9 +157,18 @@ export const RecorderModal: React.FC<RecorderModalProps> = ({
       if (isPaused) {
         mediaRecorderRef.current.resume();
         setIsPaused(false);
+        if (!timerRef.current) {
+          timerRef.current = setInterval(() => {
+            setRecordSeconds(prev => prev + 1);
+          }, 1000);
+        }
       } else {
         mediaRecorderRef.current.pause();
         setIsPaused(true);
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
       }
     }
   };

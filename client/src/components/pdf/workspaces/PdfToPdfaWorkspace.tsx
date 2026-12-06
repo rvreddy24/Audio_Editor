@@ -22,9 +22,13 @@ export const PdfToPdfaWorkspace: React.FC<PdfToPdfaWorkspaceProps> = ({ onBack }
 
   const handleFileSelected = async (files: File[]) => {
     if (files.length > 0) {
-      const parsed = await parsePdfFile(files[0]);
-      setFile(parsed);
-      setPdfaResultBytes(null);
+      try {
+        const parsed = await parsePdfFile(files[0]);
+        setFile(parsed);
+        setPdfaResultBytes(null);
+      } catch (err: any) {
+        alert(err?.message || 'Failed to read PDF file. Please select a valid PDF.');
+      }
     }
   };
 

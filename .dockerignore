@@ -1,10 +1,16 @@
 node_modules
+client
 client/node_modules
 server/node_modules
 server/uploads/*
 server/outputs/*
 !server/uploads/.gitkeep
 !server/outputs/.gitkeep
+server/test-*
+scratch
+temp_image_test
+brand
+.wrangler
 .git
 .github
 *.log
