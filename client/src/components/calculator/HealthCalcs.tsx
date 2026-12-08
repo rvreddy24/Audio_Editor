@@ -5,9 +5,16 @@ import { CalculatorKey, parseCalcInput } from './types';
 interface HealthCalcsProps {
   toolKey: CalculatorKey;
   onBack?: () => void;
+  onOpenDisclaimer?: () => void;
 }
 
-export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => {
+export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack, onOpenDisclaimer }) => {
+  const handleDisclaimerClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (onOpenDisclaimer && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      onOpenDisclaimer();
+    }
+  };
   // UNIT MODE: 'metric' (kg, cm) vs 'us' (lbs, feet/inches)
   const [unitMode, setUnitMode] = useState<'metric' | 'us'>('metric');
   const [gender, setGender] = useState<'male' | 'female'>('male');
@@ -232,8 +239,8 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
                 <Scale className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-900">BMI Calculator</h2>
-                <p className="text-xs text-slate-500">Calculate Body Mass Index and healthy weight target range.</p>
+                <h1 className="text-xl font-bold text-slate-900 dark:text-white">Adult BMI Calculator</h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Calculate adult Body Mass Index (ages 20+) using WHO/CDC categories.</p>
               </div>
             </div>
 
@@ -394,8 +401,15 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
                 </div>
               </div>
 
-              <div className="text-[11px] text-slate-500 mt-4">
-                WHO Standards. For adults age 20+.
+              <div className="text-[11px] text-slate-400 mt-4 leading-relaxed">
+                WHO/CDC adult categories (ages 20+). Children &amp; teens under 20 require age-and-sex percentile charts from a pediatrician.{' '}
+                <a
+                  href="/disclaimer"
+                  onClick={handleDisclaimerClick}
+                  className="text-rose-300 underline underline-offset-2 hover:text-white"
+                >
+                  Medical &amp; Health Disclaimer
+                </a>
               </div>
             </div>
           </div>
@@ -410,7 +424,7 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
               <Flame className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Daily Calorie & TDEE Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Daily Calorie & TDEE Calculator</h1>
               <p className="text-xs text-slate-500">Calculate maintenance energy expenditure and weight loss targets.</p>
             </div>
           </div>
@@ -536,7 +550,7 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
               <HeartPulse className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Body Fat % Calculator (US Navy Method)</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Body Fat % Calculator (US Navy Method)</h1>
               <p className="text-xs text-slate-500">Calculate body fat percentage and lean muscle mass.</p>
             </div>
           </div>
@@ -668,7 +682,7 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
               <Activity className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">BMR Calculator (Basal Metabolic Rate)</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">BMR Calculator (Basal Metabolic Rate)</h1>
               <p className="text-xs text-slate-500">Calculate resting calories needed for basic life-sustaining functions.</p>
             </div>
           </div>
@@ -774,7 +788,7 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Ideal Body Weight Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Ideal Body Weight Calculator</h1>
               <p className="text-xs text-slate-500">Compare ideal weight ranges across major clinical formulas.</p>
             </div>
           </div>
@@ -852,7 +866,7 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
               <Activity className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Running & Walking Pace Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Running & Walking Pace Calculator</h1>
               <p className="text-xs text-slate-500">Calculate running pace, splits, and speed for 5k, 10k, and marathons.</p>
             </div>
           </div>
@@ -985,7 +999,14 @@ export const HealthCalcs: React.FC<HealthCalcsProps> = ({ toolKey, onBack }) => 
         <div className="space-y-1">
           <div className="font-bold">Medical &amp; Health Information Disclaimer</div>
           <p>
-            BMI, BMR (Mifflin-St Jeor / Harris-Benedict), daily calorie needs, ideal body weight, and US Navy circumference body-fat formulas are population-level screening estimates intended solely for general educational reference. They do not directly measure visceral fat, bone density, or metabolic health and may be inaccurate for athletes, older adults, pregnant or nursing individuals, children, or people with medical conditions. This tool does not provide medical advice or diagnosis—always consult a qualified physician or registered dietitian before making dietary, fitness, or health changes.
+            BMI, BMR (Mifflin-St Jeor / Harris-Benedict), daily calorie needs, ideal body weight, and US Navy circumference body-fat formulas are population-level screening estimates intended solely for general educational reference. Adult BMI categories apply to ages 20+ only—children and adolescents under 20 must be evaluated using CDC/WHO age-and-sex percentile charts with a pediatrician. These tools do not directly measure visceral fat, bone density, or metabolic health and may be inaccurate for athletes, older adults, pregnant or nursing individuals, or people with medical conditions. This tool does not provide medical advice or diagnosis—always consult a qualified physician or registered dietitian before making dietary, fitness, or health changes.{' '}
+            <a
+              href="/disclaimer"
+              onClick={handleDisclaimerClick}
+              className="font-bold underline underline-offset-2 hover:text-rose-700 dark:hover:text-rose-100"
+            >
+              Read our Medical &amp; Health Disclaimer
+            </a>
           </p>
         </div>
       </aside>

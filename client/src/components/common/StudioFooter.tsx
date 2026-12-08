@@ -35,6 +35,43 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
     }
   };
 
+  const navigateToCookieSettings = () => {
+    if (onOpenLegal) {
+      onOpenLegal('privacy-policy');
+      window.setTimeout(() => {
+        window.history.replaceState(null, '', '/privacy-policy#cookie-settings');
+        document.getElementById('cookie-settings')?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    } else {
+      window.location.href = '/privacy-policy#cookie-settings';
+    }
+  };
+
+  const handleOpenCookieSettings = () => {
+    if (typeof window === 'undefined') return;
+    const win = window as Window & {
+      googlefc?: { callbackQueue?: Array<() => void>; showRevocationMessage?: () => void };
+    };
+    if (win.googlefc && typeof win.googlefc.showRevocationMessage === 'function') {
+      win.googlefc.showRevocationMessage();
+      return;
+    }
+    if (win.googlefc && Array.isArray(win.googlefc.callbackQueue)) {
+      let opened = false;
+      win.googlefc.callbackQueue.push(() => {
+        if (typeof win.googlefc?.showRevocationMessage === 'function') {
+          opened = true;
+          win.googlefc.showRevocationMessage();
+        }
+      });
+      window.setTimeout(() => {
+        if (!opened) navigateToCookieSettings();
+      }, 150);
+      return;
+    }
+    navigateToCookieSettings();
+  };
+
   return (
     <footer className="bg-slate-900 text-slate-400 text-xs py-12 border-t border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -186,7 +223,7 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                   onClick={(e) => handleSpaLink(e, () => onOpenImage?.('image-splitter'))}
                   className="hover:text-white transition-colors"
                 >
-                  Instagram Grid Splitter
+                  3x3 Social Grid Splitter (for Instagram)
                 </a>
               </li>
               <li>
@@ -256,7 +293,7 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                 </li>
                 <li>
                   <a
-                    href="/audio/convert"
+                    href="/audio"
                     onClick={(e) => handleSpaLink(e, () => onOpenAudio('convert'))}
                     className="hover:text-white transition-colors"
                   >
@@ -265,7 +302,7 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                 </li>
                 <li>
                   <a
-                    href="/audio/video"
+                    href="/audio"
                     onClick={(e) => handleSpaLink(e, () => onOpenAudio('video'))}
                     className="hover:text-white transition-colors"
                   >
@@ -418,6 +455,20 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
             >
               Security
             </a>
+            <a
+              href="/disclaimer"
+              onClick={(e) => handleSpaLink(e, () => onOpenLegal?.('disclaimer'))}
+              className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
+              Disclaimer
+            </a>
+            <button
+              type="button"
+              onClick={handleOpenCookieSettings}
+              className="text-slate-400 hover:text-white transition-colors cursor-pointer underline-offset-2 hover:underline"
+            >
+              Privacy &amp; Cookie Settings
+            </button>
           </nav>
         </div>
       </div>

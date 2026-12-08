@@ -11,13 +11,24 @@ import {
   Music,
   Loader2,
   AlertTriangle,
+  FileText,
+  Camera,
+  Calculator,
+  BookOpen,
+  Home,
 } from 'lucide-react';
 
-// Common Components (Eagerly loaded for instant homepage mount)
+// Common & Editorial Components (Eagerly loaded to prevent Suspense hydration wipeouts on editorial/legal routes)
 import { StudioNavbar } from './components/common/StudioNavbar';
 import { StudioFooter } from './components/common/StudioFooter';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HomeHub } from './components/home/HomeHub';
+import { GuidesHub } from './components/editorial/GuidesHub';
+import { LegalPages } from './components/editorial/LegalPages';
+import {
+  StudioEditorialGuide,
+  ToolEditorialCard,
+} from './components/editorial/StudioEditorialGuide';
 
 // Lightweight Type & Metadata Registries
 import { PdfToolKey, PDF_TOOLS } from './components/pdf/types';
@@ -56,16 +67,6 @@ const CalculatorHub = lazyNamed(() => import('./components/calculator/Calculator
 const ImageStudioHub = lazyNamed(() => import('./components/image/ImageStudioHub'), 'ImageStudioHub');
 const VideoStudioHub = lazyNamed(() => import('./components/video/VideoStudioHub'), 'VideoStudioHub');
 const MediaStudioHub = lazyNamed(() => import('./components/media/MediaStudioHub'), 'MediaStudioHub');
-const GuidesHub = lazyNamed(() => import('./components/editorial/GuidesHub'), 'GuidesHub');
-const LegalPages = lazyNamed(() => import('./components/editorial/LegalPages'), 'LegalPages');
-const StudioEditorialGuide = lazyNamed(
-  () => import('./components/editorial/StudioEditorialGuide'),
-  'StudioEditorialGuide'
-);
-const ToolEditorialCard = lazyNamed(
-  () => import('./components/editorial/StudioEditorialGuide'),
-  'ToolEditorialCard'
-);
 
 // PDF Workspaces (Lazy Loaded per tool so heavy PDF/Office/OCR engines load on demand)
 const MergeWorkspace = lazyNamed(() => import('./components/pdf/workspaces/MergeWorkspace'), 'MergeWorkspace');
@@ -271,6 +272,13 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSpaLink = (e: React.MouseEvent<HTMLAnchorElement>, action: () => void) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      action();
+    }
+  };
+
   const handleFileSelect = async (file: File) => {
     setIsUploading(true);
     setUploadProgress(0);
@@ -403,6 +411,7 @@ export function App() {
         onNavigateCalc={() => handleOpenCalc('home')}
         onNavigateImage={() => handleOpenImage()}
         onNavigateGuides={() => handleOpenGuides()}
+        onNavigateAbout={() => handleOpenLegal('about')}
       />
 
       {/* VIEW 1: HOME HUB (Master Cards for PDF, Image, Media & Calculators) */}
@@ -416,11 +425,113 @@ export function App() {
             onOpenCalc={(tool) => handleOpenCalc(tool || 'home')}
             onOpenImage={(tool) => handleOpenImage(tool)}
             onOpenGuide={(slug) => handleOpenGuides(slug)}
+            onOpenLegal={(page) => handleOpenLegal(page)}
           />
         </main>
       )}
 
-      {viewMode !== 'home' && (
+      {/* VIEW 7: GUIDES & TUTORIALS (Eagerly mounted outside Suspense to preserve SSR HTML) */}
+      {viewMode === 'guides' && (
+        <ErrorBoundary onResetHome={handleOpenHome}>
+          <main className="flex-1">
+            <GuidesHub
+              activeSlug={activeGuideSlug}
+              onSelectGuide={(slug?: string) => handleOpenGuides(slug)}
+              onOpenStudio={(target: ViewMode) => {
+                if (target === 'pdf') handleOpenPdf('home');
+                else if (target === 'image') handleOpenImage();
+                else if (target === 'audio') handleOpenAudio();
+                else if (target === 'video') handleOpenVideo();
+                else if (target === 'calc') handleOpenCalc('home');
+                else handleOpenHome();
+              }}
+              onBackHome={handleOpenHome}
+              onOpenLegal={handleOpenLegal}
+            />
+          </main>
+        </ErrorBoundary>
+      )}
+
+      {/* VIEW 8: DEDICATED LEGAL & TRUST PAGES (Eagerly mounted outside Suspense) */}
+      {viewMode === 'legal' && (
+        <ErrorBoundary onResetHome={handleOpenHome}>
+          <main className="flex-1">
+            <LegalPages
+              page={activeLegalPage}
+              onSelectPage={(page: LegalPageKey) => handleOpenLegal(page)}
+              onBackHome={handleOpenHome}
+            />
+          </main>
+        </ErrorBoundary>
+      )}
+
+      {/* VIEW 9: 404 NOT FOUND (Never overwrites 404 with Homepage; zero ads) */}
+      {viewMode === 'not-found' && (
+        <main className="flex-1 max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-16 sm:py-24 text-center">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 mb-4">
+            <span>HTTP 404</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            Page Not Found
+          </h1>
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
+            The page you requested does not exist or may have moved. Choose one of our studios or browse our technical documentation below.
+          </p>
+
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 gap-3 text-left">
+            <a
+              href="/"
+              onClick={(e) => handleSpaLink(e, handleOpenHome)}
+              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-500 transition-colors"
+            >
+              <Home className="w-4 h-4 text-orange-500 shrink-0" />
+              <span className="text-xs font-bold text-slate-900 dark:text-white">Home Dashboard</span>
+            </a>
+            <a
+              href="/guides"
+              onClick={(e) => handleSpaLink(e, () => handleOpenGuides())}
+              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500 transition-colors"
+            >
+              <BookOpen className="w-4 h-4 text-amber-500 shrink-0" />
+              <span className="text-xs font-bold text-slate-900 dark:text-white">Technical Guides</span>
+            </a>
+            <a
+              href="/pdf"
+              onClick={(e) => handleSpaLink(e, () => handleOpenPdf('home'))}
+              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-red-500 transition-colors"
+            >
+              <FileText className="w-4 h-4 text-red-500 shrink-0" />
+              <span className="text-xs font-bold text-slate-900 dark:text-white">PDF Studio</span>
+            </a>
+            <a
+              href="/image"
+              onClick={(e) => handleSpaLink(e, () => handleOpenImage())}
+              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 transition-colors"
+            >
+              <Camera className="w-4 h-4 text-emerald-500 shrink-0" />
+              <span className="text-xs font-bold text-slate-900 dark:text-white">Image Studio</span>
+            </a>
+            <a
+              href="/calc"
+              onClick={(e) => handleSpaLink(e, () => handleOpenCalc('home'))}
+              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-500 transition-colors"
+            >
+              <Calculator className="w-4 h-4 text-orange-500 shrink-0" />
+              <span className="text-xs font-bold text-slate-900 dark:text-white">Calculators</span>
+            </a>
+            <a
+              href="/audio"
+              onClick={(e) => handleSpaLink(e, () => handleOpenAudio())}
+              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition-colors"
+            >
+              <Music className="w-4 h-4 text-indigo-500 shrink-0" />
+              <span className="text-xs font-bold text-slate-900 dark:text-white">Audio Studio</span>
+            </a>
+          </div>
+        </main>
+      )}
+
+      {viewMode !== 'home' && viewMode !== 'guides' && viewMode !== 'legal' && viewMode !== 'not-found' && (
         <ErrorBoundary onResetHome={handleOpenHome}>
           {serverOffline && isServerBackedView && (
             <div className="bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800 px-4 py-2 text-center text-xs text-amber-800 dark:text-amber-300 flex items-center justify-center gap-2">
@@ -448,13 +559,14 @@ export function App() {
         <main className="flex-1">
           {/* PDF Section Subheader */}
           <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between">
-            <button
-              onClick={handleOpenHome}
+            <a
+              href="/"
+              onClick={(e) => handleSpaLink(e, handleOpenHome)}
               className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Home Dashboard</span>
-            </button>
+            </a>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-red-700 bg-red-50 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800 px-3 py-1 rounded-full border border-red-200">
                 PDF Toolkit
@@ -611,6 +723,7 @@ export function App() {
               toolName={currentPdfToolMeta.title}
               toolDescription={currentPdfToolMeta.shortDesc}
               onNavigateGuides={() => handleOpenGuides()}
+              onOpenGuide={handleOpenGuides}
             />
           )}
         </main>
@@ -621,29 +734,34 @@ export function App() {
         <div className="flex-1 flex flex-col">
           {/* Audio Section Subheader */}
           <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-            <button
-              onClick={handleOpenMedia}
+            <a
+              href="/media"
+              onClick={(e) => handleSpaLink(e, handleOpenMedia)}
               className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back<span className="hidden sm:inline"> to Media Studio</span></span>
-            </button>
+            </a>
 
             {/* Media Studio Dual Switcher */}
             <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
-              <button
-                onClick={() => handleOpenVideo()}
+              <a
+                href="/video"
+                onClick={(e) => handleSpaLink(e, () => handleOpenVideo())}
                 className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white/60 dark:hover:bg-slate-700 transition-all"
               >
                 <Film className="w-3.5 h-3.5 text-rose-500" />
                 <span>Video Editor</span>
-              </button>
-              <button
+              </a>
+              <a
+                href="/audio"
+                aria-current="page"
+                onClick={(e) => handleSpaLink(e, () => handleOpenAudio())}
                 className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs"
               >
                 <Music className="w-3.5 h-3.5 text-indigo-500" />
                 <span>Audio Editor</span>
-              </button>
+              </a>
             </div>
 
             <div className="flex items-center gap-2">
@@ -874,16 +992,19 @@ export function App() {
         <main className="flex-1">
           {/* Calculator Subheader Bar */}
           <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between">
-            <button
-              onClick={() => {
-                if (activeCalc !== 'home') handleOpenCalc('home');
-                else handleOpenHome();
-              }}
+            <a
+              href={activeCalc !== 'home' ? '/calc' : '/'}
+              onClick={(e) =>
+                handleSpaLink(e, () => {
+                  if (activeCalc !== 'home') handleOpenCalc('home');
+                  else handleOpenHome();
+                })
+              }
               className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{activeCalc !== 'home' ? 'Back to All Calculators' : 'Back to Home Dashboard'}</span>
-            </button>
+            </a>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-orange-700 bg-orange-50 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800 px-3 py-1 rounded-full border border-orange-200">
                 Calculator Studio
@@ -894,8 +1015,15 @@ export function App() {
           <CalculatorHub
             activeCalc={activeCalc}
             onSelectCalc={(key: CalculatorKey) => handleOpenCalc(key)}
+            onOpenDisclaimer={() => handleOpenLegal('disclaimer')}
           />
-          <StudioEditorialGuide studio="calc" onOpenGuide={handleOpenGuides} />
+          <StudioEditorialGuide
+            studio="calc"
+            onOpenGuide={handleOpenGuides}
+            calcTool={activeCalc !== 'home' ? activeCalc : undefined}
+            toolName={activeCalc !== 'home' ? currentCalcMeta?.name : undefined}
+            toolDescription={activeCalc !== 'home' ? currentCalcMeta?.shortDesc : undefined}
+          />
         </main>
       )}
 
@@ -904,16 +1032,19 @@ export function App() {
         <main className="flex-1">
           {/* Image Subheader Bar */}
           <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between">
-            <button
-              onClick={() => {
-                if (activeImageTool) handleOpenImage(undefined);
-                else handleOpenHome();
-              }}
+            <a
+              href={activeImageTool ? '/image' : '/'}
+              onClick={(e) =>
+                handleSpaLink(e, () => {
+                  if (activeImageTool) handleOpenImage(undefined);
+                  else handleOpenHome();
+                })
+              }
               className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{activeImageTool ? 'Back to All Image Tools' : 'Back to Home Dashboard'}</span>
-            </button>
+            </a>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 px-3 py-1 rounded-full border border-emerald-200">
                 Image Studio
@@ -936,6 +1067,7 @@ export function App() {
                 toolName={currentImageToolMeta.title}
                 toolDescription={currentImageToolMeta.shortDesc}
                 onNavigateGuides={() => handleOpenGuides()}
+                onOpenGuide={handleOpenGuides}
               />
             )
           )}
@@ -947,29 +1079,34 @@ export function App() {
         <main className="flex-1">
           {/* Video Subheader Bar */}
           <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between">
-            <button
-              onClick={handleOpenMedia}
+            <a
+              href="/media"
+              onClick={(e) => handleSpaLink(e, handleOpenMedia)}
               className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Media Studio</span>
-            </button>
+            </a>
 
             {/* Media Studio Dual Switcher */}
             <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
-              <button
+              <a
+                href="/video"
+                aria-current="page"
+                onClick={(e) => handleSpaLink(e, () => handleOpenVideo())}
                 className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-xs"
               >
                 <Film className="w-3.5 h-3.5 text-rose-500" />
                 <span>Video Editor</span>
-              </button>
-              <button
-                onClick={() => handleOpenAudio()}
+              </a>
+              <a
+                href="/audio"
+                onClick={(e) => handleSpaLink(e, () => handleOpenAudio())}
                 className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white/60 dark:hover:bg-slate-700 transition-all"
               >
                 <Music className="w-3.5 h-3.5 text-indigo-500" />
                 <span>Audio Editor</span>
-              </button>
+              </a>
             </div>
 
             <div className="flex items-center gap-2">
@@ -981,36 +1118,6 @@ export function App() {
 
           <VideoStudioHub onBack={handleOpenMedia} />
           <StudioEditorialGuide studio="video" onOpenGuide={handleOpenGuides} />
-        </main>
-      )}
-
-      {/* VIEW 7: GUIDES & TUTORIALS */}
-      {viewMode === 'guides' && (
-        <main className="flex-1">
-          <GuidesHub
-            activeSlug={activeGuideSlug}
-            onSelectGuide={(slug?: string) => handleOpenGuides(slug)}
-            onOpenStudio={(target: ViewMode) => {
-              if (target === 'pdf') handleOpenPdf('home');
-              else if (target === 'image') handleOpenImage();
-              else if (target === 'audio') handleOpenAudio();
-              else if (target === 'video') handleOpenVideo();
-              else if (target === 'calc') handleOpenCalc('home');
-              else handleOpenHome();
-            }}
-            onBackHome={handleOpenHome}
-          />
-        </main>
-      )}
-
-      {/* VIEW 8: DEDICATED LEGAL & TRUST PAGES */}
-      {viewMode === 'legal' && (
-        <main className="flex-1">
-          <LegalPages
-            page={activeLegalPage}
-            onSelectPage={(page: LegalPageKey) => handleOpenLegal(page)}
-            onBackHome={handleOpenHome}
-          />
         </main>
       )}
         </Suspense>

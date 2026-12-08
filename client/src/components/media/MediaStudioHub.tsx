@@ -41,13 +41,14 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
     <div className="min-h-[85vh] bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
       {/* Subheader Bar */}
       <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-        <button
-          onClick={onBackToHome}
+        <a
+          href="/"
+          onClick={(e) => handleSpaLink(e, onBackToHome)}
           className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back<span className="hidden sm:inline"> to Home Dashboard</span></span>
-        </button>
+        </a>
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 px-2.5 sm:px-3 py-1 rounded-full border border-purple-200 dark:border-purple-800">
@@ -195,72 +196,54 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
 
               {/* Feature Highlights Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-8">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectAudio('trim');
-                  }}
+                <a
+                  href="/audio"
+                  onClick={(e) => handleSpaLink(e, () => onSelectAudio('trim'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
                   <Scissors className="w-4 h-4 text-indigo-500 group-hover/item:scale-110 transition-transform shrink-0" />
                   <span>Visual Waveform Trimmer</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectAudio('convert');
-                  }}
+                </a>
+                <a
+                  href="/audio"
+                  onClick={(e) => handleSpaLink(e, () => onSelectAudio('convert'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
                   <RefreshCw className="w-4 h-4 text-indigo-500 group-hover/item:scale-110 transition-transform shrink-0" />
                   <span>MP3 / WAV / FLAC 320k Scaler</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectAudio('video');
-                  }}
+                </a>
+                <a
+                  href="/audio"
+                  onClick={(e) => handleSpaLink(e, () => onSelectAudio('video'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
                   <Film className="w-4 h-4 text-indigo-500 group-hover/item:scale-110 transition-transform shrink-0" />
                   <span>Video Soundtrack Extractor</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectAudio('effects');
-                  }}
+                </a>
+                <a
+                  href="/audio"
+                  onClick={(e) => handleSpaLink(e, () => onSelectAudio('effects'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
                   <Sliders className="w-4 h-4 text-indigo-500 group-hover/item:scale-110 transition-transform shrink-0" />
                   <span>Pitch, Tempo & 8D Spatial Audio</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectAudio('merge');
-                  }}
+                </a>
+                <a
+                  href="/audio"
+                  onClick={(e) => handleSpaLink(e, () => onSelectAudio('merge'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
                   <Layers className="w-4 h-4 text-indigo-500 group-hover/item:scale-110 transition-transform shrink-0" />
                   <span>Multi-Track Sequence Merger</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectAudio('tags');
-                  }}
+                </a>
+                <a
+                  href="/audio"
+                  onClick={(e) => handleSpaLink(e, () => onSelectAudio('tags'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
                   <Tag className="w-4 h-4 text-indigo-500 group-hover/item:scale-110 transition-transform shrink-0" />
                   <span>ID3 Tag Editor & Voice Recorder</span>
-                </button>
+                </a>
               </div>
             </div>
 
@@ -303,8 +286,8 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white">Free Forever</h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">No watermarks, limits or subscriptions</p>
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">Free Access, Clear Limits</h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">No watermarks or subscriptions; up to 95 MB per cloud audio/video job</p>
               </div>
             </div>
           </div>

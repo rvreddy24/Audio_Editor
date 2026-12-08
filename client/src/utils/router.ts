@@ -1,10 +1,22 @@
 import { PdfToolKey } from '../components/pdf/types';
 import { CalculatorKey } from '../components/calculator/types';
 import { ImageToolKey } from '../components/image/types';
+import { GUIDE_ARTICLES } from '../components/editorial/guidesData';
 
-export type ViewMode = 'home' | 'pdf' | 'audio' | 'calc' | 'image' | 'video' | 'media' | 'guides' | 'legal';
+export type ViewMode =
+  | 'home'
+  | 'pdf'
+  | 'audio'
+  | 'calc'
+  | 'image'
+  | 'video'
+  | 'media'
+  | 'guides'
+  | 'legal'
+  | 'not-found';
+
 export type AudioTabKey = 'trim' | 'convert' | 'video' | 'effects' | 'merge' | 'tags';
-export type LegalPageKey = 'about' | 'contact' | 'privacy-policy' | 'terms' | 'security';
+export type LegalPageKey = 'about' | 'contact' | 'privacy-policy' | 'terms' | 'security' | 'disclaimer';
 
 export interface RouteState {
   viewMode: ViewMode;
@@ -16,17 +28,52 @@ export interface RouteState {
   legalPage?: LegalPageKey;
 }
 
-export const VALID_LEGAL_PAGES: LegalPageKey[] = ['about', 'contact', 'privacy-policy', 'terms', 'security'];
-export const VALID_GUIDE_SLUGS: string[] = [
-  'target-kb-exam-photos',
-  'pdf-compression-and-aes-security',
-  'audio-bitrates-and-waveform-editing',
-  'mortgage-amortization-and-compound-interest',
-  'client-side-wasm-privacy-architecture',
-  'vertical-video-9-16-shorts-guide',
+export const VALID_LEGAL_PAGES: LegalPageKey[] = [
+  'about',
+  'contact',
+  'privacy-policy',
+  'terms',
+  'security',
+  'disclaimer',
 ];
 
+export const VALID_GUIDE_SLUGS: string[] = GUIDE_ARTICLES.map((article) => article.slug);
+
 export const VALID_AUDIO_TABS: AudioTabKey[] = ['trim', 'convert', 'video', 'effects', 'merge', 'tags'];
+const VALID_AUDIO_SUB_ROUTES: AudioTabKey[] = ['convert', 'video', 'effects', 'merge', 'tags'];
+
+export const FLAGSHIP_PDF_TOOLS: PdfToolKey[] = [
+  'merge',
+  'split',
+  'compress',
+  'pdf-to-word',
+  'pdf-to-jpg',
+  'jpg-to-pdf',
+  'protect',
+  'redact',
+  'sign',
+];
+
+export const FLAGSHIP_IMAGE_TOOLS: ImageToolKey[] = [
+  'compress-kb',
+  'resize-dimensions',
+  'passport-photo',
+  'format-convert',
+  'metadata-cleaner',
+  'crop-shape',
+  'watermark-text',
+];
+
+export const FLAGSHIP_CALC_TOOLS: CalculatorKey[] = [
+  'mortgage',
+  'loan',
+  'compound-interest',
+  'bmi',
+  'calorie',
+  'scientific',
+  'percentage',
+  'unit-converter',
+];
 
 export const VALID_IMAGE_TOOLS: ImageToolKey[] = [
   'compress-kb',
@@ -116,8 +163,15 @@ export const VALID_CALCULATORS: CalculatorKey[] = [
   'unit-converter',
 ];
 
+const NOT_FOUND_ROUTE: RouteState = {
+  viewMode: 'not-found',
+  pdfTool: 'home',
+  calcTool: 'home',
+};
+
 /**
- * Parses the current browser location (supports both HTML5 pathname and hash routing)
+ * Strictly parses and validates the current browser location (supports pathname and hash routing).
+ * Unknown paths or invalid sub-slugs resolve to { viewMode: 'not-found' } to match edge HTTP 404s.
  */
 export function parseRouteFromLocation(): RouteState {
   if (typeof window === 'undefined') {
@@ -125,69 +179,96 @@ export function parseRouteFromLocation(): RouteState {
   }
 
   let raw = '';
-  // Check hash first (e.g. #/video or #video), fallback to pathname
-  if (window.location.hash && window.location.hash.length > 1) {
+  // Check hash first (e.g. #/video or #video), fallback to pathname.
+  // Ignore in-page anchor hashes like #cookie-settings when on a real pathname.
+  const hasHashRoute = window.location.hash && window.location.hash.startsWith('#/');
+  if (hasHashRoute) {
     raw = window.location.hash.replace(/^#\/?/, '');
   } else if (window.location.pathname && window.location.pathname !== '/') {
     raw = window.location.pathname.replace(/^\//, '');
   }
 
-  const clean = raw.split('?')[0].replace(/\/+$/, '').toLowerCase();
-  const segments = clean ? clean.split('/') : [];
-  const primary = segments[0] || 'home';
-  const secondary = segments[1] || '';
+  const clean = raw.split('?')[0].split('#')[0].replace(/\/+$/, '').toLowerCase();
+  const segments = clean ? clean.split('/').filter(Boolean) : [];
 
-  // 1. Home
-  if (!primary || primary === 'home') {
+  // 1. Home (exact root "/")
+  if (segments.length === 0) {
     return { viewMode: 'home', pdfTool: 'home', calcTool: 'home' };
   }
 
+  // Reject deep paths beyond /section/slug
+  if (segments.length > 2) {
+    return NOT_FOUND_ROUTE;
+  }
+
+  const primary = segments[0];
+  const secondary = segments[1] || '';
+
   // 2. Video Studio
   if (primary === 'video' || primary === 'video-studio' || primary === 'video-editor') {
+    if (secondary) return NOT_FOUND_ROUTE;
     return { viewMode: 'video', pdfTool: 'home', calcTool: 'home' };
   }
 
   // 3. Audio Studio
   if (primary === 'audio' || primary === 'audio-studio' || primary === 'audio-editor') {
-    const audioTab = VALID_AUDIO_TABS.includes(secondary as AudioTabKey)
-      ? (secondary as AudioTabKey)
-      : undefined;
-    return { viewMode: 'audio', pdfTool: 'home', calcTool: 'home', audioTab };
+    if (!secondary) {
+      return { viewMode: 'audio', pdfTool: 'home', calcTool: 'home', audioTab: undefined };
+    }
+    if (VALID_AUDIO_SUB_ROUTES.includes(secondary as AudioTabKey)) {
+      return { viewMode: 'audio', pdfTool: 'home', calcTool: 'home', audioTab: secondary as AudioTabKey };
+    }
+    return NOT_FOUND_ROUTE;
   }
 
   // 4. Media Studio Hub
   if (primary === 'media' || primary === 'media-studio') {
+    if (secondary) return NOT_FOUND_ROUTE;
     return { viewMode: 'media', pdfTool: 'home', calcTool: 'home' };
   }
 
   // 5. Image Studio
   if (primary === 'image' || primary === 'image-studio') {
-    const imageTool = VALID_IMAGE_TOOLS.includes(secondary as ImageToolKey)
-      ? (secondary as ImageToolKey)
-      : undefined;
-    return { viewMode: 'image', pdfTool: 'home', calcTool: 'home', imageTool };
+    if (!secondary) {
+      return { viewMode: 'image', pdfTool: 'home', calcTool: 'home', imageTool: undefined };
+    }
+    if (VALID_IMAGE_TOOLS.includes(secondary as ImageToolKey)) {
+      return { viewMode: 'image', pdfTool: 'home', calcTool: 'home', imageTool: secondary as ImageToolKey };
+    }
+    return NOT_FOUND_ROUTE;
   }
 
   // 6. PDF Studio
   if (primary === 'pdf' || primary === 'pdf-tools') {
-    const pdfTool = VALID_PDF_TOOLS.includes(secondary as PdfToolKey)
-      ? (secondary as PdfToolKey)
-      : 'home';
-    return { viewMode: 'pdf', pdfTool, calcTool: 'home' };
+    if (!secondary) {
+      return { viewMode: 'pdf', pdfTool: 'home', calcTool: 'home' };
+    }
+    if (secondary !== 'home' && VALID_PDF_TOOLS.includes(secondary as PdfToolKey)) {
+      return { viewMode: 'pdf', pdfTool: secondary as PdfToolKey, calcTool: 'home' };
+    }
+    return NOT_FOUND_ROUTE;
   }
 
   // 7. Calculator Studio
   if (primary === 'calc' || primary === 'calculator' || primary === 'calculators') {
-    const calcTool = VALID_CALCULATORS.includes(secondary as CalculatorKey)
-      ? (secondary as CalculatorKey)
-      : 'home';
-    return { viewMode: 'calc', pdfTool: 'home', calcTool };
+    if (!secondary) {
+      return { viewMode: 'calc', pdfTool: 'home', calcTool: 'home' };
+    }
+    if (secondary !== 'home' && VALID_CALCULATORS.includes(secondary as CalculatorKey)) {
+      return { viewMode: 'calc', pdfTool: 'home', calcTool: secondary as CalculatorKey };
+    }
+    return NOT_FOUND_ROUTE;
   }
 
-  // 8. Guides & Tutorials
+  // 8. Guides & Tutorials (dynamically validated against GUIDE_ARTICLES)
   if (primary === 'guides' || primary === 'guide') {
-    const guideSlug = VALID_GUIDE_SLUGS.includes(secondary) ? secondary : undefined;
-    return { viewMode: 'guides', pdfTool: 'home', calcTool: 'home', guideSlug };
+    if (!secondary) {
+      return { viewMode: 'guides', pdfTool: 'home', calcTool: 'home', guideSlug: undefined };
+    }
+    if (GUIDE_ARTICLES.some((article) => article.slug === secondary)) {
+      return { viewMode: 'guides', pdfTool: 'home', calcTool: 'home', guideSlug: secondary };
+    }
+    return NOT_FOUND_ROUTE;
   }
 
   // 9. Dedicated Legal & Trust Pages
@@ -201,13 +282,14 @@ export function parseRouteFromLocation(): RouteState {
     terms: 'terms',
     'terms-of-service': 'terms',
     security: 'security',
+    disclaimer: 'disclaimer',
   };
-  if (legalAliasMap[primary]) {
+  if (legalAliasMap[primary] && !secondary) {
     return { viewMode: 'legal', pdfTool: 'home', calcTool: 'home', legalPage: legalAliasMap[primary] };
   }
 
-  // Fallback to Home
-  return { viewMode: 'home', pdfTool: 'home', calcTool: 'home' };
+  // Unknown route -> 404 view
+  return NOT_FOUND_ROUTE;
 }
 
 /**
@@ -235,6 +317,8 @@ export function buildRouteUrl(route: Partial<RouteState>): string {
       return route.guideSlug ? `/guides/${route.guideSlug}` : '/guides';
     case 'legal':
       return `/${route.legalPage || 'about'}`;
+    case 'not-found':
+      return typeof window !== 'undefined' ? window.location.pathname : '/';
     default:
       return '/';
   }
@@ -244,9 +328,12 @@ export function buildRouteUrl(route: Partial<RouteState>): string {
  * Updates browser history (pushState or replaceState) if the URL changed
  */
 export function syncRouteToUrl(route: Partial<RouteState>, replace: boolean = false) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || route.viewMode === 'not-found') return;
   const targetUrl = buildRouteUrl(route);
-  if (window.location.pathname !== targetUrl || window.location.hash !== '') {
+  const currentHash = window.location.hash;
+  // Preserve in-page fragment hashes (like #cookie-settings) if staying on same path
+  const isHashRoute = currentHash.startsWith('#/');
+  if (window.location.pathname !== targetUrl || isHashRoute) {
     if (replace) {
       window.history.replaceState({ ...route }, '', targetUrl);
     } else {
@@ -255,64 +342,205 @@ export function syncRouteToUrl(route: Partial<RouteState>, replace: boolean = fa
   }
 }
 
+/**
+ * Determines whether a route should be indexed by search engines.
+ * Core hubs, all guides, all 6 trust/legal pages, and the 24 flagship tools are indexable.
+ * Unknown 404 routes, /pdf/unlock, /audio/* sub-routes, and secondary sub-tools are noindex, follow.
+ */
+export function isIndexableRoute(route: RouteState): boolean {
+  switch (route.viewMode) {
+    case 'home':
+    case 'media':
+    case 'video':
+    case 'guides':
+    case 'legal':
+      return true;
+    case 'audio':
+      return !route.audioTab || route.audioTab === 'trim';
+    case 'pdf':
+      return route.pdfTool === 'home' || FLAGSHIP_PDF_TOOLS.includes(route.pdfTool);
+    case 'image':
+      return !route.imageTool || FLAGSHIP_IMAGE_TOOLS.includes(route.imageTool);
+    case 'calc':
+      return route.calcTool === 'home' || FLAGSHIP_CALC_TOOLS.includes(route.calcTool);
+    case 'not-found':
+    default:
+      return false;
+  }
+}
+
 const SITE_ORIGIN = 'https://rajvarshith.com';
 
+const AUDIO_SUB_SEO: Record<AudioTabKey, { title: string; description: string }> = {
+  trim: {
+    title: 'Audio Editor | Free Waveform Trimmer & 320 kbps Converter | rajvarshith.com',
+    description:
+      'Cut audio waveforms with millisecond accuracy, apply fade-in/out curves, convert MP3/WAV/FLAC/AAC up to 320 kbps, and edit audio over encrypted HTTPS.',
+  },
+  convert: {
+    title: 'Audio Format & Bitrate Converter (MP3, WAV, FLAC) | rajvarshith.com',
+    description:
+      'Convert audio between MP3, WAV PCM, FLAC, AAC, M4A, OPUS, and OGG with selectable 64–320 kbps bitrate presets over encrypted HTTPS.',
+  },
+  video: {
+    title: 'Extract Audio from Video (MP4, MKV, MOV to MP3/WAV) | rajvarshith.com',
+    description:
+      'Isolate and export clean MP3, WAV, FLAC, or AAC audio tracks from MP4, MKV, MOV, or WebM video files up to 95 MB.',
+  },
+  effects: {
+    title: 'Audio Effects, Pitch, Tempo & EQ Processor | rajvarshith.com',
+    description:
+      'Adjust audio playback speed, pitch semitones, bass boost, loudness normalization, and spatial effects with temporary 30-minute auto-purge.',
+  },
+  merge: {
+    title: 'Audio Track Merger & Crossfade Joiner | rajvarshith.com',
+    description:
+      'Combine multiple audio clips into one seamless MP3, WAV, or FLAC sequence with optional crossfades and loudness matching.',
+  },
+  tags: {
+    title: 'Audio ID3 Tag & Metadata Editor | rajvarshith.com',
+    description:
+      'Update song title, artist, album, year, genre, and embedded cover art tags on MP3 and audio files over encrypted HTTPS.',
+  },
+};
+
+const LEGAL_SEO: Record<LegalPageKey, { title: string; description: string }> = {
+  about: {
+    title: 'About Us | rajvarshith.com',
+    description:
+      'Learn about rajvarshith.com — an independent web workstation engineered by Raj Varshith Reddy Malgireddy combining local browser processing with ephemeral HTTPS media tools.',
+  },
+  contact: {
+    title: 'Contact Engineering Support | rajvarshith.com',
+    description:
+      'Reach rajvarshith.com engineering support for bug reports, privacy requests, technical feedback, or official publisher inquiries.',
+  },
+  'privacy-policy': {
+    title: 'Privacy Policy | rajvarshith.com',
+    description:
+      'Transparent Privacy Policy for rajvarshith.com covering browser-local processing, ephemeral HTTPS media and PDF encryption retention, local storage, cookies, and Google AdSense.',
+  },
+  terms: {
+    title: 'Terms of Service | rajvarshith.com',
+    description:
+      'Terms of Service governing acceptable use, authorized document handling, intellectual property, and service guidelines on rajvarshith.com.',
+  },
+  security: {
+    title: 'Security & Data Protection | rajvarshith.com',
+    description:
+      'Security architecture at rajvarshith.com: client-side WebAssembly and HTML5 Canvas sandboxing, TLS 1.3 encryption in transit, and automated temporary file purging.',
+  },
+  disclaimer: {
+    title: 'Medical, Financial & Technical Disclaimer | rajvarshith.com',
+    description:
+      'Important educational and non-advisory disclaimers for financial calculators, adult health/BMI tools, document editors, and multimedia utilities on rajvarshith.com.',
+  },
+};
+
+function upsertMetaTag(attrName: 'name' | 'property', attrValue: string, content: string) {
+  let el = document.querySelector(`meta[${attrName}="${attrValue}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertCanonical(href: string) {
+  let el = document.querySelector('link[rel="canonical"]');
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'canonical');
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
 /**
- * Syncs <link rel="canonical">, <title>, <meta name="description">, and OpenGraph tags
- * with the active SPA route so search crawlers and browsers see distinct metadata per page.
+ * Syncs <link rel="canonical">, <title>, <meta name="robots">, <meta name="description">,
+ * OpenGraph, and Twitter tags with the active SPA route.
+ * Never overwrites 404 routes with homepage metadata.
  */
 export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabel?: string) {
   if (typeof document === 'undefined') return;
 
+  // Handle 404 routes cleanly: keep noindex, remove canonical & og:url, never overwrite with homepage
+  if (route.viewMode === 'not-found') {
+    const title = '404 — Page Not Found | Rajvarshith Studio';
+    const description =
+      'The requested page could not be found on rajvarshith.com. Explore our PDF, Image, Audio, Video, Calculator tools, or technical guides.';
+    document.title = title;
+    upsertMetaTag('name', 'robots', 'noindex, follow');
+    upsertMetaTag('name', 'description', description);
+    upsertMetaTag('property', 'og:title', title);
+    upsertMetaTag('property', 'og:description', description);
+    upsertMetaTag('name', 'twitter:title', title);
+    upsertMetaTag('name', 'twitter:description', description);
+    document.querySelector('link[rel="canonical"]')?.remove();
+    document.querySelector('meta[property="og:url"]')?.remove();
+    return;
+  }
+
   const path = buildRouteUrl(route);
   const canonicalUrl = `${SITE_ORIGIN}${path}`;
+  const robotsValue = isIndexableRoute(route) ? 'index, follow' : 'noindex, follow';
 
   let title = 'rajvarshith.com | Online PDF, Audio & Calculator Studio';
   let description =
-    'All-in-one web workstation for PDF manipulation, pro audio and video editing, image optimization, and comprehensive scientific, financial, and everyday calculators. Free, private, and fast.';
+    'All-in-one web workstation for PDF & Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators.';
 
   switch (route.viewMode) {
     case 'pdf':
-      title = titleLabel
-        ? `${titleLabel} | Free Online PDF Tool | rajvarshith.com`
-        : 'PDF & Office Studio (33 Free Online PDF Tools) | rajvarshith.com';
-      description =
-        descLabel ||
-        'Merge, split, compress, OCR, sign, protect, and convert PDF, Word, Excel, and PowerPoint files with privacy-first execution.';
+      if (route.pdfTool === 'unlock') {
+        title = 'Decrypt Own PDF (Known Password) | rajvarshith.com';
+        description =
+          'Save an unencrypted copy of a PDF you own or are authorized to manage by supplying its current password over encrypted HTTPS with immediate file deletion.';
+      } else {
+        title = titleLabel
+          ? `${titleLabel} | Free Online PDF Tool | rajvarshith.com`
+          : 'PDF & Office Studio (33 Free Online PDF Tools) | rajvarshith.com';
+        description =
+          descLabel ||
+          'Merge, split, compress, OCR, sign, redact, encrypt, and convert PDF, Word, Excel, and PowerPoint files with transparent hybrid privacy.';
+      }
       break;
     case 'image':
       title = titleLabel
         ? `${titleLabel} | Free Online Image Tool | rajvarshith.com`
-        : 'Image Studio (22 Free Client-Side Photo & Passport Tools) | rajvarshith.com';
+        : 'Image Studio (22 Free Browser Photo & Passport Tools) | rajvarshith.com';
       description =
         descLabel ||
-        'Compress images to exact KB limits, create biometric passport photos, merge photo & signature, remove backgrounds, and crop cleanly in your browser.';
+        'Compress images to exact KB limits, create 300 DPI biometric passport photos, merge photo & signature, strip EXIF metadata, and crop locally in your browser.';
       break;
-    case 'audio':
-      title =
-        route.audioTab && route.audioTab !== 'trim'
-          ? `Audio ${route.audioTab.charAt(0).toUpperCase() + route.audioTab.slice(1)} | Studio Audio Suite | rajvarshith.com`
-          : 'Audio Editor | Free Waveform Trimmer & 320 kbps Converter | rajvarshith.com';
-      description =
-        'Cut audio waveforms with millisecond accuracy, convert MP3/WAV/FLAC/AAC up to 320 kbps, apply EQ effects, merge tracks, and extract audio from video.';
+    case 'audio': {
+      const tabKey = route.audioTab || 'trim';
+      const audioMeta = AUDIO_SUB_SEO[tabKey] || AUDIO_SUB_SEO.trim;
+      title = audioMeta.title;
+      description = audioMeta.description;
       break;
+    }
     case 'video':
       title = 'Video Studio | Free Online Video Trimmer & 9:16 Shorts Cropper | rajvarshith.com';
       description =
-        'Trim video clips, reframe widescreen footage into 9:16 vertical Shorts and Reels, convert to GIF, compress, and capture HD frames.';
+        'Trim video clips, reframe widescreen footage into 9:16 vertical Shorts and Reels, convert to GIF, compress, and capture HD frames over encrypted HTTPS.';
       break;
     case 'media':
       title = 'Audio & Video Media Studio | rajvarshith.com';
       description =
-        'Unified browser multimedia workstation for precision waveform audio cutting, 320 kbps format conversion, video trimming, and 9:16 Shorts reframing.';
+        'Unified multimedia workstation combining local waveform previews with encrypted HTTPS FFmpeg processing for audio cutting, 320 kbps conversion, video trimming, and 9:16 Shorts.';
       break;
     case 'calc':
-      title = titleLabel
-        ? `${titleLabel} | Free Online Calculator | rajvarshith.com`
-        : 'Calculator Studio | Financial, Health & Scientific Calculators | rajvarshith.com';
+      if (route.calcTool === 'unit-converter') {
+        title = 'Unit Converter | Online Conversion Suite | rajvarshith.com';
+      } else {
+        title = titleLabel
+          ? `${titleLabel} | Free Online Calculator | rajvarshith.com`
+          : 'Calculator Studio | Financial, Health & Scientific Calculators | rajvarshith.com';
+      }
       description =
         descLabel ||
-        '22 precision calculators for mortgages, loan EMIs, compound interest, BMI, calories, fractions, statistics, unit conversions, and dual-line scientific math.';
+        '22 browser-local calculators for mortgages, loan EMIs, compound interest, adult BMI, calories/TDEE, fractions, statistics, unit conversions, and scientific math.';
       break;
     case 'guides':
       title = titleLabel
@@ -320,33 +548,24 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
         : 'Guides & Technical Tutorials | PDF, Image, Audio & Calculators | rajvarshith.com';
       description =
         descLabel ||
-        'In-depth documentation and step-by-step guides for biometric exam photos, lossless PDF security, high-bitrate audio mastering, and amortization formulas.';
+        'In-depth documentation and worked technical guides for biometric exam photos, PDF encryption & redaction, audio loudness mastering, health metrics, and financial formulas.';
       break;
     case 'legal': {
-      const legalTitles: Record<LegalPageKey, string> = {
-        about: 'About Us | rajvarshith.com',
-        contact: 'Contact Engineering Support | rajvarshith.com',
-        'privacy-policy': 'Privacy Policy | rajvarshith.com',
-        terms: 'Terms of Service | rajvarshith.com',
-        security: 'Security & Data Protection | rajvarshith.com',
-      };
       const key = route.legalPage || 'about';
-      title = legalTitles[key];
-      description = `${legalTitles[key]}: Privacy-first client-side web workstation engineered by Raj Varshith.`;
+      const meta = LEGAL_SEO[key] || LEGAL_SEO.about;
+      title = meta.title;
+      description = meta.description;
       break;
     }
   }
 
   document.title = title;
-
-  const setMetaAttr = (selector: string, attr: string, value: string) => {
-    const el = document.querySelector(selector);
-    if (el) el.setAttribute(attr, value);
-  };
-
-  setMetaAttr('link[rel="canonical"]', 'href', canonicalUrl);
-  setMetaAttr('meta[name="description"]', 'content', description);
-  setMetaAttr('meta[property="og:url"]', 'content', canonicalUrl);
-  setMetaAttr('meta[property="og:title"]', 'content', title);
-  setMetaAttr('meta[property="og:description"]', 'content', description);
+  upsertCanonical(canonicalUrl);
+  upsertMetaTag('name', 'robots', robotsValue);
+  upsertMetaTag('name', 'description', description);
+  upsertMetaTag('property', 'og:url', canonicalUrl);
+  upsertMetaTag('property', 'og:title', title);
+  upsertMetaTag('property', 'og:description', description);
+  upsertMetaTag('name', 'twitter:title', title);
+  upsertMetaTag('name', 'twitter:description', description);
 }

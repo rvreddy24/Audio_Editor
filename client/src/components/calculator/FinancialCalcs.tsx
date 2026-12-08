@@ -5,9 +5,16 @@ import { CalculatorKey, parseCalcInput } from './types';
 interface FinancialCalcsProps {
   toolKey: CalculatorKey;
   onBack?: () => void;
+  onOpenDisclaimer?: () => void;
 }
 
-export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack }) => {
+export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack, onOpenDisclaimer }) => {
+  const handleDisclaimerClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (onOpenDisclaimer && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      onOpenDisclaimer();
+    }
+  };
   // 1. MORTGAGE STATE
   const [homePrice, setHomePrice] = useState<number | ''>(400000);
   const [downPayment, setDownPayment] = useState<number | ''>(80000);
@@ -313,7 +320,7 @@ export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack 
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Mortgage Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Mortgage Calculator</h1>
               <p className="text-xs text-slate-500">Calculate monthly payment, interest, taxes, and loan payoff breakdown.</p>
             </div>
           </div>
@@ -492,7 +499,7 @@ export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack 
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Personal & Business Loan Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Personal & Business Loan Calculator</h1>
               <p className="text-xs text-slate-500">Calculate monthly EMI, interest schedule, and overall payback.</p>
             </div>
           </div>
@@ -620,7 +627,7 @@ export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack 
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Auto Loan Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Auto Loan Calculator</h1>
               <p className="text-xs text-slate-500">Calculate car financing with trade-in, down payment, and sales tax.</p>
             </div>
           </div>
@@ -751,7 +758,7 @@ export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack 
               <TrendingUp className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Compound Interest & Investment Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Compound Interest & Investment Calculator</h1>
               <p className="text-xs text-slate-500">Calculate future portfolio growth with recurring deposits and compound returns.</p>
             </div>
           </div>
@@ -894,7 +901,7 @@ export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack 
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Retirement Nest Egg Planner</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Retirement Nest Egg Planner</h1>
               <p className="text-xs text-slate-500">Plan your 401(k), IRA, savings trajectory, and annual drawdown for financial freedom.</p>
             </div>
           </div>
@@ -1057,7 +1064,7 @@ export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack 
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Salary & Hourly Paycheck Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Salary & Hourly Paycheck Calculator</h1>
               <p className="text-xs text-slate-500">Convert effortlessly between annual salary, monthly, bi-weekly, and hourly pay.</p>
             </div>
           </div>
@@ -1176,7 +1183,14 @@ export const FinancialCalcs: React.FC<FinancialCalcsProps> = ({ toolKey, onBack 
         <div className="space-y-1">
           <div className="font-bold">Financial &amp; Actuarial Estimation Disclaimer</div>
           <p>
-            Results shown above are mathematical estimates based on standard amortization and compounding equations and are provided strictly for informational and educational planning. Actual lender APRs, origination fees, closing costs, private mortgage insurance (PMI), regional sales/income tax rules, inflation, and investment market volatility can materially change real-world outcomes. Please consult a licensed financial advisor, mortgage officer, or certified public accountant (CPA) before making borrowing, tax, or investment decisions.
+            Results shown above are mathematical estimates based on standard amortization and compounding equations and are provided strictly for informational and educational planning. Actual lender APRs, origination fees, closing costs, private mortgage insurance (PMI), regional sales/income tax rules, inflation, and investment market volatility can materially change real-world outcomes. Please consult a licensed financial advisor, mortgage officer, or certified public accountant (CPA) before making borrowing, tax, or investment decisions.{' '}
+            <a
+              href="/disclaimer"
+              onClick={handleDisclaimerClick}
+              className="font-bold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-100"
+            >
+              Read our Financial Disclaimer
+            </a>
           </p>
         </div>
       </aside>

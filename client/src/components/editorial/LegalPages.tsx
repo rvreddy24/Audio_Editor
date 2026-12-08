@@ -1,22 +1,120 @@
-import React from 'react';
-import { ArrowLeft, ShieldCheck, Mail, Info, FileText, Lock } from 'lucide-react';
-import { LegalPageKey } from '../../utils/router';
+import React, { useState } from 'react';
+import {
+  ArrowLeft,
+  ShieldCheck,
+  Mail,
+  Info,
+  FileText,
+  Lock,
+  AlertTriangle,
+  MapPin,
+  Clock,
+  Copy,
+  Check,
+  Send,
+  Settings,
+} from 'lucide-react';
 
-interface LegalPagesProps {
-  page: LegalPageKey;
-  onSelectPage: (page: LegalPageKey) => void;
+export type LegalPageType =
+  | 'about'
+  | 'contact'
+  | 'privacy-policy'
+  | 'terms'
+  | 'security'
+  | 'disclaimer';
+
+export interface LegalPagesProps {
+  page: LegalPageType;
+  onSelectPage: (page: LegalPageType) => void;
   onBackHome: () => void;
 }
 
-const LEGAL_NAV: { key: LegalPageKey; label: string }[] = [
+const LEGAL_NAV: { key: LegalPageType; label: string }[] = [
   { key: 'about', label: 'About Us' },
   { key: 'contact', label: 'Contact Us' },
   { key: 'privacy-policy', label: 'Privacy Policy' },
   { key: 'terms', label: 'Terms of Service' },
+  { key: 'disclaimer', label: 'Disclaimer' },
   { key: 'security', label: 'Security' },
 ];
 
+type GoogleFcWindow = Window & {
+  googlefc?: {
+    callbackQueue?: Array<() => void>;
+    showRevocationMessage?: () => void;
+  };
+};
+
 export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBackHome }) => {
+  const [senderName, setSenderName] = useState('');
+  const [senderEmail, setSenderEmail] = useState('');
+  const [topic, setTopic] = useState('Bug Report / Tool Issue');
+  const [message, setMessage] = useState('');
+  const [composedPreview, setComposedPreview] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [cmpNotice, setCmpNotice] = useState<string | null>(null);
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = senderName.trim() || 'Website Visitor';
+    const cleanEmail = senderEmail.trim() || 'Not provided';
+    const cleanBody = message.trim() || '(Please describe your inquiry here.)';
+    const subject = `[rajvarshith.com] ${topic} — ${cleanName}`;
+    const formatted = [
+      `To: rajvarshithreddy@gmail.com`,
+      `Subject: ${subject}`,
+      ``,
+      `Name: ${cleanName}`,
+      `Reply Email: ${cleanEmail}`,
+      `Category: ${topic}`,
+      ``,
+      `Message:`,
+      cleanBody,
+    ].join('\n');
+
+    setComposedPreview(formatted);
+    setCopied(false);
+
+    const mailtoUrl = `mailto:rajvarshithreddy@gmail.com?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(
+      `Name: ${cleanName}\nReply Email: ${cleanEmail}\nCategory: ${topic}\n\n${cleanBody}`
+    )}`;
+    window.location.href = mailtoUrl;
+  };
+
+  const handleCopyMessage = async () => {
+    if (!composedPreview) return;
+    try {
+      await navigator.clipboard.writeText(composedPreview);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const handleOpenGoogleConsent = () => {
+    const win = window as GoogleFcWindow;
+    if (win.googlefc?.showRevocationMessage) {
+      win.googlefc.showRevocationMessage();
+      setCmpNotice('Opening Google Consent Management Platform preferences...');
+      return;
+    }
+    if (win.googlefc?.callbackQueue) {
+      win.googlefc.callbackQueue.push(() => {
+        if (win.googlefc?.showRevocationMessage) {
+          win.googlefc.showRevocationMessage();
+        }
+      });
+      setCmpNotice('Requested Google Privacy & Messaging consent dialog.');
+      return;
+    }
+    setCmpNotice(
+      'Google’s regional consent dialog appears automatically for EEA, UK, Swiss, and applicable US state visitors when required. You can manage ad personalization anytime via Google Ads Settings or your browser cookie controls below.'
+    );
+  };
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -65,32 +163,84 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               <span>About rajvarshith.com</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Ethical Web Engineering Dedicated to Transparency &amp; User Privacy
+              Independent Web Engineering Dedicated to Transparency, Standards &amp; Privacy
             </h1>
             <p>
-              <strong>rajvarshith.com</strong> is an independent online productivity workstation built and maintained by software engineer <strong>Raj Varshith Reddy Malgireddy</strong>. The platform brings together 33 PDF &amp; Office tools, 22 Image &amp; Exam Portal preparation utilities, dedicated Audio &amp; Video production studios, 22 Financial, Health, Math &amp; Scientific calculators, and 6 in-depth technical guides.
+              <strong>rajvarshith.com</strong> is an independent online productivity platform and technical reference library created, engineered, and maintained by <strong>Raj Varshith Reddy Malgireddy</strong>, a software engineer based in <strong>India</strong>. The site unites 33 PDF &amp; Office tools, 22 Image &amp; Exam Portal preparation utilities, dedicated Audio &amp; Video editing workstations, 22 Financial, Health, Math &amp; Scientific calculators, and 15 standards-backed technical guides under one clean, free interface.
             </p>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">Why We Built This Platform</h2>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              Publisher Profile &amp; Engineering Philosophy
+            </h2>
             <p>
-              Most file conversion and calculator websites lock essential utilities behind recurring subscriptions, stamp watermarks onto personal documents, or force users to upload confidential tax forms, contracts, and identity photographs onto opaque cloud storage.
+              Everyday document, image, media, and calculation workflows are too often fragmented across ad-heavy websites that hide essential features behind surprise paywalls, stamp promotional watermarks onto personal resumes and passports, or silently upload confidential records to opaque third-party storage.
             </p>
             <p>
-              <strong>rajvarshith.com</strong> was engineered with a local-first architecture: <strong>31 PDF &amp; Office tools, all 22 Image Studio tools, and all 22 Calculators run 100% locally inside your web browser</strong> using HTML5 Canvas, JavaScript, and WebAssembly APIs, so those files never leave your device. For heavy codecs and cryptographic tools that browsers cannot reliably execute natively—specifically <strong>Audio Studio, Video Studio, PDF AES-256 Protect, and Authorized PDF Unlock</strong>—files transmit over encrypted HTTPS to an isolated temporary processing server (up to 95 MB per file) with strict automatic deletion.
+              <strong>rajvarshith.com</strong> was built around three practical software engineering principles: <strong>local-first privacy</strong> wherever browser APIs can match desktop fidelity, <strong>honest architectural disclosure</strong> whenever native cloud binaries are needed, and <strong>verifiable technical documentation</strong> so users understand the exact math, codecs, and specifications behind every output.
             </p>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">Platform Standards</h2>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              Transparent Hybrid Architecture (Local vs. Ephemeral Cloud)
+            </h2>
+            <p>
+              Rather than making misleading &quot;100% client-side&quot; claims across every feature, we clearly separate browser-local execution from ephemeral encrypted server processing:
+            </p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li><strong>Transparent Architecture:</strong> Every tool clearly distinguishes browser-local execution from encrypted ephemeral server processing.</li>
-              <li><strong>Published Formulas:</strong> Financial and health calculators implement standard banking amortization equations, Mifflin-St Jeor clinical nutrition models, and US Navy body-fat formulas, paired with clear educational disclaimers.</li>
-              <li><strong>Accessible Across Devices:</strong> Responsive layouts designed for desktop, tablet, and mobile browsers with zero mandatory accounts or paywalls.</li>
-              <li><strong>Direct Support:</strong> Reach real engineering support anytime at{' '}
-                <a
-                  href="mailto:rajvarshithreddy@gmail.com?subject=About%20rajvarshith.com"
-                  className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
-                >
-                  rajvarshithreddy@gmail.com
-                </a>.
+              <li>
+                <strong>75 Browser-Local Utilities (Zero File Uploads):</strong> 31 of our 33 PDF &amp; Office tools, all 22 Image Studio tools, and all 22 Calculators execute 100% locally inside your web browser using HTML5 Canvas, JavaScript, and WebAssembly (PDF.js, pdf-lib, Tesseract.js). Documents, portraits, and financial or health inputs stay strictly in your device&apos;s RAM.
+              </li>
+              <li>
+                <strong>4 Encrypted Ephemeral Server Workflows (Up to 95 MB):</strong> Audio Studio, Video Studio, PDF AES-256 Protect, and Owner PDF Decryption (requiring the document&apos;s existing password) rely on native FFmpeg or QPDF binaries over TLS 1.3 HTTPS. PDF crypto temp files are deleted immediately upon download response, and Audio/Video temp files are automatically purged within 30 minutes.
               </li>
             </ul>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              Editorial &amp; Formula Verification Policy
+            </h2>
+            <p>
+              Every tutorial in our{' '}
+              <a
+                href="/guides"
+                className="text-orange-600 dark:text-orange-400 hover:underline font-semibold"
+              >
+                Technical Guides Library
+              </a>{' '}
+              and every equation powering Calculator Studio is authored directly by Raj Varshith Reddy Malgireddy and cross-checked against primary international specifications before publication:
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>Health &amp; Clinical Screening Math:</strong> World Health Organization (WHO) &amp; CDC adult BMI (ages 20+) guidelines, Mifflin-St Jeor (1990, NIH/PubMed) &amp; revised Harris-Benedict resting metabolic rate models, and Hodgdon-Beckett US Navy circumference equations—strictly framed for non-medical educational use.
+              </li>
+              <li>
+                <strong>Financial &amp; Quantitative Math:</strong> Standard French annuity mortgage/EMI amortization, CFPB APR/Regulation DD APY definitions, Fisher inflation-adjusted real returns, Bessel-corrected statistics, and NIST SP 811 SI unit definitions.
+              </li>
+              <li>
+                <strong>Document, Image &amp; Media Standards:</strong> ISO 32000-2 (PDF 2.0 &amp; AES-256), ISO 19005 (PDF/A), ICAO Doc 9303 biometric passport geometry, W3C HTML5 Canvas &amp; WebAssembly specs, ITU-T H.264, and EBU Recommendation R128 loudness normalization.
+              </li>
+            </ul>
+            <p>
+              If you spot a mathematical edge case, outdated portal specification, or documentation typo, please report it via our{' '}
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    onSelectPage('contact');
+                  }
+                }}
+                className="text-orange-600 dark:text-orange-400 hover:underline font-semibold"
+              >
+                Contact Us
+              </a>{' '}
+              page or email{' '}
+              <a
+                href="mailto:rajvarshithreddy@gmail.com?subject=Editorial%20Review%20-%20rajvarshith.com"
+                className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
+              >
+                rajvarshithreddy@gmail.com
+              </a>
+              . Verified corrections are deployed promptly.
+            </p>
           </>
         )}
 
@@ -101,44 +251,202 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               <span>Contact Us</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Engineering Support &amp; Official Inquiries
+              Engineering Support, Privacy Requests &amp; Official Inquiries
             </h1>
             <p>
-              We welcome feedback, suggestions for new workstation utilities, accessibility notes, privacy or data-rights inquiries (GDPR/CCPA), copyright notices, and bug reports from visitors worldwide.
+              We welcome technical bug reports, new tool or preset requests, editorial corrections, accessibility feedback, GDPR/CCPA privacy inquiries, copyright notices, and official partnership correspondence from visitors worldwide.
             </p>
-            <div className="bg-slate-50 dark:bg-slate-950 p-5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-              <p className="font-bold text-slate-900 dark:text-white">Primary Contact &amp; Support Email:</p>
-              <p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-orange-500" />
+                  <span>Direct Support Email</span>
+                </div>
                 <a
-                  href="mailto:rajvarshithreddy@gmail.com?subject=Support%20Inquiry%20-%20rajvarshith.com"
-                  className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold text-base"
+                  href="mailto:rajvarshithreddy@gmail.com?subject=Official%20Inquiry%20-%20rajvarshith.com"
+                  className="text-xs text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold break-all block"
                 >
                   rajvarshithreddy@gmail.com
                 </a>
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Maintained by: Raj Varshith Reddy Malgireddy (Independent Software Engineer, rajvarshith.com)
-              </p>
-              <div>
-                <a
-                  href="mailto:rajvarshithreddy@gmail.com?subject=Engineering%20Support%20Inquiry"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-colors shadow-xs"
-                >
-                  <Mail className="w-4 h-4" />
-                  <span>Email Engineering Support</span>
-                </a>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Official publisher &amp; engineering inbox
+                </p>
+              </div>
+
+              <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Publisher &amp; Location</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  Raj Varshith Reddy Malgireddy
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Independent Software Engineer • India
+                </p>
+              </div>
+
+              <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                  <span>Response SLA</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  24 – 48 Business Hours
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Mon–Sat (IST) • Priority for security &amp; privacy
+                </p>
               </div>
             </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">What to Include in Support Requests</h2>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-5 sm:p-6 space-y-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Interactive Message Composer
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Fill out the form below to launch a prefilled email in your mail app—or copy the formatted message in one click for Gmail, Outlook Web, or any webmail client. No form data is stored on our servers.
+                </p>
+              </div>
+
+              <form onSubmit={handleContactSubmit} className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                    >
+                      Your Name
+                    </label>
+                    <input
+                      id="contact-name"
+                      type="text"
+                      value={senderName}
+                      onChange={(e) => setSenderName(e.target.value)}
+                      placeholder="e.g. Priya Sharma"
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                    >
+                      Your Email Address
+                    </label>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      value={senderEmail}
+                      onChange={(e) => setSenderEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-topic"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    Inquiry Category
+                  </label>
+                  <select
+                    id="contact-topic"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    <option value="Bug Report / Tool Issue">Bug Report / Tool Issue</option>
+                    <option value="Privacy / GDPR / CCPA Request">Privacy / GDPR / CCPA Request</option>
+                    <option value="Editorial / Formula Correction">Editorial / Formula Correction</option>
+                    <option value="Feature / Exam Preset Request">Feature / Exam Preset Request</option>
+                    <option value="Security Disclosure">Security Disclosure</option>
+                    <option value="Official Business / Legal Inquiry">Official Business / Legal Inquiry</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    Message Details
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    rows={4}
+                    required
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Include the tool or guide URL, browser/device if reporting a bug, or your question..."
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Open Prefilled Email</span>
+                  </button>
+                  <a
+                    href="mailto:rajvarshithreddy@gmail.com?subject=Official%20Inquiry%20-%20rajvarshith.com"
+                    className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 underline"
+                  >
+                    Or email rajvarshithreddy@gmail.com directly
+                  </a>
+                </div>
+              </form>
+
+              {composedPreview && (
+                <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                      No desktop mail app? Copy &amp; paste into your webmail:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyMessage}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-orange-600 text-white text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copied ? 'Copied to Clipboard' : 'Copy Formatted Message'}</span>
+                    </button>
+                  </div>
+                  <pre className="text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap text-slate-700 dark:text-slate-300 font-mono">
+                    {composedPreview}
+                  </pre>
+                </div>
+              )}
+            </div>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              Helpful Details for Faster Resolution
+            </h2>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li><strong>Bug Reports &amp; Tool Issues:</strong> Your browser name and version, device/OS, the studio or tool URL you used, and a brief summary of what happened.</li>
-              <li><strong>Privacy &amp; Legal Inquiries:</strong> Include &quot;Privacy Request&quot; or &quot;Legal Notice&quot; in the subject line for prioritized handling.</li>
-              <li><strong>Feature Suggestions:</strong> Describe the workflow or file specification (such as a regional exam portal preset or calculator formula) you would like added.</li>
+              <li>
+                <strong>Bug Reports &amp; Tool Issues:</strong> Your browser name and version, device/OS, the studio or tool URL you used, and a brief summary of what happened.
+              </li>
+              <li>
+                <strong>Privacy, GDPR/CCPA &amp; Legal Notices:</strong> Include &quot;Privacy Request&quot; or &quot;Legal Notice&quot; in the subject line for prioritized engineering handling.
+              </li>
+              <li>
+                <strong>Official &amp; Advertising Inquiries:</strong> For publisher verification, domain inquiries, or partnership questions, write directly to{' '}
+                <a
+                  href="mailto:rajvarshithreddy@gmail.com?subject=Official%20Inquiry%20-%20rajvarshith.com"
+                  className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
+                >
+                  rajvarshithreddy@gmail.com
+                </a>
+                .
+              </li>
             </ul>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">Typical Response Time</h2>
-            <p>
-              All legitimate inquiries are reviewed personally and typically answered within <strong>24 to 48 business hours</strong>.
-            </p>
           </>
         )}
 
@@ -152,51 +460,130 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               Privacy Policy | rajvarshith.com
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Last updated: December 6, 2026
+              Last updated: December 2026
             </p>
 
             <p>
-              This Privacy Policy explains how <strong>rajvarshith.com</strong> (&quot;we&quot;, &quot;our&quot;, or &quot;the site&quot;), operated by independent engineer Raj Varshith Reddy Malgireddy, handles user files, browser preferences, infrastructure telemetry, and advertising technologies.
+              This Privacy Policy explains how <strong>rajvarshith.com</strong> (&quot;we&quot;, &quot;our&quot;, or &quot;the site&quot;), operated by independent software engineer <strong>Raj Varshith Reddy Malgireddy</strong> (India), handles user files, local browser storage, third-party infrastructure telemetry, and advertising technologies.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">1. Browser-Local Tools (Never Uploaded)</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              1. Browser-Local Tools (Never Uploaded)
+            </h2>
             <p>
               The majority of tools on <strong>rajvarshith.com</strong> execute <strong>100% locally inside your web browser</strong> using HTML5 Canvas, client-side JavaScript, and WebAssembly APIs. Specifically:
             </p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong>31 PDF &amp; Office tools</strong> (Merge, Split, Compress, Organize, Rotate, Crop, Redact, Compare, Watermark, Page Numbers, Sign, Edit, Repair, PDF/A, Scan, OCR, HTML to PDF, JPG to/from PDF, Word/Excel/PowerPoint conversions, and PDF image utilities).</li>
-              <li><strong>All 22 Image Studio tools</strong> (Target KB Compressor, Increase KB, Passport Photo Maker, Signature Resizer, Photo+Signature Merge, Background Remover, PNG Maker, Blur/Censor, EXIF Metadata Stripper, Resize, Crop, Filters, and Format Converter).</li>
-              <li><strong>All 22 Calculators</strong> (Scientific, Financial, Health, Math, and Everyday calculators).</li>
+              <li>
+                <strong>31 PDF &amp; Office tools</strong> (Merge, Split, Compress, Organize, Rotate, Crop, Redact, Compare, Watermark, Page Numbers, Sign, Edit, Repair, PDF/A, Scan, OCR, HTML to PDF, JPG to/from PDF, Word/Excel/PowerPoint conversions, and PDF image utilities).
+              </li>
+              <li>
+                <strong>All 22 Image Studio tools</strong> (Target KB Compressor, Increase KB, Passport Photo Maker, Signature Resizer, Photo+Signature Merge, Background Remover, PNG Maker, Blur/Censor, EXIF Metadata Stripper, Resize, Crop, Filters, Watermark, and Format Converter).
+              </li>
+              <li>
+                <strong>All 22 Calculators</strong> (Scientific, Financial, Health, Math, and Everyday calculators).
+              </li>
             </ul>
             <p>
               Files and numeric inputs entered into these browser-local utilities are never transmitted to our servers, never stored in any database, and are released from your device&apos;s RAM when you close or refresh the browser tab.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">2. Encrypted HTTPS Server-Processed Tools &amp; Automatic Retention Limits</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              2. Encrypted HTTPS Server-Processed Tools &amp; Automatic Retention Limits
+            </h2>
             <p>
-              Certain multimedia and cryptographic operations require native FFmpeg or QPDF binaries that run on our isolated backend processing server (hosted on Render) over TLS 1.3 encrypted HTTPS connections, with a maximum upload size of <strong>95 MB per file</strong>:
+              Four specialized multimedia and cryptographic workflows require native FFmpeg or QPDF binaries running on our isolated backend processing server (hosted on Render) over TLS 1.3 encrypted HTTPS connections, with a maximum upload size of <strong>95 MB per file</strong>:
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li><strong>PDF AES-256 Protect &amp; Authorized PDF Unlock:</strong> Uploaded PDFs and user-provided passwords are processed temporarily on isolated server disk storage via QPDF and <strong>deleted immediately</strong> as soon as the encrypted or decrypted response finishes streaming back to your browser. Passwords are never logged or stored.</li>
-              <li><strong>Audio Studio &amp; Video Studio:</strong> Uploaded media files and exported renders (trimming, format conversion, 320 kbps audio encoding, effects, multi-track merging, ID3 tag editing, soundtrack extraction, 9:16 video reframing, and GIF export) are stored temporarily on isolated server disk space to support playback streaming and download, and are <strong>automatically purged within 30 minutes</strong> by our scheduled cleanup process.</li>
+              <li>
+                <strong>PDF AES-256 Protect &amp; Owner PDF Decryption:</strong> Uploaded PDFs and user-provided passwords are processed temporarily on isolated server disk storage via QPDF and <strong>deleted immediately</strong> as soon as the encrypted or decrypted response finishes streaming back to your browser. Passwords are never logged or stored.
+              </li>
+              <li>
+                <strong>Audio Studio &amp; Video Studio:</strong> Uploaded media files and exported renders (trimming, format conversion, 320 kbps audio encoding, effects, multi-track merging, ID3 tag editing, soundtrack extraction, 9:16 video reframing, and GIF export) are stored temporarily on isolated server disk space strictly to support playback streaming and download, and are <strong>automatically purged within 30 minutes</strong> by our scheduled cleanup process.
+              </li>
             </ul>
             <p>
               We never inspect, sell, share, index, train models on, or permanently archive any user-uploaded document, audio track, or video clip.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">3. Local Browser Preferences</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              3. Cookies &amp; Local Storage Transparency Table
+            </h2>
             <p>
-              We store your Light/Dark appearance preference in your browser&apos;s <code>localStorage</code> under the key <code>soundcraft_theme</code> strictly for visual usability. This preference never leaves your browser, and we do not require user accounts, logins, or first-party tracking cookies.
+              We do not operate user accounts, logins, or first-party behavioral tracking cookies. Below is a clear summary of local browser storage keys and third-party advertising/consent cookies that may be set when you visit rajvarshith.com:
             </p>
+            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 my-2">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100">
+                    <th className="px-3.5 py-2.5 font-bold border-b border-slate-200 dark:border-slate-700">Storage / Cookie</th>
+                    <th className="px-3.5 py-2.5 font-bold border-b border-slate-200 dark:border-slate-700">Provider &amp; Type</th>
+                    <th className="px-3.5 py-2.5 font-bold border-b border-slate-200 dark:border-slate-700">Purpose</th>
+                    <th className="px-3.5 py-2.5 font-bold border-b border-slate-200 dark:border-slate-700">Retention</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                  <tr className="bg-white dark:bg-slate-900/60">
+                    <td className="px-3.5 py-2.5 font-mono font-semibold text-slate-900 dark:text-white">
+                      rv_theme / soundcraft_theme
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      rajvarshith.com (First-Party localStorage)
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      Remembers your Light/Dark visual appearance toggle strictly inside your browser; never transmitted to servers.
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      Until cleared in browser settings
+                    </td>
+                  </tr>
+                  <tr className="bg-white dark:bg-slate-900/60">
+                    <td className="px-3.5 py-2.5 font-mono font-semibold text-slate-900 dark:text-white">
+                      __gads, __gpi, IDE, NID, DSID
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      Google AdSense / DoubleClick (Third-Party Cookies)
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      Serves and measures advertisements, prevents click fraud, caps ad frequency, and personalizes ads subject to your regional consent choices.
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      Per Google retention policy (typically 6–13 months)
+                    </td>
+                  </tr>
+                  <tr className="bg-white dark:bg-slate-900/60">
+                    <td className="px-3.5 py-2.5 font-mono font-semibold text-slate-900 dark:text-white">
+                      FCCDCF, FCNEC
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      Google Consent Management Platform (Third-Party)
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      Stores your EEA, UK, Swiss, or US state privacy and ad-consent selections so preferences are respected across visits.
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      Up to 13 months or until revoked
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">4. Google AdSense, Third-Party Vendors &amp; Advertising Cookies</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              4. Google AdSense, Third-Party Vendors &amp; Advertising Cookies
+            </h2>
             <p>
-              To keep all utilities free without subscriptions or paywalls, <strong>rajvarshith.com</strong> displays advertisements served by <strong>Google AdSense</strong> and Google-certified third-party ad vendors:
+              To keep all utilities and guides free without subscriptions or paywalls, <strong>rajvarshith.com</strong> displays advertisements served by <strong>Google AdSense</strong> and Google-certified third-party ad vendors on content-rich pages (ads are excluded from error/404 screens and legal notice pages):
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li>Third-party vendors, including Google, use cookies (including Google advertising and DART-related cookies), web beacons, or similar local technologies to serve ads based on a user&apos;s prior visits to this website or other websites on the internet.</li>
-              <li>Google&apos;s use of advertising cookies enables it and its partners to serve personalized ads to you based on your visit to rajvarshith.com and/or other sites on the internet.</li>
-              <li>Learn how Google collects, uses, and protects data across partner websites by reviewing{' '}
+              <li>
+                Third-party vendors, including Google, use cookies (including Google advertising and DART-related cookies), web beacons, or similar technologies to serve ads based on a user&apos;s prior visits to this website or other websites on the internet.
+              </li>
+              <li>
+                Google&apos;s use of advertising cookies enables it and its partners to serve personalized ads to you based on your visit to rajvarshith.com and/or other sites on the internet.
+              </li>
+              <li>
+                Learn how Google collects, uses, and protects data across partner websites by reviewing{' '}
                 <a
                   href="https://policies.google.com/technologies/partner-sites"
                   target="_blank"
@@ -204,91 +591,129 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                   className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
                 >
                   How Google uses information from sites or apps that use our services
-                </a>.
-              </li>
-              <li>You may opt out of personalized advertising at any time through{' '}
-                <a
-                  href="https://adssettings.google.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
-                >
-                  Google Ads Settings
-                </a>{' '}
-                and{' '}
-                <a
-                  href="https://myadcenter.google.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
-                >
-                  Google My Ad Center
-                </a>.
-              </li>
-              <li>You can also opt out of third-party vendors&apos; use of cookies for personalized advertising by visiting the{' '}
-                <a
-                  href="https://www.aboutads.info/choices/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
-                >
-                  Digital Advertising Alliance (aboutads.info)
-                </a>, the{' '}
-                <a
-                  href="https://www.youronlinechoices.eu/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
-                >
-                  European Interactive Digital Advertising Alliance (youronlinechoices.eu)
-                </a>, or the{' '}
-                <a
-                  href="https://optout.networkadvertising.org/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
-                >
-                  Network Advertising Initiative
-                </a>.
+                </a>
+                .
               </li>
             </ul>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">5. Third-Party Infrastructure, CDNs &amp; Client Assets</h2>
+            <section
+              id="cookie-settings"
+              className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-5 space-y-3 scroll-mt-24"
+            >
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Settings className="w-4 h-4 text-orange-500" />
+                <span>5. Managing Cookies, Consent &amp; Ad Personalization (#cookie-settings)</span>
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                You remain in full control of advertising cookies and regional consent choices at all times. Visitors in the EEA, UK, Switzerland, and applicable US states can reopen or withdraw Google Consent Management Platform (CMP) consent, and every visitor worldwide can opt out of personalized advertising via the controls below:
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleOpenGoogleConsent}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-orange-600 text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Manage / Revoke Google CMP Consent</span>
+                </button>
+              </div>
+              {cmpNotice && (
+                <p className="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-lg p-3">
+                  {cmpNotice}
+                </p>
+              )}
+              <ul className="list-disc pl-5 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                <li>
+                  Opt out of personalized Google ads anytime via{' '}
+                  <a
+                    href="https://adssettings.google.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                  >
+                    Google Ads Settings
+                  </a>{' '}
+                  and{' '}
+                  <a
+                    href="https://myadcenter.google.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                  >
+                    Google My Ad Center
+                  </a>
+                  .
+                </li>
+                <li>
+                  Opt out of participating third-party ad vendors via the{' '}
+                  <a
+                    href="https://www.aboutads.info/choices/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                  >
+                    Digital Advertising Alliance (aboutads.info)
+                  </a>
+                  ,{' '}
+                  <a
+                    href="https://www.youronlinechoices.eu/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                  >
+                    European Interactive Digital Advertising Alliance (youronlinechoices.eu)
+                  </a>
+                  , or{' '}
+                  <a
+                    href="https://optout.networkadvertising.org/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                  >
+                    Network Advertising Initiative
+                  </a>
+                  .
+                </li>
+                <li>
+                  Clear or block cookies and localStorage directly through your browser&apos;s Privacy &amp; Site Data settings (Chrome, Safari, Firefox, Edge). All browser-local tools continue functioning even when third-party cookies are blocked.
+                </li>
+              </ul>
+            </section>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              6. Third-Party Infrastructure, CDNs &amp; Client Assets
+            </h2>
             <p>
               To deliver fast, reliable web performance, your browser connects to the following third-party infrastructure providers, which process standard HTTP connection metadata (such as IP address, user agent, and requested URL) under their own privacy policies:
             </p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong>Cloudflare Workers &amp; Edge Network:</strong> HTTPS/TLS 1.3 encryption, DDoS mitigation, static asset delivery, and edge routing.</li>
-              <li><strong>Render:</strong> Isolated HTTPS backend hosting exclusively for Audio Studio, Video Studio, PDF Protect, and PDF Unlock requests.</li>
-              <li><strong>Google Fonts:</strong> Serves web typography stylesheets (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>).</li>
-              <li><strong>Client-Side Library CDNs:</strong> When you open specific PDF or OCR tools, your browser may fetch PDF.js worker/character-map assets from <code>cdnjs.cloudflare.com</code> or <code>unpkg.com</code> and Tesseract.js OCR language model files directly to your browser cache so document parsing remains local.</li>
+              <li>
+                <strong>Cloudflare Workers &amp; Edge Network:</strong> HTTPS/TLS 1.3 encryption, DDoS mitigation, static asset delivery, and edge routing.
+              </li>
+              <li>
+                <strong>Render:</strong> Isolated HTTPS backend hosting exclusively for Audio Studio, Video Studio, PDF Protect, and Owner PDF Decryption requests.
+              </li>
+              <li>
+                <strong>Google Fonts:</strong> Serves web typography stylesheets (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>).
+              </li>
+              <li>
+                <strong>Client-Side Library CDNs:</strong> When you open specific PDF or OCR tools, your browser may fetch read-only PDF.js worker/character-map assets from <code>cdnjs.cloudflare.com</code> or <code>unpkg.com</code> and Tesseract.js OCR language model files directly to your browser cache so document parsing remains local.
+              </li>
             </ul>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">6. Regional Privacy Rights (EEA, UK, Switzerland &amp; California)</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              7. Regional Privacy Rights (EEA, UK, Switzerland &amp; California)
+            </h2>
             <p>
-              <strong>EEA, United Kingdom &amp; Switzerland (GDPR / UK GDPR / FADP):</strong> Where required by applicable law, advertising consent choices are managed through Google&apos;s certified Consent Management Platform (when presented) and your browser&apos;s privacy controls. You have the right to request access to, correction of, or erasure of personal data we hold, restrict or object to processing, withdraw advertising consent at any time, and lodge a complaint with your local data protection authority.
+              <strong>EEA, United Kingdom &amp; Switzerland (GDPR / UK GDPR / FADP):</strong> Where required by applicable law, advertising consent choices are managed through Google&apos;s certified Consent Management Platform and your browser&apos;s privacy controls. You have the right to request access to, correction of, or erasure of personal data we hold, restrict or object to processing, withdraw advertising consent at any time, and lodge a complaint with your local data protection authority.
             </p>
             <p>
-              <strong>California &amp; US State Privacy Rights (CCPA / CPRA):</strong> rajvarshith.com does not sell personal files or maintain user profiles. To the extent third-party advertising cookies constitute &quot;sharing&quot; for cross-context behavioral advertising under California law, you may exercise your right to opt out (&quot;Do Not Sell or Share My Personal Information&quot;) via Google&apos;s Privacy &amp; Messaging controls when displayed,{' '}
-              <a
-                href="https://adssettings.google.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
-              >
-                Google Ads Settings
-              </a>,{' '}
-              <a
-                href="https://www.aboutads.info/choices/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
-              >
-                aboutads.info
-              </a>, or browser-level privacy signals (such as Global Privacy Control). We do not discriminate against visitors who exercise their privacy rights.
+              <strong>California &amp; US State Privacy Rights (CCPA / CPRA):</strong> rajvarshith.com does not sell personal files or maintain user profiles. To the extent third-party advertising cookies constitute &quot;sharing&quot; for cross-context behavioral advertising under California law, you may exercise your right to opt out (&quot;Do Not Sell or Share My Personal Information&quot;) via the consent controls above, Google Ads Settings, aboutads.info, or browser-level Global Privacy Control (GPC) signals. We do not discriminate against visitors who exercise their privacy rights.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">7. Children&apos;s Privacy &amp; Contact Information</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              8. Children&apos;s Privacy &amp; Contact Information
+            </h2>
             <p>
               rajvarshith.com is a general-audience productivity platform and does not knowingly collect personal information from children under 13 (or the minimum digital consent age in your jurisdiction). If you have questions regarding this Privacy Policy or wish to exercise any privacy right, please email{' '}
               <a
@@ -296,7 +721,8 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                 className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
               >
                 rajvarshithreddy@gmail.com
-              </a>.
+              </a>
+              .
             </p>
           </>
         )}
@@ -311,33 +737,56 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               Terms of Service | rajvarshith.com
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Last updated: December 6, 2026
+              Last updated: December 2026
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">1. Acceptance of Terms</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              1. Acceptance of Terms
+            </h2>
             <p>
               By accessing or using <strong>rajvarshith.com</strong>, you agree to comply with these Terms of Service and all applicable laws. If you do not agree with these terms, please discontinue use of the website.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">2. Permitted Usage &amp; Authorized Document Handling</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              2. Permitted Usage &amp; Authorized Document Handling
+            </h2>
             <p>
-              All document utilities, image tools, audio/video editors, and calculators on rajvarshith.com are provided free of charge for lawful personal, academic, and commercial workflows. Server-processed uploads are subject to a 95 MB per-file limit and fair-use rate limits.
+              All document utilities, image tools, audio/video editors, calculators, and technical guides on rajvarshith.com are provided free of charge for lawful personal, academic, and commercial workflows. Server-processed uploads (Audio Studio, Video Studio, PDF AES-256 Protect, and Owner PDF Decryption) are subject to a 95 MB per-file limit and fair-use rate limits.
             </p>
             <p>
-              You agree not to abuse backend APIs, upload malware, infringe third-party copyrights, or attempt unauthorized access. In particular, the <strong>PDF Unlock (Decryption)</strong> tool requires the document&apos;s current password and may be used solely on PDF files you own or are explicitly authorized to decrypt.
+              You agree not to abuse backend APIs, upload malware, infringe third-party copyrights, or attempt unauthorized access. In particular, the <strong>Owner PDF Decryption</strong> utility requires the document&apos;s existing valid password and may be used solely to save an unencrypted archival copy of PDF files you own or are explicitly authorized to manage.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">3. Intellectual Property</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              3. Intellectual Property
+            </h2>
             <p>
               You retain 100% ownership and copyright over all documents, photos, audio files, and videos you process or export on rajvarshith.com. Site branding, source code, original editorial guides, and visual design belong to rajvarshith.com.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">4. Disclaimer of Warranties, Financial &amp; Health Results</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              4. Disclaimer of Warranties, Financial &amp; Health Results
+            </h2>
             <p>
-              All tools, file conversions, health calculators (including BMI, BMR, calorie, body fat, and ideal weight estimators), and financial calculators (including mortgage, loan, auto loan, compound interest, retirement, and salary calculators) are provided &quot;as is&quot; for educational and informational estimation only, without warranties of any kind. Outputs do not constitute financial, tax, legal, or medical advice. Always verify contracts, official exam/passport requirements, medical benchmarks, tax figures, and loan commitments independently with qualified professionals.
+              All tools, file conversions, health calculators (including adult BMI, BMR, calorie/TDEE, body fat, and ideal weight estimators), and financial calculators (including mortgage, loan, auto loan, compound interest, retirement, and salary calculators) are provided &quot;as is&quot; strictly for educational and informational estimation without warranties of any kind. Outputs do not constitute financial, tax, legal, or medical advice. Review our dedicated{' '}
+              <a
+                href="/disclaimer"
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    onSelectPage('disclaimer');
+                  }
+                }}
+                className="text-orange-600 dark:text-orange-400 hover:underline font-semibold"
+              >
+                Disclaimer
+              </a>{' '}
+              for full details, and always verify official requirements independently with qualified professionals.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">5. Limitation of Liability &amp; Contact</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              5. Limitation of Liability &amp; Contact
+            </h2>
             <p>
               To the maximum extent permitted by law, rajvarshith.com and its operator shall not be liable for any indirect, incidental, or consequential damages arising from the use of or inability to use these tools. Questions regarding these terms may be sent to{' '}
               <a
@@ -345,7 +794,91 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                 className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
               >
                 rajvarshithreddy@gmail.com
-              </a>.
+              </a>
+              .
+            </p>
+          </>
+        )}
+
+        {page === 'disclaimer' && (
+          <>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-semibold">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Official Disclaimer</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Health, Financial &amp; Document Processing Disclaimer
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Last updated: December 2026
+            </p>
+            <p>
+              All calculators, file utilities, and technical guides published on <strong>rajvarshith.com</strong> are provided strictly for general educational, informational, and personal productivity purposes. Please read the specific scope limits below before relying on any output.
+            </p>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              1. Health &amp; Fitness Calculators — Educational Only (Not Medical Advice)
+            </h2>
+            <p>
+              Our Health &amp; Fitness calculators—including the Adult BMI Calculator, Calorie &amp; TDEE Calculator, BMR Calculator (Mifflin-St Jeor &amp; Revised Harris-Benedict), Body Fat % Calculator (US Navy circumference method), Ideal Body Weight Calculator, and Running Pace Calculator—implement published population-level screening equations solely for educational self-awareness.
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>Adult BMI Scope (Ages 20+ Only):</strong> Fixed WHO/CDC BMI categories (&lt;18.5, 18.5–24.9, 25.0–29.9, 30.0+) apply strictly to adults aged 20 years and older. Children and teenagers aged 2 to 19 must be evaluated exclusively using CDC or WHO age-and-sex-specific BMI-for-age percentile charts by a licensed pediatrician.
+              </li>
+              <li>
+                <strong>Not Clinical Diagnosis or Dietary Prescription:</strong> Population formulas cannot measure muscle mass, bone density, hormonal or metabolic conditions, pregnancy needs, or individual medical history. Nothing on rajvarshith.com constitutes medical diagnosis, clinical nutrition counseling, or treatment advice. Always consult a qualified physician or registered dietitian before changing your diet, exercise program, or weight targets.
+              </li>
+            </ul>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              2. Financial &amp; Investment Calculators — Illustrative Estimates (Not Financial or Tax Advice)
+            </h2>
+            <p>
+              Our Financial calculators—including Mortgage Amortization, Loan EMI, Auto Loan, Compound Interest, Retirement Nest Egg, and Salary/Hourly Wage calculators—compute deterministic textbook mathematical illustrations based solely on the assumptions you type in.
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>Exclusions &amp; Market Risk:</strong> Real-world loans and investments involve lender origination fees, private mortgage insurance (PMI), variable interest rates, local property taxes, fund expense ratios, capital gains taxes, inflation fluctuations, and market volatility that cannot be guaranteed by fixed-rate formulas.
+              </li>
+              <li>
+                <strong>Professional Consultation Required:</strong> Outputs do not constitute financial, investment, mortgage, legal, or tax advice, nor do they represent a loan offer or guarantee of future investment performance. Consult a licensed financial advisor, mortgage officer, or certified public accountant (CPA) before making borrowing or investment decisions.
+              </li>
+            </ul>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              3. Document, Image &amp; Media Processing Responsibility
+            </h2>
+            <p>
+              Our PDF, Office, Image, Audio, and Video utilities are neutral software tools designed to assist lawful personal, academic, and business file workflows:
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>Authorized Files Only:</strong> You are solely responsible for ensuring that you own or have explicit legal authorization to convert, edit, redact, sign, encrypt, or decrypt any file processed on rajvarshith.com.
+              </li>
+              <li>
+                <strong>Maintain Backups &amp; Verify Exports:</strong> Always retain backup copies of original documents and photos before running irreversible actions (such as redaction, compression, or cropping). Verify redacted PDFs with text-selection and search checks before sharing externally, and verify official portal compliance (such as government passport, exam, court, or archival rules) directly against the receiving authority&apos;s current guidelines.
+              </li>
+              <li>
+                <strong>Archival &amp; Signature Scope:</strong> Visual PDF signatures are simple electronic marks rather than CA-backed cryptographic PKI digital certificates, and browser-side PDF/A preparation should be verified with an official validator (such as veraPDF) when strict statutory conformance is required.
+              </li>
+            </ul>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              4. Independence &amp; External References
+            </h2>
+            <p>
+              Links to external standards bodies (WHO, CDC, NIH, CFPB, SEC, NIST, ISO, ICAO, EBU, W3C) are cited strictly for educational transparency. <strong>rajvarshith.com</strong> is an independent web publication and is not affiliated with, endorsed by, or sponsored by any government agency, exam board, or third-party social platform.
+            </p>
+            <p>
+              Questions about this Disclaimer may be directed to{' '}
+              <a
+                href="mailto:rajvarshithreddy@gmail.com?subject=Disclaimer%20Inquiry%20-%20rajvarshith.com"
+                className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
+              >
+                rajvarshithreddy@gmail.com
+              </a>
+              .
             </p>
           </>
         )}
@@ -360,28 +893,40 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               Security &amp; Data Protection Architecture
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Last updated: December 6, 2026
+              Last updated: December 2026
             </p>
             <p>
               At <strong>rajvarshith.com</strong>, data minimization and defense-in-depth are built directly into how every studio executes.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">1. Browser Sandbox Isolation (75 Client-Side Utilities)</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              1. Browser Sandbox Isolation (75 Client-Side Utilities)
+            </h2>
             <p>
               All 22 Image Studio tools, all 22 Calculators, and 31 of our 33 PDF &amp; Office tools execute strictly inside your web browser&apos;s sandbox using HTML5 Canvas, JavaScript, and WebAssembly APIs. Files opened in these tools never traverse the internet and are wiped automatically from volatile tab memory when you close or refresh the page.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">2. Encrypted Transport &amp; Isolated Ephemeral Server Processing</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              2. Encrypted Transport &amp; Isolated Ephemeral Server Processing
+            </h2>
             <p>
-              All traffic across rajvarshith.com is protected end-to-end by TLS 1.3 HTTPS via Cloudflare&apos;s edge network. For the four workflows requiring server-side FFmpeg or QPDF processing (Audio Studio, Video Studio, PDF AES-256 Protect, and Authorized PDF Unlock, capped at 95 MB per file):
+              All traffic across rajvarshith.com is protected end-to-end by TLS 1.3 HTTPS via Cloudflare&apos;s edge network. For the four workflows requiring native server-side FFmpeg or QPDF processing (Audio Studio, Video Studio, PDF AES-256 Protect, and Owner PDF Decryption with existing password, capped at 95 MB per file):
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
-              <li><strong>PDF AES-256 Protect &amp; Unlock:</strong> Encrypted using 256-bit AES standards via QPDF; temporary input and output files are unlinked from server disk immediately after your download completes.</li>
-              <li><strong>Audio &amp; Video Processing:</strong> Stored in isolated randomized temporary files during editing/playback and automatically purged within 30 minutes by an automated server cleanup sweep.</li>
-              <li><strong>Input Validation:</strong> Strict format allowlists, path-containment verification, rate limiting, and non-root container isolation harden all API endpoints.</li>
+              <li>
+                <strong>PDF AES-256 Protect &amp; Owner Decryption:</strong> Processed using ISO 32000-2 256-bit AES standards via QPDF; temporary input and output files are unlinked from server disk immediately after your download completes, and passwords are never logged.
+              </li>
+              <li>
+                <strong>Audio &amp; Video Processing:</strong> Stored in isolated randomized temporary files during editing/playback and automatically purged within 30 minutes by an automated server cleanup sweep.
+              </li>
+              <li>
+                <strong>Input Validation:</strong> Strict format allowlists, path-containment verification, rate limiting, and non-root container isolation harden all API endpoints.
+              </li>
             </ul>
 
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">3. Responsible Security Disclosure</h2>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              3. Responsible Security Disclosure
+            </h2>
             <p>
               If you discover a security vulnerability or privacy bug anywhere on the platform, please report it directly to{' '}
               <a
@@ -389,7 +934,8 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                 className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
               >
                 rajvarshithreddy@gmail.com
-              </a>. All valid security reports receive priority engineering review.
+              </a>
+              . All valid security reports receive priority engineering review.
             </p>
           </>
         )}

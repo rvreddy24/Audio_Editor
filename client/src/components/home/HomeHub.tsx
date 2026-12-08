@@ -15,6 +15,7 @@ import {
 import { PdfToolKey } from '../pdf/types';
 import { CalculatorKey } from '../calculator/types';
 import { ImageToolKey } from '../image/types';
+import { LegalPageKey } from '../../utils/router';
 import { EditorialContent } from './EditorialContent';
 
 interface HomeHubProps {
@@ -25,6 +26,7 @@ interface HomeHubProps {
   onOpenVideo?: () => void;
   onOpenMedia?: () => void;
   onOpenGuide?: (slug?: string) => void;
+  onOpenLegal?: (page: LegalPageKey) => void;
 }
 
 export const HomeHub: React.FC<HomeHubProps> = ({
@@ -35,6 +37,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   onOpenVideo,
   onOpenMedia,
   onOpenGuide,
+  onOpenLegal,
 }) => {
   const handleSpaLink = (e: React.MouseEvent<HTMLAnchorElement>, action: () => void) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
@@ -83,7 +86,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           </span>
         </h1>
         <p className="mt-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto">
-          Choose a workstation below. Fast, secure, and 100% free right inside your browser.
+          Choose a workstation below. Fast, privacy-focused, and free to use right inside your browser.
         </p>
       </div>
 
@@ -275,90 +278,100 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         </h3>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
-          <button
-            onClick={() => onOpenPdf('merge')}
+          <a
+            href="/pdf/merge"
+            onClick={(e) => handleSpaLink(e, () => onOpenPdf('merge'))}
             className="bg-white dark:bg-slate-900 hover:bg-red-50/50 dark:hover:bg-red-950/30 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-red-300 dark:hover:border-red-800 flex flex-col items-center gap-1.5 text-center transition-all group"
           >
             <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center group-hover:scale-105 transition-transform">
               <Layers className="w-4 h-4" />
             </div>
             <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-red-600 dark:group-hover:text-red-400">Merge PDF</span>
-          </button>
+          </a>
 
-          <button
-            onClick={() => onOpenImage ? onOpenImage('compress-kb') : undefined}
+          <a
+            href="/image/compress-kb"
+            onClick={(e) => handleSpaLink(e, () => onOpenImage && onOpenImage('compress-kb'))}
             className="bg-white dark:bg-slate-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-800 flex flex-col items-center gap-1.5 text-center transition-all group"
           >
             <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
               <Minimize2 className="w-4 h-4" />
             </div>
             <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">Compress KB</span>
-          </button>
+          </a>
 
-          <button
-            onClick={() => onOpenImage ? onOpenImage('passport-photo') : undefined}
+          <a
+            href="/image/passport-photo"
+            onClick={(e) => handleSpaLink(e, () => onOpenImage && onOpenImage('passport-photo'))}
             className="bg-white dark:bg-slate-900 hover:bg-sky-50/50 dark:hover:bg-sky-950/30 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-sky-300 dark:hover:border-sky-800 flex flex-col items-center gap-1.5 text-center transition-all group"
           >
             <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center group-hover:scale-105 transition-transform">
               <UserCheck className="w-4 h-4" />
             </div>
             <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-sky-600 dark:group-hover:text-sky-400">Passport Photo</span>
-          </button>
+          </a>
 
-          <button
-            onClick={() => onOpenImage ? onOpenImage('signature-resizer') : undefined}
+          <a
+            href="/image/signature-resizer"
+            onClick={(e) => handleSpaLink(e, () => onOpenImage && onOpenImage('signature-resizer'))}
             className="bg-white dark:bg-slate-900 hover:bg-purple-50/50 dark:hover:bg-purple-950/30 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-800 flex flex-col items-center gap-1.5 text-center transition-all group"
           >
             <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform">
               <PenTool className="w-4 h-4" />
             </div>
             <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-purple-600 dark:group-hover:text-purple-400">Sign Resizer</span>
-          </button>
+          </a>
 
-          <button
-            onClick={() => onOpenMedia ? onOpenMedia() : onOpenVideo ? onOpenVideo() : onOpenAudio()}
+          <a
+            href="/media"
+            onClick={(e) =>
+              handleSpaLink(e, () => (onOpenMedia ? onOpenMedia() : onOpenVideo ? onOpenVideo() : onOpenAudio()))
+            }
             className="bg-white dark:bg-slate-900 hover:bg-purple-50/50 dark:hover:bg-purple-950/30 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-800 flex flex-col items-center gap-1.5 text-center transition-all group"
           >
             <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform">
               <Film className="w-4 h-4" />
             </div>
             <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-purple-600 dark:group-hover:text-purple-400">Audio & Video</span>
-          </button>
+          </a>
 
-          <button
-            onClick={() => onOpenCalc('scientific')}
+          <a
+            href="/calc/scientific"
+            onClick={(e) => handleSpaLink(e, () => onOpenCalc('scientific'))}
             className="bg-white dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/30 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-800 flex flex-col items-center gap-1.5 text-center transition-all group"
           >
             <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center group-hover:scale-105 transition-transform">
               <Calculator className="w-4 h-4" />
             </div>
             <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400">Scientific</span>
-          </button>
+          </a>
 
-          <button
-            onClick={() => onOpenCalc('mortgage')}
+          <a
+            href="/calc/mortgage"
+            onClick={(e) => handleSpaLink(e, () => onOpenCalc('mortgage'))}
             className="bg-white dark:bg-slate-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-800 flex flex-col items-center gap-1.5 text-center transition-all group"
           >
             <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
               <DollarSign className="w-4 h-4" />
             </div>
             <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400">Mortgage</span>
-          </button>
+          </a>
 
-          <button
-            onClick={() => onOpenCalc('bmi')}
+          <a
+            href="/calc/bmi"
+            onClick={(e) => handleSpaLink(e, () => onOpenCalc('bmi'))}
             className="bg-white dark:bg-slate-900 hover:bg-rose-50/50 dark:hover:bg-rose-950/30 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-rose-800 flex flex-col items-center gap-1.5 text-center transition-all group"
           >
             <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center group-hover:scale-105 transition-transform">
               <Scale className="w-4 h-4" />
             </div>
             <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-rose-600 dark:group-hover:text-rose-400">BMI Calc</span>
-          </button>
+          </a>
         </div>
       </div>
 
       {/* Editorial Content, Tool Overviews & FAQs for Users and Search Engines */}
-      <EditorialContent onOpenGuide={onOpenGuide} />
+      <EditorialContent onOpenGuide={onOpenGuide} onOpenLegal={onOpenLegal} />
     </div>
   );
 };

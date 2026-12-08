@@ -90,7 +90,7 @@ export const UnlockWorkspace: React.FC<UnlockWorkspaceProps> = ({ onBack }) => {
 
       const blob = await res.blob();
       setUnlockedBlob(blob);
-      downloadBlob(blob, `unlocked_${file.name}`);
+      downloadBlob(blob, `decrypted_${file.name}`);
       setIsDone(true);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to decrypt PDF');
@@ -113,10 +113,10 @@ export const UnlockWorkspace: React.FC<UnlockWorkspaceProps> = ({ onBack }) => {
 
       <div className="text-center mb-10">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          Decrypt PDF (With Known Password)
+          Decrypt Own PDF
         </h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto">
-          Export an unencrypted copy of a PDF you own or are authorized to modify by supplying its current password. For authorized use only — this tool does not crack or bypass unknown passwords. Processed over encrypted HTTPS (up to 95 MB) and deleted immediately after download.
+          Requires the document&apos;s existing password to export an unencrypted copy of a PDF you own or are authorized to manage. Processed over encrypted HTTPS (up to 95 MB) and deleted immediately after download.
         </p>
       </div>
 
@@ -139,16 +139,16 @@ export const UnlockWorkspace: React.FC<UnlockWorkspaceProps> = ({ onBack }) => {
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">PDF has been decrypted!</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Your unlocked PDF copy has been downloaded.</p>
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Unencrypted copy ready!</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Your decrypted PDF copy has been downloaded.</p>
           </div>
           {unlockedBlob && (
             <button
-              onClick={() => downloadBlob(unlockedBlob, `unlocked_${file.name}`)}
+              onClick={() => downloadBlob(unlockedBlob, `decrypted_${file.name}`)}
               className="bg-pink-600 hover:bg-pink-700 text-white font-bold px-8 py-3.5 rounded-2xl text-sm shadow-md flex items-center gap-2.5 transition-all hover:scale-102"
             >
               <Download className="w-4 h-4" />
-              <span>Download unlocked PDF again</span>
+              <span>Download unencrypted PDF again</span>
             </button>
           )}
           <button
@@ -184,7 +184,7 @@ export const UnlockWorkspace: React.FC<UnlockWorkspaceProps> = ({ onBack }) => {
             <div className="space-y-4">
               <h3 className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2">
                 <Unlock className="w-4 h-4 text-pink-600" />
-                Authorized Decryption
+                Save Unencrypted Copy
               </h3>
 
               <div className="space-y-1.5">
@@ -197,7 +197,7 @@ export const UnlockWorkspace: React.FC<UnlockWorkspaceProps> = ({ onBack }) => {
                   className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
                 />
                 <p className="text-[11px] text-slate-400">
-                  Provide the existing document password to export an unencrypted copy of a file you are authorized to modify.
+                  Requires the document&apos;s existing password to export an unencrypted copy of a PDF you own or are authorized to manage.
                 </p>
               </div>
             </div>
@@ -210,10 +210,10 @@ export const UnlockWorkspace: React.FC<UnlockWorkspaceProps> = ({ onBack }) => {
               {isProcessing ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Unlocking PDF...</span>
+                  <span>Decrypting PDF...</span>
                 </>
               ) : (
-                <span>Unlock PDF →</span>
+                <span>Save Unencrypted Copy →</span>
               )}
             </button>
           </div>

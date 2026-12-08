@@ -1,13 +1,28 @@
-import React from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Clock, Calendar, Sparkles, AlertTriangle, Info, HelpCircle } from 'lucide-react';
-import { GUIDE_ARTICLES } from './guidesData';
+import React, { useState, useMemo } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Clock,
+  Calendar,
+  Sparkles,
+  AlertTriangle,
+  Info,
+  HelpCircle,
+  ExternalLink,
+  UserCheck,
+  Filter,
+} from 'lucide-react';
+import { GUIDE_ARTICLES, GuideCategory } from './guidesData';
+import { LegalPageType } from './LegalPages';
 import { ViewMode } from '../../utils/router';
 
-interface GuidesHubProps {
+export interface GuidesHubProps {
   activeSlug?: string;
   onSelectGuide: (slug?: string) => void;
   onOpenStudio: (view: ViewMode) => void;
   onBackHome: () => void;
+  onOpenLegal?: (page: LegalPageType) => void;
 }
 
 const STUDIO_HREF: Record<'pdf' | 'image' | 'audio' | 'video' | 'calc', string> = {
@@ -23,11 +38,35 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
   onSelectGuide,
   onOpenStudio,
   onBackHome,
+  onOpenLegal,
 }) => {
+  const [selectedCategory, setSelectedCategory] = useState<'All' | GuideCategory>('All');
+
+  const categories = useMemo(() => {
+    const counts = new Map<GuideCategory, number>();
+    for (const guide of GUIDE_ARTICLES) {
+      counts.set(guide.category, (counts.get(guide.category) || 0) + 1);
+    }
+    return Array.from(counts.entries());
+  }, []);
+
+  const filteredGuides = useMemo(() => {
+    if (selectedCategory === 'All') return GUIDE_ARTICLES;
+    return GUIDE_ARTICLES.filter((g) => g.category === selectedCategory);
+  }, [selectedCategory]);
+
   const activeArticle = activeSlug ? GUIDE_ARTICLES.find((g) => g.slug === activeSlug) : undefined;
 
   if (activeArticle) {
-    const otherGuides = GUIDE_ARTICLES.filter((g) => g.slug !== activeArticle.slug).slice(0, 3);
+    const sameCategoryOrStudio = GUIDE_ARTICLES.filter(
+      (g) =>
+        g.slug !== activeArticle.slug &&
+        (g.category === activeArticle.category || g.relatedStudio === activeArticle.relatedStudio)
+    );
+    const fallbackOthers = GUIDE_ARTICLES.filter(
+      (g) => g.slug !== activeArticle.slug && !sameCategoryOrStudio.some((s) => s.slug === g.slug)
+    );
+    const otherGuides = [...sameCategoryOrStudio, ...fallbackOthers].slice(0, 3);
     const studioHref = STUDIO_HREF[activeArticle.relatedStudio];
 
     return (
@@ -44,7 +83,7 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
             className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>All Guides &amp; Documentation</span>
+            <span>All {GUIDE_ARTICLES.length} Guides &amp; Documentation</span>
           </a>
 
           <a
@@ -73,7 +112,21 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
             <span className="inline-flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5" /> Updated {activeArticle.updatedDate}
             </span>
-            <span>By Raj Varshith</span>
+            <span>
+              By{' '}
+              <a
+                href="/about"
+                onClick={(e) => {
+                  if (onOpenLegal && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    onOpenLegal('about');
+                  }
+                }}
+                className="font-semibold text-slate-700 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400 underline-offset-2 hover:underline"
+              >
+                Raj Varshith Reddy Malgireddy
+              </a>
+            </span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-4">
@@ -101,7 +154,10 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
                       <thead>
                         <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100">
                           {section.table.headers.map((h, hIdx) => (
-                            <th key={hIdx} className="px-3.5 py-2.5 font-bold border-b border-slate-200 dark:border-slate-700 whitespace-nowrap">
+                            <th
+                              key={hIdx}
+                              className="px-3.5 py-2.5 font-bold border-b border-slate-200 dark:border-slate-700 whitespace-nowrap"
+                            >
                               {h}
                             </th>
                           ))}
@@ -109,7 +165,10 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
                       </thead>
                       <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
                         {section.table.rows.map((row, rIdx) => (
-                          <tr key={rIdx} className="bg-white dark:bg-slate-900/60 hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                          <tr
+                            key={rIdx}
+                            className="bg-white dark:bg-slate-900/60 hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                          >
                             {row.map((cell, cIdx) => (
                               <td
                                 key={cIdx}
@@ -182,10 +241,87 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
             </section>
           )}
 
-          <div className="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {activeArticle.references && activeArticle.references.length > 0 && (
+            <section
+              aria-label="References and Standards"
+              className="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800 space-y-3"
+            >
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-indigo-500" />
+                <span>Authoritative References &amp; Standards</span>
+              </h2>
+              <ol className="space-y-2 pl-5 list-decimal text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                {activeArticle.references.map((ref, refIdx) => (
+                  <li key={refIdx}>
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline font-medium"
+                    >
+                      <span>{ref.label}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {/* Author Bio Box */}
+          <aside
+            aria-label="About the Author"
+            className="mt-10 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center gap-4"
+          >
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
+              RV
+            </div>
+            <div className="space-y-1 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-900 dark:text-white">
+                  <UserCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Written &amp; verified by Raj Varshith Reddy Malgireddy</span>
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Independent software engineer based in India and creator of rajvarshith.com. Every technical tutorial and formula walkthrough is verified directly against primary engineering, mathematical, and clinical reference standards (ISO, W3C, NIST, ICAO, EBU, WHO, and NIH) and reviewed when specifications change.
+              </p>
+              <div className="pt-1 flex flex-wrap items-center gap-3 text-xs">
+                <a
+                  href="/about"
+                  onClick={(e) => {
+                    if (onOpenLegal && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onOpenLegal('about');
+                    }
+                  }}
+                  className="font-bold text-orange-600 dark:text-orange-400 hover:underline inline-flex items-center gap-1"
+                >
+                  <span>About the Publisher &amp; Editorial Standards</span>
+                  <ArrowRight className="w-3 h-3" />
+                </a>
+                <a
+                  href="/disclaimer"
+                  onClick={(e) => {
+                    if (onOpenLegal && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onOpenLegal('disclaimer');
+                    }
+                  }}
+                  className="font-semibold text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:underline"
+                >
+                  Educational Disclaimer
+                </a>
+              </div>
+            </div>
+          </aside>
+
+          <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">Ready to try this workflow?</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Free, transparent privacy architecture, and no account required.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Free, transparent hybrid privacy architecture, and no account required.
+              </p>
             </div>
             <a
               href={studioHref}
@@ -255,21 +391,58 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
         </a>
       </div>
 
-      <div className="text-center max-w-2xl mx-auto mb-10">
+      <div className="text-center max-w-2xl mx-auto mb-8">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/80 text-orange-700 dark:text-orange-300 text-xs font-semibold mb-3">
           <BookOpen className="w-3.5 h-3.5 text-orange-500" />
-          <span>Documentation &amp; Technical Guides</span>
+          <span>{GUIDE_ARTICLES.length} Original Technical Guides</span>
         </div>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          Guides, Best Practices &amp; How-To Tutorials
+          Guides, Engineering Reference &amp; How-To Tutorials
         </h1>
         <p className="mt-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-          Clear, practical explanations covering biometric passport specifications, lossless PDF security, high-bitrate audio encoding, financial formulas, vertical video framing, and browser privacy engineering.
+          Standards-backed explanations covering biometric passport specifications, lossless PDF security &amp; redaction, OCR conversion, EBU R128 audio loudness, H.264/WebM video codecs, adult BMI &amp; TDEE math, financial compounding, statistics, and browser WebAssembly privacy engineering.
         </p>
       </div>
 
+      {/* Category Filter Bar */}
+      <div
+        role="group"
+        aria-label="Filter guides by category"
+        className="flex flex-wrap items-center justify-center gap-2 mb-8"
+      >
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
+          <Filter className="w-3.5 h-3.5" />
+          <span>Category:</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setSelectedCategory('All')}
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+            selectedCategory === 'All'
+              ? 'bg-orange-500 text-white shadow-xs'
+              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-orange-400'
+          }`}
+        >
+          All Guides ({GUIDE_ARTICLES.length})
+        </button>
+        {categories.map(([cat, count]) => (
+          <button
+            key={cat}
+            type="button"
+            onClick={() => setSelectedCategory(cat)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              selectedCategory === cat
+                ? 'bg-orange-500 text-white shadow-xs'
+                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-orange-400'
+            }`}
+          >
+            {cat} ({count})
+          </button>
+        ))}
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-        {GUIDE_ARTICLES.map((guide) => (
+        {filteredGuides.map((guide) => (
           <a
             key={guide.slug}
             href={`/guides/${guide.slug}`}

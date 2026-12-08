@@ -321,12 +321,21 @@ export const ScientificCalc: React.FC<ScientificCalcProps> = ({ onBack }) => {
       {onBack && (
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 mb-6 transition-colors"
+          className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white mb-4 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>All Calculators</span>
         </button>
       )}
+
+      <div className="mb-6">
+        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          Scientific &amp; Basic Calculator
+        </h1>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Dual-line scientific keypad with DEG/RAD trigonometry, inverse functions, logarithms, factorials, memory registers, and keyboard shortcuts.
+        </p>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Calculator */}

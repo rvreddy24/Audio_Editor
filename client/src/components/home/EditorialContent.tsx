@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ShieldCheck,
   Zap,
@@ -17,52 +17,67 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { GUIDE_ARTICLES } from '../editorial/guidesData';
+import { LegalPageType } from '../editorial/LegalPages';
 
-interface EditorialContentProps {
+export interface EditorialContentProps {
   onOpenGuide?: (slug?: string) => void;
+  onOpenLegal?: (page: LegalPageType) => void;
 }
 
-export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide }) => {
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
+const FEATURED_GUIDE_SLUGS = [
+  'target-kb-exam-photos',
+  'pdf-compression-and-aes-security',
+  'bmi-tdee-health-calculators-guide',
+  'compound-interest-retirement-math-guide',
+  'pdf-redaction-signing-archiving-guide',
+  'audio-loudness-podcast-mastering-guide',
+  'video-compression-codecs-guide',
+  'math-statistics-percentage-guide',
+  'browser-webassembly-privacy-architecture',
+];
 
-  const toggleFaq = (index: number) => {
-    setOpenFaq(openFaq === index ? null : index);
-  };
+export const HOMEPAGE_FAQS = [
+  {
+    q: 'Which tools run 100% locally in my browser, and which use encrypted server processing?',
+    a: 'All 22 Image Studio tools, all 22 Calculators, and 31 of our 33 PDF & Office tools execute 100% locally inside your web browser memory using HTML5 Canvas, JavaScript, and WebAssembly APIs—your files never leave your device. Four specialized workflows require native server binaries (FFmpeg or QPDF) over TLS 1.3 HTTPS (up to 95 MB per file): PDF AES-256 Protect and Owner PDF Decryption (temporary files are deleted immediately after response) plus Audio Studio and Video Studio (temporary uploads and exports are automatically purged within 30 minutes).',
+  },
+  {
+    q: 'Is rajvarshith.com completely free to use?',
+    a: 'Yes, 100% free with no hidden charges, trial periods, subscription fees, or mandatory accounts. You can edit documents, prepare exam photos, process audio/video clips up to 95 MB, and run financial, health, or scientific calculations without signing up.',
+  },
+  {
+    q: 'How does the Target KB Image Compressor achieve exact file sizes?',
+    a: 'Our Target KB tool runs an iterative binary-search compression loop directly inside your browser canvas. It automatically strips bloated EXIF headers and balances JPEG quantization quality with adaptive downscaling and subtle sharpening to stay strictly below exact file size caps (such as 20KB, 50KB, or 100KB) required by recruitment, exam, and visa portals.',
+  },
+  {
+    q: 'What audio and video formats are supported in the media studio?',
+    a: 'The Audio & Video Studio supports MP3, WAV, AAC, M4A, FLAC, OGG, OPUS, MP4, MKV, WebM, MOV, and AVI files up to 95 MB over encrypted HTTPS. You can extract audio from video, trim waveforms with millisecond precision, apply EBU R128 loudness normalization, export up to 320 kbps, and reframe landscape clips into 9:16 vertical Shorts.',
+  },
+  {
+    q: 'Can I use rajvarshith.com on mobile phones and tablets?',
+    a: 'Yes. The entire workstation suite is engineered with responsive, touch-friendly layouts for iOS, Android, tablets, laptops, and desktops. No app installation or browser plugins are required.',
+  },
+  {
+    q: 'Are the financial and health calculations accurate?',
+    a: 'All 22 calculators implement standard published formulas, including French mortgage/EMI amortization schedules, Annuity Due compounding, WHO/CDC adult BMI categories (ages 20+), Mifflin-St Jeor BMR/TDEE, and NIST SI unit definitions. Outputs are provided strictly for educational estimation and do not replace licensed financial, tax, or medical advice.',
+  },
+  {
+    q: 'Will my converted PDFs or edited photos have watermarks added?',
+    a: 'No. None of our utilities ever inject unwanted brand watermarks or promotional logos onto your output files. You retain 100% ownership over every document, photo, and media clip you export.',
+  },
+  {
+    q: 'How can I report a bug, ask a privacy question, or request a new tool?',
+    a: 'We welcome feedback, tool requests, privacy inquiries, editorial corrections, and bug reports. Visit our Contact Us page (/contact) or email our engineering support directly at rajvarshithreddy@gmail.com. We typically respond within 24 to 48 business hours.',
+  },
+];
 
-  const faqs = [
-    {
-      q: 'Which tools run 100% locally in my browser, and which use encrypted server processing?',
-      a: 'All 22 Image Studio tools, all 22 Calculators, and 31 of our 33 PDF & Office tools execute 100% locally inside your web browser memory using HTML5 Canvas, JavaScript, and WebAssembly APIs—your files never leave your device. Four specialized workflows require native server binaries (FFmpeg or QPDF) over TLS 1.3 HTTPS (up to 95 MB per file): PDF AES-256 Protect and Authorized PDF Unlock (temporary files are deleted immediately after response) plus Audio Studio and Video Studio (temporary uploads and exports are automatically purged within 30 minutes).',
-    },
-    {
-      q: 'Is rajvarshith.com completely free to use?',
-      a: 'Yes, 100% free with no hidden charges, trial periods, subscription fees, or mandatory accounts. You can edit documents, prepare exam photos, process audio/video clips up to 95 MB, and run financial or scientific calculations without signing up.',
-    },
-    {
-      q: 'How does the Target KB Image Compressor achieve exact file sizes?',
-      a: 'Our Target KB tool runs an iterative binary-search compression loop directly inside your browser canvas. It automatically balances JPEG quantization quality and adaptive downscaling with subtle sharpening to stay strictly below exact file size caps (such as 20KB, 50KB, or 100KB) required by recruitment, exam, and visa portals.',
-    },
-    {
-      q: 'What audio and video formats are supported in the media studio?',
-      a: 'The Audio & Video Studio supports MP3, WAV, AAC, M4A, FLAC, OGG, OPUS, MP4, MKV, WebM, MOV, and AVI files up to 95 MB. You can extract audio from video, trim waveforms with millisecond precision, convert formats up to 320 kbps, and reframe landscape clips into 9:16 vertical Shorts.',
-    },
-    {
-      q: 'Can I use rajvarshith.com on mobile phones and tablets?',
-      a: 'Yes. The entire workstation suite is engineered with responsive, touch-friendly layouts for iOS, Android, tablets, laptops, and desktops. No app installation or browser plugins are required.',
-    },
-    {
-      q: 'Are the financial and health calculations accurate?',
-      a: 'All 22 calculators implement standard published formulas, including French mortgage/EMI amortization schedules, Annuity Due compounding, WHO BMI categories, Mifflin-St Jeor BMR, and US Navy body-fat equations. Outputs are provided strictly for educational and estimation purposes and do not replace licensed financial, tax, or medical advice.',
-    },
-    {
-      q: 'Will my converted PDFs or edited photos have watermarks added?',
-      a: 'No. None of our utilities ever inject unwanted brand watermarks or promotional logos onto your output files. You retain 100% ownership over every document, photo, and media clip you export.',
-    },
-    {
-      q: 'How can I report a bug, ask a privacy question, or request a new tool?',
-      a: 'We welcome feedback, tool requests, privacy inquiries, and bug reports. Visit our Contact Us page (/contact) or email our engineering support directly at rajvarshithreddy@gmail.com. We typically respond within 24 to 48 business hours.',
-    },
-  ];
+export const EditorialContent: React.FC<EditorialContentProps> = ({
+  onOpenGuide,
+  onOpenLegal,
+}) => {
+  const featuredGuides = FEATURED_GUIDE_SLUGS.map((slug) =>
+    GUIDE_ARTICLES.find((g) => g.slug === slug)
+  ).filter((g): g is NonNullable<typeof g> => Boolean(g));
 
   return (
     <section className="mt-14 sm:mt-20 pt-10 border-t border-slate-200 dark:border-slate-800 space-y-12 sm:space-y-16">
@@ -99,7 +114,9 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
             </div>
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Local-First &amp; Auto-Purged</span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Local-First &amp; Auto-Purged
+              </span>
             </div>
           </div>
 
@@ -120,7 +137,9 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
             </div>
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center text-xs font-bold text-orange-600 dark:text-orange-400">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Hardware &amp; FFmpeg Powered</span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Hardware &amp; FFmpeg Powered
+              </span>
             </div>
           </div>
 
@@ -133,15 +152,17 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
                 <Globe2 className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight mb-2">
-                Completely Free &amp; Open
+                Completely Free &amp; Standards-Backed
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                No sign-ups, no monthly subscriptions, and no forced watermarks. Every utility, from OCR text extraction and passport photo formatting to amortization tables, is free for everyone.
+                No sign-ups, no monthly subscriptions, and no forced watermarks. Every utility and technical guide is free for everyone and verified against primary ISO, ICAO, NIST, EBU, and WHO standards.
               </p>
             </div>
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center text-xs font-bold text-indigo-600 dark:text-indigo-400">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> No Account Required</span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" /> No Account Required
+              </span>
             </div>
           </div>
         </div>
@@ -169,12 +190,15 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-              Merge reports, split multi-page files, compress PDFs with sharp vector text, convert Word/Excel/PowerPoint documents, extract text with OCR, and apply AES-256 password protection.
+              Merge reports, split multi-page files, compress PDFs with sharp vector text, convert Word/Excel/PowerPoint documents, redact sensitive data, add visual signatures, extract text with OCR, and apply AES-256 protection.
             </p>
 
             <div className="flex flex-wrap gap-1 mb-4">
-              {['Merge', 'Split', 'Lossless Compress', 'Word⇄PDF', 'OCR Scan', 'AES-256 Protect'].map((t) => (
-                <span key={t} className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-medium">
+              {['Merge', 'Split', 'Lossless Compress', 'Word⇄PDF', 'Redact & Sign', 'AES-256 Protect'].map((t) => (
+                <span
+                  key={t}
+                  className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-medium"
+                >
                   {t}
                 </span>
               ))}
@@ -206,12 +230,15 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-              Compress images to exact KB sizes (20KB, 50KB) for exam portals, create biometric passport photos, remove backgrounds, strip GPS EXIF metadata, and join photos with signatures.
+              Compress images to exact KB sizes (20KB, 50KB) for exam portals, create 300 DPI biometric passport photos, resize by millimeters or pixels, remove backgrounds, strip GPS EXIF metadata, and watermark originals.
             </p>
 
             <div className="flex flex-wrap gap-1 mb-4">
-              {['Exact Target KB', 'Passport Photo', 'Remove BG', 'Photo+Sign Merge', 'PNG Maker', 'Censor'].map((t) => (
-                <span key={t} className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-medium">
+              {['Exact Target KB', 'Passport Photo', '300 DPI Resize', 'EXIF Strip', 'Crop & Format', 'Watermark'].map((t) => (
+                <span
+                  key={t}
+                  className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-medium"
+                >
                   {t}
                 </span>
               ))}
@@ -243,12 +270,15 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-              Scrub audio waveforms with visual precision, export at 320 kbps high bitrates, extract audio from videos, trim clips, and reframe for vertical 9:16 Shorts (up to 95 MB per file, auto-purged within 30 minutes).
+              Scrub audio waveforms with visual precision, master loudness with EBU R128 normalization, export at 320 kbps MP3 or lossless WAV/FLAC, trim clips, and reframe landscape videos for 9:16 vertical Shorts (up to 95 MB per file, auto-purged within 30 minutes).
             </p>
 
             <div className="flex flex-wrap gap-1 mb-4">
-              {['Waveform Cutter', '320k MP3', 'Extract Audio', 'Video Trimmer', '9:16 Shorts', 'EQ Effects'].map((t) => (
-                <span key={t} className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-medium">
+              {['Waveform Cutter', '320k MP3', 'EBU R128', 'Video Trimmer', '9:16 Shorts', 'EQ & GIF'].map((t) => (
+                <span
+                  key={t}
+                  className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-medium"
+                >
                   {t}
                 </span>
               ))}
@@ -271,7 +301,7 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
                   <Calculator className="w-5 h-5" />
                 </div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-tight">
-                  Financial &amp; Scientific Calculators
+                  Financial, Health &amp; Scientific Calculators
                 </h3>
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/80 px-2 py-0.5 rounded-full shrink-0">
@@ -280,12 +310,15 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-              Mortgage breakdown with full year-by-year amortization schedules, compound interest wealth simulator, auto loan EMIs, BMI and BMR metrics, and dual-line scientific math.
+              Mortgage breakdown with full year-by-year amortization schedules, compound interest wealth simulator, adult BMI (20+) &amp; Mifflin-St Jeor TDEE estimators, percentages, statistics, unit conversions, and dual-line scientific math.
             </p>
 
             <div className="flex flex-wrap gap-1 mb-4">
-              {['Mortgage Breakdown', 'Amortization', 'Compound Wealth', 'BMI & Calorie', 'Auto Loan', 'Scientific LCD'].map((t) => (
-                <span key={t} className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-medium">
+              {['Mortgage & EMI', 'Compound Wealth', 'Adult BMI & TDEE', 'Scientific LCD', 'Percentages', 'Unit Converter'].map((t) => (
+                <span
+                  key={t}
+                  className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-medium"
+                >
                   {t}
                 </span>
               ))}
@@ -293,12 +326,12 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
           </div>
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center text-xs font-bold text-orange-600 dark:text-orange-400">
-            <span>100% Browser-Local Actuarial &amp; Math Engines</span>
+            <span>100% Browser-Local Educational Math &amp; Actuarial Engines</span>
           </div>
         </div>
       </div>
 
-      {/* 3. TECHNICAL GUIDES & TUTORIALS SECTION */}
+      {/* 3. FEATURED TECHNICAL GUIDES GRID */}
       <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-2.5">
@@ -306,9 +339,11 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
               <BookOpen className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Technical Guides &amp; Best Practices</h3>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                Featured Technical Guides &amp; Reference Library
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                In-depth walkthroughs for exam portal photos, PDF compression, audio mastering, and financial formulas.
+                Standards-backed walkthroughs covering exam photos, PDF security, adult BMI/TDEE, financial compounding, audio loudness, video codecs, and WebAssembly privacy.
               </p>
             </div>
           </div>
@@ -320,15 +355,15 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
                 onOpenGuide();
               }
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800 text-xs font-bold text-orange-700 dark:text-orange-300 hover:bg-orange-500 hover:text-white dark:hover:bg-orange-600 transition-colors shrink-0"
           >
-            <span>Browse All 6 Guides</span>
+            <span>Browse All {GUIDE_ARTICLES.length} Guides</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </a>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {GUIDE_ARTICLES.map((guide) => (
+          {featuredGuides.map((guide) => (
             <a
               key={guide.slug}
               href={`/guides/${guide.slug}`}
@@ -347,9 +382,9 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
                   </span>
                   <span className="text-[10px] text-slate-400">{guide.readTime}</span>
                 </div>
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-snug mb-1.5">
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-snug mb-1.5">
                   {guide.title}
-                </h4>
+                </h3>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
                   {guide.summary}
                 </p>
@@ -363,46 +398,37 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
         </div>
       </div>
 
-      {/* 4. FREQUENTLY ASKED QUESTIONS */}
+      {/* 4. FREQUENTLY ASKED QUESTIONS (SEMANTIC <details>/<summary> ALWAYS IN DOM) */}
       <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
         <div className="flex items-center gap-2 mb-6">
           <div className="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold">
             <HelpCircle className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Frequently Asked Questions</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Clear answers to platform features, privacy, and file security.</p>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Clear answers to platform features, hybrid privacy architecture, and file security.
+            </p>
           </div>
         </div>
 
         <div className="space-y-3">
-          {faqs.map((faq, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div
-                key={idx}
-                className="rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-slate-50/50 dark:bg-slate-950/40 transition-colors"
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(idx)}
-                  className="w-full text-left px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 font-bold text-xs sm:text-sm text-slate-900 dark:text-white hover:text-orange-500 dark:hover:text-orange-400 transition-colors cursor-pointer"
-                >
-                  <span>{faq.q}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
-                      isOpen ? 'rotate-180 text-orange-500' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="px-4 sm:px-5 pb-4 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-200/60 dark:border-slate-800/60">
-                    {faq.a}
-                  </div>
-                )}
+          {HOMEPAGE_FAQS.map((faq, idx) => (
+            <details
+              key={idx}
+              className="group rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden bg-slate-50/50 dark:bg-slate-950/40 transition-colors"
+            >
+              <summary className="list-none [&::-webkit-details-marker]:hidden w-full text-left px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 font-bold text-xs sm:text-sm text-slate-900 dark:text-white hover:text-orange-500 dark:hover:text-orange-400 transition-colors cursor-pointer">
+                <span>{faq.q}</span>
+                <ChevronDown className="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 group-open:rotate-180 group-open:text-orange-500" />
+              </summary>
+              <div className="px-4 sm:px-5 pb-4 pt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-200/60 dark:border-slate-800/60">
+                {faq.a}
               </div>
-            );
-          })}
+            </details>
+          ))}
         </div>
       </div>
 
@@ -416,15 +442,50 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({ onOpenGuide 
               <Info className="w-3 h-3" />
               <span>About rajvarshith.com</span>
             </div>
-            <h4 className="text-lg font-bold text-white">Ethical Engineering Dedicated to Transparency &amp; Privacy</h4>
+            <h2 className="text-lg font-bold text-white">
+              Ethical Engineering Dedicated to Transparency &amp; Privacy
+            </h2>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Developed by independent engineer <strong>Raj Varshith</strong> to offer dependable productivity utilities without subscriptions or watermarks. 75 PDF, image, and calculator tools run 100% locally in your browser, while encrypted HTTPS server pipelines handle heavy audio, video, and AES-256 PDF crypto with strict automatic purging.
+              Built and maintained by independent software engineer{' '}
+              <strong>Raj Varshith Reddy Malgireddy</strong> (India) to offer dependable productivity utilities and standards-backed documentation without subscriptions or watermarks. 75 PDF, image, and calculator tools run 100% locally in your browser, while encrypted HTTPS server pipelines handle heavy audio, video, and AES-256 PDF crypto with strict automatic purging.
             </p>
+            <div className="pt-1 flex flex-wrap items-center gap-4 text-xs">
+              <a
+                href="/about"
+                onClick={(e) => {
+                  if (onOpenLegal && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    onOpenLegal('about');
+                  }
+                }}
+                className="text-orange-400 hover:underline font-semibold"
+              >
+                About &amp; Editorial Policy
+              </a>
+              <a
+                href="/disclaimer"
+                onClick={(e) => {
+                  if (onOpenLegal && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    onOpenLegal('disclaimer');
+                  }
+                }}
+                className="text-slate-300 hover:text-orange-400 hover:underline font-medium"
+              >
+                Health &amp; Financial Disclaimer
+              </a>
+            </div>
           </div>
 
           <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-center gap-3.5">
             <a
               href="/contact"
+              onClick={(e) => {
+                if (onOpenLegal && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  onOpenLegal('contact');
+                }
+              }}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
             >
               <Mail className="w-4 h-4" />

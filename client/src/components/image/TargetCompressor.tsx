@@ -132,7 +132,7 @@ export const TargetCompressor: React.FC<TargetCompressorProps> = ({ mode, onBack
               Select or Drop an Image
             </span>
             <span className="text-xs text-slate-400 mt-1">
-              Supports JPG, PNG, WebP up to 50 MB • 100% Private in Browser
+              Supports JPG, PNG, WebP (recommended up to 50 MB per image in local browser memory) • 100% Private in Browser
             </span>
             <input
               type="file"

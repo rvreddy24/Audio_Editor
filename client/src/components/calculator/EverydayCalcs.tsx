@@ -254,7 +254,7 @@ export const EverydayCalcs: React.FC<EverydayCalcsProps> = ({ toolKey, onBack })
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Age Calculator & Birthday Countdown</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Age Calculator & Birthday Countdown</h1>
               <p className="text-xs text-slate-500">Calculate exact chronological age in years, months, days, and next birthday.</p>
             </div>
           </div>
@@ -347,7 +347,7 @@ export const EverydayCalcs: React.FC<EverydayCalcsProps> = ({ toolKey, onBack })
               <Calendar className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Date Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Date Calculator</h1>
               <p className="text-xs text-slate-500">Calculate duration between two dates, or add/subtract days from a date.</p>
             </div>
           </div>
@@ -458,7 +458,7 @@ export const EverydayCalcs: React.FC<EverydayCalcsProps> = ({ toolKey, onBack })
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Work Hours & Timecard Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Work Hours & Timecard Calculator</h1>
               <p className="text-xs text-slate-500">Calculate total worked hours, lunch deductions, and paycheck gross pay.</p>
             </div>
           </div>
@@ -558,7 +558,7 @@ export const EverydayCalcs: React.FC<EverydayCalcsProps> = ({ toolKey, onBack })
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Tip & Bill Splitter Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Tip & Bill Splitter Calculator</h1>
               <p className="text-xs text-slate-500">Calculate gratuity and split restaurant checks evenly among friends.</p>
             </div>
           </div>
@@ -666,7 +666,7 @@ export const EverydayCalcs: React.FC<EverydayCalcsProps> = ({ toolKey, onBack })
               <Scale className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Universal Unit Converter</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Universal Unit Converter</h1>
               <p className="text-xs text-slate-500">Fast conversion between metric and imperial units across length, weight, temperature, and data.</p>
             </div>
           </div>

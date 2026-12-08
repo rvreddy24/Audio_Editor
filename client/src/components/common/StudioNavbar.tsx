@@ -12,11 +12,14 @@ import {
   X,
   Sun,
   Moon,
+  Info,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
+import { ViewMode } from '../../utils/router';
+import { GUIDE_ARTICLES } from '../editorial/guidesData';
 
 interface StudioNavbarProps {
-  currentView: 'home' | 'pdf' | 'audio' | 'calc' | 'image' | 'video' | 'media' | 'guides' | 'legal';
+  currentView: ViewMode;
   activePdfToolTitle?: string;
   activeCalcTitle?: string;
   activeImageToolTitle?: string;
@@ -28,6 +31,7 @@ interface StudioNavbarProps {
   onNavigateVideo: () => void;
   onNavigateMedia?: () => void;
   onNavigateGuides?: () => void;
+  onNavigateAbout?: () => void;
 }
 
 export const StudioNavbar: React.FC<StudioNavbarProps> = ({
@@ -43,6 +47,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
   onNavigateVideo,
   onNavigateMedia,
   onNavigateGuides,
+  onNavigateAbout,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isDark, toggleTheme } = useTheme();
@@ -72,6 +77,8 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
         return 'Guides';
       case 'legal':
         return 'Platform Info';
+      case 'not-found':
+        return '404';
       default:
         return 'All Tools';
     }
@@ -139,22 +146,38 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
             </a>
 
             {/* Desktop Breadcrumb if inside tool */}
-            {currentView !== 'home' && (
+            {currentView !== 'home' && currentView !== 'not-found' && (
               <div className="hidden lg:flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500 min-w-0 truncate">
                 <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
-                <button
-                  onClick={
+                <a
+                  href={
                     currentView === 'pdf'
-                      ? onNavigatePdf
+                      ? '/pdf'
                       : currentView === 'audio' || currentView === 'video' || currentView === 'media'
-                      ? (onNavigateMedia || onNavigateVideo)
+                      ? '/media'
                       : currentView === 'calc'
-                      ? onNavigateCalc
+                      ? '/calc'
                       : currentView === 'guides'
-                      ? (onNavigateGuides || onNavigateHome)
+                      ? '/guides'
                       : currentView === 'legal'
-                      ? onNavigateHome
-                      : onNavigateImage
+                      ? '/about'
+                      : '/image'
+                  }
+                  onClick={(e) =>
+                    handleSpaLink(
+                      e,
+                      currentView === 'pdf'
+                        ? onNavigatePdf
+                        : currentView === 'audio' || currentView === 'video' || currentView === 'media'
+                        ? onNavigateMedia || onNavigateVideo
+                        : currentView === 'calc'
+                        ? onNavigateCalc
+                        : currentView === 'guides'
+                        ? onNavigateGuides || onNavigateHome
+                        : currentView === 'legal'
+                        ? onNavigateAbout || onNavigateHome
+                        : onNavigateImage
+                    )
                   }
                   className="font-semibold text-slate-700 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400 transition-colors shrink-0"
                 >
@@ -169,7 +192,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                     : currentView === 'legal'
                     ? 'Platform Info'
                     : 'Image Studio'}
-                </button>
+                </a>
                 {(currentView === 'audio' || currentView === 'video') && (
                   <>
                     <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
@@ -306,6 +329,22 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                 <span>Guides</span>
               </a>
             )}
+
+            {/* About link */}
+            <a
+              href="/about"
+              onClick={(e) => {
+                if (onNavigateAbout) handleSpaLink(e, onNavigateAbout);
+              }}
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                currentView === 'legal'
+                  ? 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900 shadow-2xs font-bold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Info className={`w-3.5 h-3.5 ${currentView === 'legal' ? 'text-white dark:text-slate-900' : 'text-slate-500 dark:text-slate-400'}`} />
+              <span>About</span>
+            </a>
 
             {/* Vertical Separator */}
             <div className="h-5 w-px bg-slate-200 dark:bg-slate-700/80 mx-1" />
@@ -531,10 +570,35 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                 </div>
               </div>
               <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${currentView === 'guides' ? 'bg-white/20 text-white' : 'bg-amber-600/20 text-amber-700 dark:text-amber-300'}`}>
-                6
+                {GUIDE_ARTICLES.length}
               </span>
             </a>
           )}
+
+          <a
+            href="/about"
+            onClick={(e) => {
+              if (onNavigateAbout) handleSpaLink(e, () => handleMobileNav(onNavigateAbout));
+            }}
+            className={`w-full flex items-center justify-between p-3 rounded-xl text-left transition-all ${
+              currentView === 'legal'
+                ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-bold'
+                : 'bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-slate-200/70 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200 flex items-center justify-center">
+                <Info className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-bold">About rajvarshith.com</div>
+                <div className={`text-[10px] ${currentView === 'legal' ? 'text-slate-300 dark:text-slate-700' : 'text-slate-500 dark:text-slate-400'}`}>
+                  Publisher, Privacy &amp; Architecture
+                </div>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 opacity-70" />
+          </a>
 
           {/* Dedicated Mobile Theme Toggle Row */}
           <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800">

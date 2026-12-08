@@ -13,8 +13,6 @@
       "!/favicon*",
       "!/rv-*",
       "!/ads.txt",
-      "!/robots.txt",
-      "!/sitemap.xml",
       "!/site.webmanifest",
       "!/apple-touch-icon.png"
     ]

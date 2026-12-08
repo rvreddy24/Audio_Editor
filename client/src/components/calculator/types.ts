@@ -102,7 +102,7 @@ export const ALL_CALCULATORS: CalculatorMeta[] = [
     key: 'bmi',
     name: 'BMI Calculator (Body Mass Index)',
     category: 'health',
-    shortDesc: 'Check your Body Mass Index (BMI) and healthy weight range for adults, teens, and children.',
+    shortDesc: 'Check adult BMI (ages 20+) and healthy weight range using WHO/CDC categories.',
     badge: 'Health',
     iconName: 'Scale',
   },

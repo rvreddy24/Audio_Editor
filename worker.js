@@ -1,19 +1,34 @@
 /**
- * Cloudflare Worker for rajvarshith.com (SoundCraft Studio)
- * 1. Enforces single-pass canonical URL 301 redirects (https, apex, /index.html, lowercase, trailing slash, aliases & prefix aliases).
- * 2. Injects route-specific canonical, OG/Twitter tags, title, description, subtitle, H1, and rich semantic HTML via HTMLRewriter.
- * 3. Returns true HTTP 404 (noindex, no canonical, no AdSense script) for unknown routes.
- * 4. Proxies /api/* to the Render FFmpeg/QPDF backend with graceful JSON 502/504 error handling.
+ * Cloudflare Worker for rajvarshith.com
+ * 1. Proxies /api/* requests to the Render FFmpeg/QPDF backend with graceful JSON 502/504 handling.
+ * 2. Enforces single-pass canonical 301 redirects (https, apex, /index.html, lowercase, trailing slash, aliases).
+ * 3. Guarantees SPA shell fallback (/index.html) for non-file routes even when crawlers omit Sec-Fetch-Mode: navigate.
+ * 4. Injects full-fidelity SSR editorial HTML, canonical/OG/Twitter tags, JSON-LD structured data, and strict
+ *    robots/AdSense guardrails via HTMLRewriter using synced content from worker-content.generated.js.
  */
+
+import {
+  CONTENT_META,
+  HOME_SSR,
+  GUIDE_ARTICLES_SSR,
+  GUIDES_INDEX_SSR,
+  LEGAL_PAGES_SSR,
+  STUDIO_HUBS_SSR,
+  FLAGSHIP_TOOLS_SSR,
+  SECONDARY_TOOL_META,
+} from './worker-content.generated.js';
 
 const CANONICAL_ORIGIN = 'https://rajvarshith.com';
 const CANONICAL_IMAGE = `${CANONICAL_ORIGIN}/rv-banner.png`;
+const ADSENSE_ACCOUNT = 'ca-pub-9934191239980070';
 
 const EXACT_ROUTE_ALIASES = {
   '/home': '/',
   '/pdf-tools': '/pdf',
   '/pdf/home': '/pdf',
   '/image-studio': '/image',
+  '/image/remove-exif': '/image/metadata-cleaner',
+  '/image/crop': '/image/crop-shape',
   '/audio/trim': '/audio',
   '/audio-studio': '/audio',
   '/audio-editor': '/audio',
@@ -23,11 +38,14 @@ const EXACT_ROUTE_ALIASES = {
   '/calculator': '/calc',
   '/calculators': '/calc',
   '/calc/home': '/calc',
+  '/calc/compound': '/calc/compound-interest',
+  '/calc/tdee': '/calc/calorie',
   '/guide': '/guides',
   '/about-us': '/about',
   '/contact-us': '/contact',
   '/privacy': '/privacy-policy',
   '/terms-of-service': '/terms',
+  '/disclaimers': '/disclaimer',
 };
 
 const PREFIX_ROUTE_ALIASES = [
@@ -39,207 +57,6 @@ const PREFIX_ROUTE_ALIASES = [
   ['/calculators/', '/calc/'],
   ['/guide/', '/guides/'],
 ];
-
-const VALID_GUIDE_META = {
-  'target-kb-exam-photos': {
-    title: 'How Biometric Passport Photos & Target KB Compression Work (20KB, 50KB & 300 DPI)',
-    summary: 'Learn why exam portals, passport renewals, and visa forms enforce strict 20KB/50KB limits and 300 DPI rules, and how binary-search canvas compression preserves clarity.',
-    studioUrl: '/image',
-    studioName: 'Image Studio',
-    body: `<article class="seo-card">
-      <h2>Why Exam, Passport &amp; Visa Portals Enforce Strict KB &amp; DPI Caps</h2>
-      <p>Government recruitment portals (UPSC, SSC, IBPS, GATE, NEET), passport renewal offices, and Schengen visa systems validate uploaded JPEG and PNG photographs against three separate technical constraints: maximum file size in kilobytes (typically 20KB&ndash;50KB for portraits and 10KB&ndash;20KB for signatures), exact aspect ratio or pixel dimensions, and embedded print density metadata (300 DPI).</p>
-      <p>Modern smartphones output 3&ndash;8 MB photos at 4000&times;3000 pixels. Naively lowering JPEG quality to 5% creates blocky compression artifacts around eyes and handwritten strokes, while cropping without binary-search size targeting frequently exceeds portal limits by a few kilobytes.</p>
-      <h2>How Binary-Search Target KB Compression Preserves Clarity</h2>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>Iterative Quality Search:</strong> Runs locally on HTML5 Canvas to locate the highest JPEG quantization factor (typically 0.45&ndash;0.95) that remains strictly below your chosen 20KB, 50KB, or 100KB ceiling.</li>
-        <li><strong>Adaptive Downscaling &amp; Sharpening:</strong> When quantization alone cannot fit tight caps, the canvas scales pixel dimensions proportionally and preserves facial edges and ink legibility.</li>
-        <li><strong>Lossless KB Increase:</strong> When portals enforce a minimum file size (e.g. at least 50KB), compliant JPEG COM markers or PNG tEXt metadata chunks pad the file with zero visual re-compression loss.</li>
-      </ul>
-      <h2>300 DPI Print Math &amp; Standard Photo Dimensions</h2>
-      <p>DPI (Dots Per Inch) is stored in the JFIF APP0 header (JPEG) or pHYs chunk (PNG). An Indian or UK 35&times;45 mm passport photograph equals exactly 413&times;531 pixels at 300 DPI, while a US 2&times;2 inch passport photograph equals 600&times;600 pixels at 300 DPI. All 22 Image Studio tools run 100% inside your browser without uploading identity photos to any server.</p>
-      <p><a href="/image" style="color:#f97316;font-weight:700;">Open Image Studio</a> &bull; <a href="/image/compress-kb" style="color:#f97316;">Target KB Compressor</a> &bull; <a href="/image/passport-photo" style="color:#f97316;">Passport Photo Maker</a> &bull; <a href="/guides" style="color:#f97316;">All Technical Guides</a></p>
-    </article>`,
-  },
-  'pdf-compression-and-aes-security': {
-    title: 'Lossless PDF Compression, Cross-Reference Repair & 256-Bit AES Encryption',
-    summary: 'Discover how Flate object streams shrink large PDFs without blurring vector fonts, how xref repair restores damaged files, and how OCR and AES-256 encryption work.',
-    studioUrl: '/pdf',
-    studioName: 'PDF & Office Studio',
-    body: `<article class="seo-card">
-      <h2>How Lossless PDF Object-Stream Compression Works</h2>
-      <p>PDF files combine vector text outlines, embedded font subsets, XML metadata, and raster images. Files exported from scanners or office suites often store uncompressed object dictionaries and redundant metadata streams. Enabling Flate object streams compresses structural dictionaries without rasterizing vector typography, keeping resumes, invoices, and contracts razor-sharp while reducing file size.</p>
-      <h2>Cross-Reference (Xref) Table Repair &amp; OCR vs. Digital Extraction</h2>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>Xref Table Recovery:</strong> Interrupted downloads frequently corrupt the byte-offset cross-reference table at the end of a PDF. Rebuilding the page tree and trailer dictionary in browser memory recovers readable pages.</li>
-        <li><strong>Native Digital PDFs:</strong> Contain selectable text coordinates that convert cleanly inside your browser into Word (DOCX), Excel (CSV/XLSX), PowerPoint (PPTX), or Markdown.</li>
-        <li><strong>Scanned Image PDFs:</strong> Require local Optical Character Recognition (Tesseract OCR) to convert rasterized bitmap characters into searchable text.</li>
-      </ul>
-      <h2>256-Bit AES Encryption &amp; Authorized Decryption</h2>
-      <p>31 of our 33 PDF tools execute 100% locally in browser memory. For standards-compliant 256-bit AES password encryption (<a href="/pdf/protect" style="color:#f97316;">Protect PDF</a>) and authorized decryption with a known password (<a href="/pdf/unlock" style="color:#f97316;">Unlock PDF</a>), files transmit over encrypted HTTPS to our isolated QPDF worker and are deleted immediately upon download completion.</p>
-      <p><a href="/pdf" style="color:#f97316;font-weight:700;">Open PDF &amp; Office Studio</a> &bull; <a href="/pdf/compress" style="color:#f97316;">Compress PDF</a> &bull; <a href="/pdf/protect" style="color:#f97316;">Protect PDF</a> &bull; <a href="/guides" style="color:#f97316;">All Technical Guides</a></p>
-    </article>`,
-  },
-  'audio-bitrates-and-waveform-editing': {
-    title: 'Audio Bitrates, Waveform Trimming & Loudness Normalization (320 kbps MP3 vs WAV vs FLAC)',
-    summary: 'Compare 320 kbps MP3, uncompressed WAV PCM, FLAC, AAC, and OPUS formats, learn 44.1 kHz vs 48 kHz video audio rules, and prevent digital clipping with soft limiting.',
-    studioUrl: '/audio',
-    studioName: 'Audio Studio',
-    body: `<article class="seo-card">
-      <h2>Comparing 320 kbps MP3, WAV PCM, FLAC, AAC &amp; OPUS</h2>
-      <p>Choosing an audio codec balances playback compatibility, acoustic fidelity, and file size:</p>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>MP3 (320 kbps CBR via LAME):</strong> Universal playback compatibility across phones, car stereos, and podcast directories while preserving high-frequency detail.</li>
-        <li><strong>WAV (16-bit PCM):</strong> Uncompressed raw waveform samples preferred for video timelines, DAWs, and archival editing with zero perceptual compression loss.</li>
-        <li><strong>FLAC (Free Lossless Audio Codec):</strong> Bit-for-bit identical audio to WAV at roughly 45&ndash;60% of the storage footprint.</li>
-        <li><strong>AAC / M4A &amp; OPUS:</strong> Modern psychoacoustic codecs delivering transparent quality at lower bitrates (128&ndash;256 kbps) for mobile and streaming workflows.</li>
-      </ul>
-      <h2>44.1 kHz vs. 48 kHz Sample Rates &amp; Preventing Clipping</h2>
-      <p>Music distribution traditionally targets 44.1 kHz (Audio CD standard), whereas film, YouTube, and broadcast video standardize on 48 kHz to prevent frame-sync drift. When boosting quiet recordings above 100% volume, multiplying peaks past 0 dBFS causes harsh digital clipping. Pairing gain increases with a lookahead soft limiter and EBU R128 loudness normalization (-14 LUFS) increases perceived loudness cleanly without distortion.</p>
-      <p>Audio waveforms preview locally via the Web Audio API; encoding and DSP filters execute over encrypted HTTPS via FFmpeg (up to 95 MB per file) with temporary files automatically purged within 30 minutes.</p>
-      <p><a href="/audio" style="color:#f97316;font-weight:700;">Open Audio Studio</a> &bull; <a href="/audio/convert" style="color:#f97316;">Audio Converter</a> &bull; <a href="/audio/effects" style="color:#f97316;">Audio Effects</a> &bull; <a href="/guides" style="color:#f97316;">All Technical Guides</a></p>
-    </article>`,
-  },
-  'mortgage-amortization-and-compound-interest': {
-    title: 'Mortgage Amortization Schedules, Loan EMIs & Compound Interest Math Explained',
-    summary: 'Understand the fixed-rate French amortization equation, trade-in sales tax credits on auto loans, Annuity Due compounding frequencies, and the 4% retirement rule.',
-    studioUrl: '/calc',
-    studioName: 'Calculator Studio',
-    body: `<article class="seo-card">
-      <h2>Fixed-Rate Mortgage &amp; Loan EMI Amortization Formula</h2>
-      <p>Standard fixed-rate mortgages and installment loans use the French annuity formula: <strong>M = P &times; [r(1 + r)^n] / [(1 + r)^n &minus; 1]</strong>, where <em>P</em> is loan principal after down payment, <em>r</em> is the periodic monthly interest rate (annual rate &divide; 12 &divide; 100), and <em>n</em> is the total number of monthly payments. When the interest rate is 0%, monthly payments equal <em>P / n</em>.</p>
-      <p>Because monthly interest accrues strictly on the remaining unpaid balance, early payments allocate a higher share toward interest and gradually shift toward principal equity over the amortization schedule.</p>
-      <h2>Auto Loan Trade-In Tax Credits &amp; Compound Growth</h2>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>Auto Trade-In Credit:</strong> In jurisdictions offering trade-in tax credits, sales tax applies to <em>Vehicle Price &minus; Trade-In Value</em>, reducing total financed principal and interest over 60- or 72-month terms.</li>
-        <li><strong>Compounding Frequency:</strong> Monthly or daily compounding produces a higher effective annual yield (APY) than annual compounding at the same nominal APR because earned interest itself earns yield sooner.</li>
-        <li><strong>Retirement Safe Withdrawal:</strong> Long-term portfolio projections pair recurring contributions with sustainable withdrawal benchmarks such as the 4% rule to estimate retirement longevity.</li>
-      </ul>
-      <p style="font-size:0.875rem;border-left:3px solid #f97316;padding-left:0.75rem;"><strong>Important Financial Disclaimer:</strong> All financial calculations on rajvarshith.com are educational estimates based on standard mathematical formulas. Actual lender APRs, escrow taxes, insurance, prepayment penalties, and regional regulations vary. Always consult a licensed financial advisor or mortgage professional before making borrowing or investment decisions.</p>
-      <p><a href="/calc" style="color:#f97316;font-weight:700;">Open Calculator Studio</a> &bull; <a href="/calc/mortgage" style="color:#f97316;">Mortgage Calculator</a> &bull; <a href="/calc/compound-interest" style="color:#f97316;">Compound Interest</a> &bull; <a href="/guides" style="color:#f97316;">All Technical Guides</a></p>
-    </article>`,
-  },
-  'client-side-wasm-privacy-architecture': {
-    title: 'How Browser-First Processing & Ephemeral HTTPS Pipelines Protect Confidential Files',
-    summary: 'Explore how HTML5 Canvas, JavaScript, and WebAssembly keep 75+ PDF, Image, and Calculator tools local, and how encrypted HTTPS server processing handles FFmpeg and QPDF.',
-    studioUrl: '/pdf',
-    studioName: 'Privacy-First Tools',
-    body: `<article class="seo-card">
-      <h2>Browser-Local Execution vs. Encrypted Ephemeral Server Processing</h2>
-      <p>Transparency matters when handling sensitive files. Rather than making blanket claims, rajvarshith.com clearly separates tools that run 100% inside your browser from specialized multimedia and cryptographic utilities that require server-side native binaries:</p>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>100% Browser-Local (Zero Upload):</strong> 31 of 33 PDF &amp; Office tools (Merge, Split, Compress, Repair, OCR, Sign, Redact, Word/Excel/PPT conversions), all 22 Image Studio tools (Passport Photo, Target KB, Background Remover, EXIF Stripper), and all 22 Calculators execute strictly inside volatile browser tab memory via HTML5 Canvas, JavaScript, and WebAssembly.</li>
-        <li><strong>Encrypted HTTPS Server Processing (Immediate Purge):</strong> <a href="/pdf/protect" style="color:#f97316;">PDF Protect (AES-256)</a> and <a href="/pdf/unlock" style="color:#f97316;">PDF Authorized Unlock</a> transmit over TLS 1.3 HTTPS to isolated temporary storage for QPDF execution and are deleted immediately upon download completion.</li>
-        <li><strong>Encrypted HTTPS Server Processing (30-Minute Auto-Purge):</strong> <a href="/audio" style="color:#f97316;">Audio Studio</a> and <a href="/video" style="color:#f97316;">Video Studio</a> (up to 95 MB per file) use native FFmpeg encoding on isolated temporary server storage so you can preview and export results, with automated sweeps purging all temporary uploads and outputs within 30 minutes.</li>
-      </ul>
-      <p><a href="/security" style="color:#f97316;font-weight:700;">Read Security Architecture</a> &bull; <a href="/privacy-policy" style="color:#f97316;">Privacy Policy</a> &bull; <a href="/guides" style="color:#f97316;">All Technical Guides</a></p>
-    </article>`,
-  },
-  'vertical-video-9-16-shorts-guide': {
-    title: 'How to Reframe Landscape Video for 9:16 Vertical Shorts & Reels Without Stretching',
-    summary: 'Compare crop-to-fill panning, Gaussian-blurred duplicate backdrops, and letterbox padding alongside even-dimension H.264 compatibility.',
-    studioUrl: '/video',
-    studioName: 'Video Studio',
-    body: `<article class="seo-card">
-      <h2>Three Distortion-Free Ways to Reframe 16:9 Video Into 9:16 Vertical</h2>
-      <p>Stretching a 1920&times;1080 landscape video directly into a 1080&times;1920 mobile frame distorts faces and geometry. Video Studio supports three clean framing strategies for YouTube Shorts, Instagram Reels, and TikTok:</p>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>Crop to Fill with Pan X/Y:</strong> Extracts a full-height 9:16 vertical window across the horizontal footage and lets you pan left or right to keep your subject centered fullscreen.</li>
-        <li><strong>Blurred Backdrop Fit:</strong> Keeps 100% of the wide horizontal frame visible in the center while filling top and bottom margins with a smoothly blurred duplicate of the active video.</li>
-        <li><strong>Classic Letterbox Padding:</strong> Displays the full widescreen composition framed cleanly against solid black bars without cropping any detail.</li>
-      </ul>
-      <h2>Why Even-Pixel Alignment Prevents H.264 Playback Errors</h2>
-      <p>Standard H.264 (yuv420p) encoders subsample chroma color channels in 2&times;2 pixel blocks. Odd widths or heights cause green borders or rejected uploads on iOS and Android players. Our FFmpeg pipeline enforces even-pixel dimensions and clean AAC/Opus audio encoding (uploads up to 95 MB over encrypted HTTPS; temporary files auto-purged within 30 minutes).</p>
-      <p><a href="/video" style="color:#f97316;font-weight:700;">Open Video Studio</a> &bull; <a href="/media" style="color:#f97316;">Audio &amp; Video Hub</a> &bull; <a href="/guides" style="color:#f97316;">All Technical Guides</a></p>
-    </article>`,
-  },
-};
-
-const LEGAL_PAGE_META = {
-  about: {
-    title: 'About Us | rajvarshith.com',
-    h1: 'About rajvarshith.com: Independent Privacy-First Web Engineering',
-    description: 'Learn about independent software engineer Raj Varshith Reddy Malgireddy and the transparent, privacy-focused architecture powering rajvarshith.com.',
-    body: `<article class="seo-card">
-      <h2>Independent, Free &amp; Transparent Productivity Platform</h2>
-      <p><strong>rajvarshith.com</strong> is designed, engineered, and maintained by independent software engineer <strong>Raj Varshith Reddy Malgireddy</strong>. Our mission is to deliver 75+ reliable utilities across PDF &amp; Office workflows, biometric image preparation, studio audio/video editing, and financial, health, and scientific calculations with zero paywalls and no mandatory accounts.</p>
-      <h2>Honest Architecture: Browser-Local First, Ephemeral HTTPS When Required</h2>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>100% Browser-Local (Zero Upload):</strong> 31 of 33 PDF tools, all 22 Image Studio tools, and all 22 Calculators run completely inside your device browser using HTML5 Canvas, JavaScript, and WebAssembly.</li>
-        <li><strong>Encrypted HTTPS Server Processing:</strong> Audio Studio, Video Studio, PDF AES-256 Protect, and PDF Authorized Unlock execute over TLS 1.3 HTTPS on our isolated Render backend (FFmpeg &amp; QPDF, up to 95 MB). PDF Protect/Unlock files delete immediately after download; Audio/Video temporary files automatically purge within 30 minutes.</li>
-      </ul>
-      <p>Last updated: December 6, 2026. Questions, bug reports, or business inquiries are always welcome at <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a> or via our <a href="/contact" style="color:#f97316;">Contact page</a>.</p>
-    </article>`,
-  },
-  contact: {
-    title: 'Contact Engineering Support | rajvarshith.com',
-    h1: 'Contact Us & Engineering Support',
-    description: 'Reach Raj Varshith Reddy Malgireddy for bug reports, feature requests, privacy inquiries, or accessibility feedback at rajvarshithreddy@gmail.com.',
-    body: `<article class="seo-card">
-      <h2>Direct Engineering &amp; Support Contact</h2>
-      <p>rajvarshith.com is actively maintained by independent engineer <strong>Raj Varshith Reddy Malgireddy</strong>. We welcome bug reports, accessibility feedback, privacy or data inquiries, and requests for new utilities.</p>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>Official Email:</strong> <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;font-weight:700;">rajvarshithreddy@gmail.com</a></li>
-        <li><strong>Typical Response Time:</strong> Within 24 to 48 business hours.</li>
-        <li><strong>Helpful Details to Include:</strong> The specific studio/tool URL, browser version, and a short description of the issue (please never email confidential documents or passwords).</li>
-      </ul>
-      <p>Last updated: December 6, 2026. Review our <a href="/privacy-policy" style="color:#f97316;">Privacy Policy</a>, <a href="/terms" style="color:#f97316;">Terms of Service</a>, and <a href="/security" style="color:#f97316;">Security Architecture</a>.</p>
-    </article>`,
-  },
-  'privacy-policy': {
-    title: 'Privacy Policy | rajvarshith.com',
-    h1: 'Privacy Policy | rajvarshith.com',
-    description: 'Official Privacy Policy covering browser-local execution, temporary HTTPS server processing, Google AdSense cookies, GDPR/EEA/UK/CH and CCPA privacy rights.',
-    body: `<article class="seo-card">
-      <p><strong>Effective &amp; Last Updated:</strong> December 6, 2026</p>
-      <h2>1. Browser-Local Tools vs. Ephemeral HTTPS Server Processing</h2>
-      <p><strong>100% Browser-Local Tools (Zero Upload):</strong> 31 of our 33 PDF &amp; Office tools (all except Protect PDF and Unlock PDF), all 22 Image Studio tools, and all 22 Calculators execute strictly inside your local browser memory using HTML5 Canvas, JavaScript, and WebAssembly. Your files and calculation inputs are never transmitted to our servers.</p>
-      <p><strong>Encrypted HTTPS Server-Processed Tools:</strong> Audio Studio, Video Studio, PDF AES-256 Protect (<code>/api/pdf/protect</code>), and PDF Authorized Unlock (<code>/api/pdf/unlock</code>) transmit files (up to 95 MB) over encrypted TLS 1.3 HTTPS to our isolated Render backend running FFmpeg and QPDF in temporary server storage:</p>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>PDF Protect &amp; Unlock:</strong> Temporary input and output files are deleted immediately after your download response finishes.</li>
-        <li><strong>Audio &amp; Video Studio:</strong> Temporary uploads and exported tracks/clips are held briefly so you can preview, re-edit, and download, and are automatically purged within 30 minutes. We never inspect, retain, sell, or train AI models on user files.</li>
-      </ul>
-      <h2>2. Google AdSense, Third-Party Vendors &amp; Advertising Cookies</h2>
-      <p>We use Google AdSense to help keep rajvarshith.com free. Third-party vendors, including Google, use cookies, web beacons, or similar technologies to serve ads based on a user&rsquo;s prior visits to this website or other websites on the internet. Google&rsquo;s use of advertising cookies enables it and its partners to serve ads to users based on their visit to our site and/or other sites on the internet.</p>
-      <ul style="padding-left:1.25rem;">
-        <li>Learn <a href="https://policies.google.com/technologies/partner-sites" style="color:#f97316;">how Google uses information from sites or apps that use our services</a>.</li>
-        <li>Opt out of personalized advertising via <a href="https://adssettings.google.com" style="color:#f97316;">Google Ads Settings</a> or <a href="https://myadcenter.google.com/" style="color:#f97316;">Google My Ad Center</a>.</li>
-        <li>Opt out of third-party vendor personalized ads via <a href="https://www.aboutads.info/choices/" style="color:#f97316;">aboutads.info</a> (US) or <a href="https://www.youronlinechoices.eu/" style="color:#f97316;">youronlinechoices.eu</a> (EEA/UK).</li>
-      </ul>
-      <h2>3. Infrastructure, Local Storage &amp; Regional Privacy Rights (GDPR / CCPA)</h2>
-      <p>We store only your light/dark theme preference in browser <code>localStorage</code>. Standard network requests are served via Cloudflare Workers/Edge, Render (backend API), Google Fonts, and client-side library CDNs (PDF.js cMaps / Tesseract OCR models). Visitors in the EEA, UK, and Switzerland may manage ad consent via Google&rsquo;s Consent Management Platform or browser settings. California residents (CCPA/CPRA) have the right to opt out of cross-context behavioral advertising and request information regarding data practices. For any privacy inquiry, contact <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>.</p>
-    </article>`,
-  },
-  terms: {
-    title: 'Terms of Service | rajvarshith.com',
-    h1: 'Terms of Service | rajvarshith.com',
-    description: 'Terms of Service governing permitted usage, user file ownership, authorized PDF decryption, and financial/health calculator disclaimers on rajvarshith.com.',
-    body: `<article class="seo-card">
-      <p><strong>Effective &amp; Last Updated:</strong> December 6, 2026</p>
-      <h2>1. Permitted Use &amp; Ownership of Your Files</h2>
-      <p>All tools on rajvarshith.com are provided free for lawful personal, educational, and commercial workflows. You retain 100% copyright and ownership over every document, photograph, audio track, and video clip you process.</p>
-      <h2>2. Authorized Document &amp; Media Processing Only</h2>
-      <p>You agree to process only files you own or have explicit legal authorization to modify. Our PDF Unlock tool requires the valid current document password and is strictly intended for authorized decryption of your own documents; it does not crack or bypass unknown passwords.</p>
-      <h2>3. Financial, Health &amp; Technical Disclaimers</h2>
-      <p>All tools and outputs are provided &ldquo;as is&rdquo; without warranties of any kind. Financial calculators (mortgage, loan, auto loan, compound interest, retirement, salary) and health calculators (BMI, BMR, calorie, body fat, ideal weight) provide educational mathematical estimates only and do not constitute licensed financial, tax, legal, or medical advice. Always verify critical figures with qualified professionals. Contact: <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>.</p>
-    </article>`,
-  },
-  security: {
-    title: 'Security & Data Protection | rajvarshith.com',
-    h1: 'Security & Data Protection Architecture',
-    description: 'Learn how browser sandboxing, TLS 1.3 HTTPS transport, QPDF 256-bit AES encryption, and automated 30-minute temp file purging protect your data on rajvarshith.com.',
-    body: `<article class="seo-card">
-      <p><strong>Last Updated:</strong> December 6, 2026</p>
-      <h2>Defense-in-Depth Processing Architecture</h2>
-      <ul style="padding-left:1.25rem;">
-        <li><strong>Client-Side Browser Isolation:</strong> 31 PDF tools, all 22 Image Studio tools, and all 22 Calculators run solely inside volatile browser tab RAM via HTML5 Canvas, JavaScript, and WebAssembly—files never leave your device.</li>
-        <li><strong>TLS 1.3 Encrypted Transport &amp; Hardened Backend:</strong> Server-backed tools (Audio Studio, Video Studio, PDF AES-256 Protect, and PDF Authorized Unlock) transmit strictly over HTTPS through Cloudflare Edge to a containerized backend enforcing strict format allowlists, parameter sanitization, 95 MB upload caps, and rate limiting.</li>
-        <li><strong>Automated Ephemeral Purge:</strong> PDF Protect/Unlock temporary files are unlinked immediately upon download completion; Audio/Video temporary workspace files are automatically swept and purged within 30 minutes.</li>
-      </ul>
-      <p>To responsibly disclose a security vulnerability, email <a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;">rajvarshithreddy@gmail.com</a>.</p>
-    </article>`,
-  },
-};
 
 const VALID_PDF_TOOLS = new Set([
   'merge', 'split', 'compress', 'pdf-to-word', 'word-to-pdf', 'edit-pdf',
@@ -266,6 +83,48 @@ const VALID_CALC_TOOLS = new Set([
 ]);
 
 const VALID_AUDIO_TABS = new Set(['convert', 'video', 'effects', 'merge', 'tags']);
+
+const AUDIO_TAB_META = {
+  convert: {
+    title: 'Audio Format Converter (MP3, WAV, FLAC, AAC, OPUS) | rajvarshith.com',
+    h1: 'Audio Format Converter',
+    description:
+      'Convert audio recordings between 320 kbps MP3, uncompressed 16-bit WAV PCM, FLAC, AAC, M4A, OGG, and OPUS with selectable sample rates over encrypted HTTPS.',
+  },
+  video: {
+    title: 'Extract Audio from Video (MP4, MOV, MKV to MP3/WAV) | rajvarshith.com',
+    h1: 'Extract Audio from Video',
+    description:
+      'Extract clean MP3, WAV, FLAC, or AAC audio tracks from MP4, MOV, MKV, and WebM video clips up to 95 MB over encrypted HTTPS with automatic 30-minute purging.',
+  },
+  effects: {
+    title: 'Audio Effects, EQ & EBU R128 Loudness Normalization | rajvarshith.com',
+    h1: 'Audio Effects & Loudness Normalization',
+    description:
+      'Apply EBU R128 loudness normalization, lookahead soft limiting, bass and treble EQ, noise reduction, and speed or pitch tuning on audio tracks up to 95 MB.',
+  },
+  merge: {
+    title: 'Merge & Crossfade Audio Tracks Online | rajvarshith.com',
+    h1: 'Merge & Crossfade Audio Tracks',
+    description:
+      'Combine multiple MP3, WAV, or FLAC clips into one continuous track with customizable crossfade durations over encrypted HTTPS.',
+  },
+  tags: {
+    title: 'Audio ID3 Tag & Metadata Editor | rajvarshith.com',
+    h1: 'Audio ID3 Tag & Metadata Editor',
+    description:
+      'Edit title, artist, album, track number, release year, and genre metadata tags inside audio files before publishing or archiving.',
+  },
+};
+
+const STUDIO_LABELS = {
+  pdf: 'PDF & Office Studio',
+  image: 'Image Studio',
+  audio: 'Audio Studio',
+  video: 'Video Studio',
+  media: 'Audio & Video Media Studio',
+  calc: 'Calculator Studio',
+};
 
 const FINANCIAL_CALCS = new Set(['mortgage', 'loan', 'auto-loan', 'compound-interest', 'retirement', 'salary']);
 const HEALTH_CALCS = new Set(['bmi', 'calorie', 'body-fat', 'bmr', 'ideal-weight', 'pace']);
@@ -294,14 +153,108 @@ function formatSlug(slug) {
     .join(' ');
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function safeJsonLd(obj) {
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
+}
+
+function buildPersonNode() {
+  return {
+    '@type': 'Person',
+    '@id': `${CANONICAL_ORIGIN}/#person`,
+    name: 'Raj Varshith Reddy Malgireddy',
+    url: `${CANONICAL_ORIGIN}/about`,
+    jobTitle: 'Independent Software Engineer',
+    email: 'mailto:rajvarshithreddy@gmail.com',
+  };
+}
+
+function buildWebsiteNode() {
+  return {
+    '@type': 'WebSite',
+    '@id': `${CANONICAL_ORIGIN}/#website`,
+    url: `${CANONICAL_ORIGIN}/`,
+    name: 'rajvarshith.com',
+    description:
+      'Free web workstation for PDF & Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators.',
+    inLanguage: 'en',
+    publisher: { '@id': `${CANONICAL_ORIGIN}/#person` },
+  };
+}
+
+function buildBreadcrumbNode(items) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+function buildSoftwareAppNode({ name, description, url, applicationCategory }) {
+  return {
+    '@type': 'SoftwareApplication',
+    name,
+    description,
+    url,
+    applicationCategory: applicationCategory || 'UtilitiesApplication',
+    operatingSystem: 'Any (Web Browser)',
+    isAccessibleForFree: true,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    author: {
+      '@type': 'Person',
+      name: 'Raj Varshith Reddy Malgireddy',
+      url: `${CANONICAL_ORIGIN}/about`,
+    },
+  };
+}
+
+function buildArticleNode({ g, canonicalUrl }) {
+  return {
+    '@type': 'Article',
+    headline: g.title,
+    description: g.summary,
+    url: canonicalUrl,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+    dateModified: CONTENT_META.lastmod || '2026-12-08',
+    inLanguage: 'en',
+    articleSection: g.category,
+    image: CANONICAL_IMAGE,
+    author: {
+      '@type': 'Person',
+      name: 'Raj Varshith Reddy Malgireddy',
+      url: `${CANONICAL_ORIGIN}/about`,
+    },
+    publisher: {
+      '@type': 'Person',
+      name: 'Raj Varshith Reddy Malgireddy',
+      url: `${CANONICAL_ORIGIN}/`,
+    },
+  };
+}
+
 function buildCalcDisclaimer(sub) {
   if (sub && FINANCIAL_CALCS.has(sub)) {
-    return `<p style="font-size:0.875rem;border-left:3px solid #f97316;padding-left:0.75rem;"><strong>Financial Disclaimer:</strong> Results are educational mathematical estimates based on standard amortization and compounding formulas. Actual lender rates, fees, escrow taxes, and regulations vary. Consult a licensed financial advisor before making borrowing or investment decisions.</p>`;
+    return `<p style="font-size:0.875rem;border-left:3px solid #f97316;padding-left:0.75rem;"><strong>Financial Disclaimer:</strong> Results are educational mathematical estimates based on standard amortization and compounding formulas. Actual lender rates, fees, escrow taxes, and regulations vary. Consult a licensed financial advisor before making borrowing or investment decisions. See our full <a href="/disclaimer" style="color:#f97316;">Disclaimer</a>.</p>`;
   }
   if (sub && HEALTH_CALCS.has(sub)) {
-    return `<p style="font-size:0.875rem;border-left:3px solid #10b981;padding-left:0.75rem;"><strong>Health &amp; Medical Disclaimer:</strong> Health calculations (BMI, BMR, TDEE, US Navy Body Fat, Ideal Weight) are general statistical estimates that do not account for individual body composition, medical history, or clinical conditions. Consult a qualified physician or registered dietitian for personalized medical advice.</p>`;
+    return `<p style="font-size:0.875rem;border-left:3px solid #10b981;padding-left:0.75rem;"><strong>Health &amp; Medical Disclaimer:</strong> Health calculations (adult BMI 20+, BMR, TDEE, US Navy Body Fat, Ideal Weight) are general educational estimates and do not constitute medical advice. Children and teens under 20 require age-and-sex percentile charts from a pediatrician. See our full <a href="/disclaimer" style="color:#f97316;">Disclaimer</a>.</p>`;
   }
-  return `<p style="font-size:0.875rem;border-left:3px solid #f97316;padding-left:0.75rem;"><strong>Educational Disclaimer:</strong> Financial and health calculators on rajvarshith.com provide mathematical estimates for informational purposes only and do not substitute for advice from licensed financial or medical professionals.</p>`;
+  return `<p style="font-size:0.875rem;border-left:3px solid #f97316;padding-left:0.75rem;"><strong>Educational Disclaimer:</strong> Calculations on rajvarshith.com provide mathematical estimates for informational purposes only. Review our <a href="/disclaimer" style="color:#f97316;">Disclaimer</a>.</p>`;
 }
 
 function resolveRouteSeo(pathname) {
@@ -310,181 +263,512 @@ function resolveRouteSeo(pathname) {
   const root = segments[0] || '';
   const sub = segments[1] || '';
 
+  // 1. Homepage
   if (segments.length === 0) {
     return {
       isKnownRoute: true,
+      isIndexable: true,
+      allowAds: true,
       canonicalUrl: `${CANONICAL_ORIGIN}/`,
-      title: 'rajvarshith.com | Online PDF, Audio & Calculator Studio',
-      description: 'All-in-one web workstation for PDF & Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators.',
+      title: 'rajvarshith.com | Online PDF, Image, Audio, Video & Calculator Studio',
+      description:
+        'All-in-one web workstation for PDF & Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators.',
       h1: 'Everything You Need to Edit, Convert & Compute',
+      mainHtml: HOME_SSR.mainHtml,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [buildWebsiteNode(), buildPersonNode()],
+      },
     };
   }
 
+  // 2. PDF Studio Hub & Tools
   if (root === 'pdf' && (!sub || (segments.length === 2 && VALID_PDF_TOOLS.has(sub)))) {
-    const label = sub ? formatSlug(sub) : null;
+    if (!sub) {
+      const hub = STUDIO_HUBS_SSR.pdf;
+      const canonicalUrl = `${CANONICAL_ORIGIN}/pdf`;
+      return {
+        isKnownRoute: true,
+        isIndexable: true,
+        allowAds: true,
+        canonicalUrl,
+        title: hub.title,
+        description: hub.description,
+        h1: hub.h1,
+        mainHtml: hub.mainHtml,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildSoftwareAppNode({
+              name: STUDIO_LABELS.pdf,
+              description: hub.description,
+              url: canonicalUrl,
+              applicationCategory: hub.appCategory,
+            }),
+            buildBreadcrumbNode([
+              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+              { name: STUDIO_LABELS.pdf, url: canonicalUrl },
+            ]),
+          ],
+        },
+      };
+    }
+
+    const flagship = FLAGSHIP_TOOLS_SSR.pdf[sub];
+    if (flagship) {
+      const canonicalUrl = `${CANONICAL_ORIGIN}/pdf/${sub}`;
+      return {
+        isKnownRoute: true,
+        isIndexable: true,
+        allowAds: true,
+        canonicalUrl,
+        title: flagship.title,
+        description: flagship.description,
+        h1: flagship.h1,
+        mainHtml: flagship.mainHtml,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildSoftwareAppNode({
+              name: flagship.name,
+              description: flagship.description,
+              url: canonicalUrl,
+              applicationCategory: flagship.appCategory || 'BusinessApplication',
+            }),
+            buildBreadcrumbNode([
+              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+              { name: STUDIO_LABELS.pdf, url: `${CANONICAL_ORIGIN}/pdf` },
+              { name: flagship.name, url: canonicalUrl },
+            ]),
+          ],
+        },
+      };
+    }
+
     if (sub === 'unlock') {
-      const desc = 'Decrypt a password-protected PDF document you own or are authorized to access using its valid current password over encrypted HTTPS with immediate file deletion.';
+      const desc =
+        'Export an unencrypted copy of a PDF document you own or are authorized to manage by supplying its valid existing password over encrypted TLS 1.3 HTTPS.';
       return {
         isKnownRoute: true,
+        isIndexable: false,
+        allowAds: false,
         canonicalUrl: `${CANONICAL_ORIGIN}/pdf/unlock`,
-        title: 'Decrypt PDF (With Known Password) | Authorized PDF Tool | rajvarshith.com',
+        title: 'Decrypt Own PDF (With Known Password) | rajvarshith.com',
         description: desc,
-        h1: 'Decrypt PDF (Authorized Use With Known Password)',
-        mainHtml: `<article class="seo-card"><h2>Authorized PDF Decryption (Known Password Required)</h2><p>${desc}</p><p><strong>Authorized Use Notice:</strong> This utility removes password protection strictly from PDF documents you own or have explicit permission to decrypt by supplying the valid current password. It does not crack, brute-force, or bypass unknown passwords. Files transmit over TLS 1.3 HTTPS for isolated QPDF decryption and are deleted immediately upon download completion.</p><p>Read more: <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">PDF Compression &amp; AES-256 Security Explained</a> &bull; <a href="/pdf" style="color:#f97316;">All 33 PDF Tools</a></p></article>`,
+        h1: 'Decrypt Own PDF (Known Password Required)',
+        mainHtml: `<article class="seo-card"><h2>Authorized Owner PDF Decryption</h2><p>${escapeHtml(desc)}</p><p><strong>Authorized Use Policy:</strong> This utility requires the document&rsquo;s existing valid password and is intended strictly for PDF files you own or are legally authorized to manage. Uploaded files transmit over TLS 1.3 HTTPS to isolated QPDF processing and are deleted immediately upon download completion.</p><p>Explore related documentation: <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">PDF Compression &amp; AES-256 Security Explained</a> &bull; <a href="/pdf" style="color:#f97316;">PDF &amp; Office Studio</a></p></article>`,
+        jsonLd: null,
       };
     }
-    if (sub === 'protect') {
-      const desc = 'Protect confidential PDF files with standards-compliant 256-bit AES password encryption over encrypted HTTPS with immediate file deletion after download.';
+
+    const secondary = SECONDARY_TOOL_META.pdf[sub];
+    const label = secondary?.name || formatSlug(sub);
+    const desc =
+      secondary?.description ||
+      `Use ${label} locally inside your web browser with zero server uploads and instant download.`;
+    return {
+      isKnownRoute: true,
+      isIndexable: false,
+      allowAds: false,
+      canonicalUrl: `${CANONICAL_ORIGIN}/pdf/${sub}`,
+      title: `${label} | PDF Tool | rajvarshith.com`,
+      description: desc,
+      h1: label,
+      mainHtml: `<article class="seo-card"><h2>${escapeHtml(label)}</h2><p>${escapeHtml(desc)}</p><p>This utility executes locally inside your browser tab memory so your PDF files never leave your device. Browse our flagship guides and studio hub for detailed technical walkthroughs: <a href="/pdf" style="color:#f97316;">PDF &amp; Office Studio</a> &bull; <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">PDF Compression &amp; Security Guide</a>.</p></article>`,
+      jsonLd: null,
+    };
+  }
+
+  // 3. Image Studio Hub & Tools
+  if (root === 'image' && (!sub || (segments.length === 2 && VALID_IMAGE_TOOLS.has(sub)))) {
+    if (!sub) {
+      const hub = STUDIO_HUBS_SSR.image;
+      const canonicalUrl = `${CANONICAL_ORIGIN}/image`;
       return {
         isKnownRoute: true,
-        canonicalUrl: `${CANONICAL_ORIGIN}/pdf/protect`,
-        title: 'Protect PDF (256-Bit AES Encryption) | Free Online PDF Tool | rajvarshith.com',
-        description: desc,
-        h1: 'Protect PDF With 256-Bit AES Password Encryption',
-        mainHtml: `<article class="seo-card"><h2>Standards-Compliant 256-Bit AES PDF Encryption</h2><p>${desc}</p><p>Encrypt bank statements, contracts, tax records, and identity files using QPDF 256-bit AES encryption. Files transmit over TLS 1.3 HTTPS to isolated temporary storage and are unlinked immediately once your protected PDF download completes.</p><p>Read more: <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">PDF Compression &amp; AES-256 Security Explained</a> &bull; <a href="/pdf" style="color:#f97316;">All 33 PDF Tools</a></p></article>`,
+        isIndexable: true,
+        allowAds: true,
+        canonicalUrl,
+        title: hub.title,
+        description: hub.description,
+        h1: hub.h1,
+        mainHtml: hub.mainHtml,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildSoftwareAppNode({
+              name: STUDIO_LABELS.image,
+              description: hub.description,
+              url: canonicalUrl,
+              applicationCategory: hub.appCategory,
+            }),
+            buildBreadcrumbNode([
+              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+              { name: STUDIO_LABELS.image, url: canonicalUrl },
+            ]),
+          ],
+        },
       };
     }
 
-    const desc = label
-      ? `Use ${label} online for free—executes 100% locally inside your browser with zero file uploads and instant download.`
-      : '33 free online PDF & Office tools: 31 tools run 100% locally in your browser (merge, split, compress, OCR, sign, Word/Excel/PPT), plus encrypted HTTPS AES-256 Protect & Authorized Unlock.';
+    const flagship = FLAGSHIP_TOOLS_SSR.image[sub];
+    if (flagship) {
+      const canonicalUrl = `${CANONICAL_ORIGIN}/image/${sub}`;
+      return {
+        isKnownRoute: true,
+        isIndexable: true,
+        allowAds: true,
+        canonicalUrl,
+        title: flagship.title,
+        description: flagship.description,
+        h1: flagship.h1,
+        mainHtml: flagship.mainHtml,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildSoftwareAppNode({
+              name: flagship.name,
+              description: flagship.description,
+              url: canonicalUrl,
+              applicationCategory: flagship.appCategory || 'MultimediaApplication',
+            }),
+            buildBreadcrumbNode([
+              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+              { name: STUDIO_LABELS.image, url: `${CANONICAL_ORIGIN}/image` },
+              { name: flagship.name, url: canonicalUrl },
+            ]),
+          ],
+        },
+      };
+    }
+
+    const secondary = SECONDARY_TOOL_META.image[sub];
+    const label = secondary?.name || formatSlug(sub);
+    const desc =
+      secondary?.description ||
+      `Free browser-local ${label} utility powered by HTML5 Canvas with instant live preview and zero uploads.`;
     return {
       isKnownRoute: true,
-      canonicalUrl: `${CANONICAL_ORIGIN}${clean}`,
-      title: label
-        ? `${label} | Free Online PDF Tool | rajvarshith.com`
-        : 'PDF & Office Studio (33 Free Online PDF Tools) | rajvarshith.com',
+      isIndexable: false,
+      allowAds: false,
+      canonicalUrl: `${CANONICAL_ORIGIN}/image/${sub}`,
+      title: `${label} | Image Studio | rajvarshith.com`,
       description: desc,
-      h1: label ? `${label}: Browser-Local PDF Tool` : 'PDF & Office Workstation (33 Free Tools)',
-      mainHtml: `<article class="seo-card"><h2>${label || 'Complete Privacy-Focused PDF &amp; Office Suite'}</h2><p>${desc}</p><p>${label ? `${label} processes documents strictly inside your browser tab memory without uploading files to external servers.` : '31 of 33 PDF &amp; Office tools—including Merge, Split, Compress, Repair, Sign, Redact, Tesseract OCR, and Word/Excel/PowerPoint conversions—run 100% locally in your browser. Standards-compliant 256-bit AES Protect PDF and Authorized Unlock PDF (with known password) execute over encrypted HTTPS and delete files immediately after download.'}</p><p>Explore our technical guide: <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">Lossless PDF Compression &amp; AES-256 Encryption Explained</a> &bull; <a href="/pdf" style="color:#f97316;">Browse All 33 PDF Tools</a></p></article>`,
+      h1: label,
+      mainHtml: `<article class="seo-card"><h2>${escapeHtml(label)}</h2><p>${escapeHtml(desc)}</p><p>Executes 100% locally inside your browser HTML5 Canvas without uploading photographs to any server. Explore <a href="/image" style="color:#f97316;">Image Studio</a> or read <a href="/guides/target-kb-exam-photos" style="color:#f97316;">Biometric Photos &amp; Target KB Compression</a>.</p></article>`,
+      jsonLd: null,
     };
   }
 
-  if (root === 'image' && (!sub || (segments.length === 2 && VALID_IMAGE_TOOLS.has(sub)))) {
-    const label = sub ? formatSlug(sub) : null;
-    const desc = label
-      ? `Free online ${label} tool executing 100% locally inside your browser HTML5 Canvas with instant previews and zero server uploads.`
-      : '22 free browser-local image tools: compress images to exact 20KB/50KB limits, create 300 DPI biometric passport photos, merge photo & signature, remove backgrounds, and strip EXIF metadata.';
-    return {
-      isKnownRoute: true,
-      canonicalUrl: `${CANONICAL_ORIGIN}${clean}`,
-      title: label
-        ? `${label} | Free Online Image Tool | rajvarshith.com`
-        : 'Image Studio (22 Free Browser-Local Photo & Passport Tools) | rajvarshith.com',
-      description: desc,
-      h1: label ? `${label}: Client-Side Image Studio` : 'Image Studio & Document Preparation (22 Tools)',
-      mainHtml: `<article class="seo-card"><h2>${label || 'Biometric Passport Photos &amp; Target KB Image Studio'}</h2><p>${desc}</p><p>Powered 100% locally by HTML5 Canvas, Image Studio performs iterative binary-search compression for strict 20KB, 50KB, and 100KB recruitment portal limits, creates 300 DPI India/US/UK/EU passport photos with Name &amp; Date of Photo banners, cuts out transparent PNG backgrounds, redacts sensitive IDs, and removes embedded GPS EXIF metadata without uploading your photos.</p><p>Read our technical guide: <a href="/guides/target-kb-exam-photos" style="color:#f97316;">How Biometric Passport Photos &amp; Target KB Limits Work</a> &bull; <a href="/image" style="color:#f97316;">Browse All 22 Image Tools</a></p></article>`,
-    };
-  }
-
+  // 4. Audio Studio Hub & Non-Indexable Sub-Tabs
   if (root === 'audio' && (!sub || (segments.length === 2 && VALID_AUDIO_TABS.has(sub)))) {
-    const label = sub ? formatSlug(sub) : null;
-    const desc = 'Cut audio waveforms with millisecond accuracy, convert MP3/WAV/FLAC/AAC/OPUS up to 320 kbps, apply EQ & soft limiting, merge tracks, and extract audio from video (up to 95 MB; temp files purged within 30 min).';
+    if (!sub) {
+      const hub = STUDIO_HUBS_SSR.audio;
+      const canonicalUrl = `${CANONICAL_ORIGIN}/audio`;
+      return {
+        isKnownRoute: true,
+        isIndexable: true,
+        allowAds: true,
+        canonicalUrl,
+        title: hub.title,
+        description: hub.description,
+        h1: hub.h1,
+        mainHtml: hub.mainHtml,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildSoftwareAppNode({
+              name: STUDIO_LABELS.audio,
+              description: hub.description,
+              url: canonicalUrl,
+              applicationCategory: hub.appCategory,
+            }),
+            buildBreadcrumbNode([
+              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+              { name: STUDIO_LABELS.audio, url: canonicalUrl },
+            ]),
+          ],
+        },
+      };
+    }
+
+    const tab = AUDIO_TAB_META[sub];
     return {
       isKnownRoute: true,
-      canonicalUrl: `${CANONICAL_ORIGIN}${clean}`,
-      title: label
-        ? `Audio ${label} | Studio Audio Suite | rajvarshith.com`
-        : 'Audio Editor | Free Waveform Trimmer & 320 kbps Converter | rajvarshith.com',
-      description: desc,
-      h1: label ? `Audio ${label}: Pro Audio Workstation` : 'Pro Audio Editor & 320 kbps Format Converter',
-      mainHtml: `<article class="seo-card"><h2>${label ? `Audio ${label}` : 'Waveform Editor, 320 kbps Converter &amp; Audio Effects'}</h2><p>${desc}</p><p>Preview waveforms locally with the Web Audio API, then run studio FFmpeg encoding over encrypted HTTPS for 320 kbps MP3, uncompressed WAV PCM, FLAC, AAC, or OPUS exports, EBU R128 loudness normalization (-14 LUFS), and soft-limited volume boosting. Temporary workspace files are automatically purged within 30 minutes.</p><p>Related guide: <a href="/guides/audio-bitrates-and-waveform-editing" style="color:#f97316;">MP3 320 kbps vs WAV vs FLAC Explained</a> &bull; <a href="/audio" style="color:#f97316;">Audio Studio</a></p></article>`,
+      isIndexable: false,
+      allowAds: false,
+      canonicalUrl: `${CANONICAL_ORIGIN}/audio/${sub}`,
+      title: tab.title,
+      description: tab.description,
+      h1: tab.h1,
+      mainHtml: `<article class="seo-card"><h2>${escapeHtml(tab.h1)}</h2><p>${escapeHtml(tab.description)}</p><p>Audio Studio pairs local Web Audio waveform previews with encrypted HTTPS FFmpeg processing (up to 95 MB per file; temporary files automatically purged within 30 minutes). Visit the main <a href="/audio" style="color:#f97316;">Audio Studio</a> or read our <a href="/guides/audio-bitrates-and-waveform-editing" style="color:#f97316;">Audio Bitrates &amp; Waveform Editing Guide</a>.</p></article>`,
+      jsonLd: null,
     };
   }
 
+  // 5. Video Studio Hub
   if (root === 'video' && segments.length === 1) {
-    const desc = 'Trim video clips, reframe widescreen footage into 9:16 vertical Shorts and Reels, convert to MP4/WebM/GIF, compress, and extract audio over encrypted HTTPS (up to 95 MB; auto-purged within 30 min).';
+    const hub = STUDIO_HUBS_SSR.video;
+    const canonicalUrl = `${CANONICAL_ORIGIN}/video`;
     return {
       isKnownRoute: true,
-      canonicalUrl: `${CANONICAL_ORIGIN}/video`,
-      title: 'Video Studio | Free Online Video Trimmer & 9:16 Shorts Cropper | rajvarshith.com',
-      description: desc,
-      h1: 'Video Studio: Trimmer, 9:16 Shorts Reframer & GIF Converter',
-      mainHtml: `<article class="seo-card"><h2>Online Video Trimmer, 9:16 Shorts Cropper &amp; Format Converter</h2><p>${desc}</p><p>Step frame-by-frame, reframe 16:9 landscape footage into 9:16 vertical video using horizontal pan, blurred Gaussian backdrops, or letterboxing with even-pixel H.264 alignment, and export crisp MP4, WebM VP9, or animated GIF clips. Temporary uploads and renders are automatically purged within 30 minutes.</p><p>Related guide: <a href="/guides/vertical-video-9-16-shorts-guide" style="color:#f97316;">Reframing Landscape Footage for 9:16 Vertical Shorts</a></p></article>`,
+      isIndexable: true,
+      allowAds: true,
+      canonicalUrl,
+      title: hub.title,
+      description: hub.description,
+      h1: hub.h1,
+      mainHtml: hub.mainHtml,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          buildSoftwareAppNode({
+            name: STUDIO_LABELS.video,
+            description: hub.description,
+            url: canonicalUrl,
+            applicationCategory: hub.appCategory,
+          }),
+          buildBreadcrumbNode([
+            { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+            { name: STUDIO_LABELS.video, url: canonicalUrl },
+          ]),
+        ],
+      },
     };
   }
 
+  // 6. Media Hub
   if (root === 'media' && segments.length === 1) {
-    const desc = 'Unified multimedia workstation for precision waveform audio cutting, 320 kbps format conversion, video trimming, and 9:16 vertical Shorts reframing.';
+    const hub = STUDIO_HUBS_SSR.media;
+    const canonicalUrl = `${CANONICAL_ORIGIN}/media`;
     return {
       isKnownRoute: true,
-      canonicalUrl: `${CANONICAL_ORIGIN}/media`,
-      title: 'Audio & Video Media Studio | rajvarshith.com',
-      description: desc,
-      h1: 'Audio & Video Media Production Suite',
-      mainHtml: `<article class="seo-card"><h2>Audio &amp; Video Production Suite</h2><p>${desc}</p><p>Switch seamlessly between our <a href="/video" style="color:#f97316;">Video Studio</a> and <a href="/audio" style="color:#f97316;">Audio Editor</a> to trim clips, extract soundtracks, apply EQ and loudness normalization, or export 320 kbps audio. Files up to 95 MB process over encrypted HTTPS via FFmpeg and automatically purge within 30 minutes.</p></article>`,
+      isIndexable: true,
+      allowAds: true,
+      canonicalUrl,
+      title: hub.title,
+      description: hub.description,
+      h1: hub.h1,
+      mainHtml: hub.mainHtml,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          buildSoftwareAppNode({
+            name: STUDIO_LABELS.media,
+            description: hub.description,
+            url: canonicalUrl,
+            applicationCategory: hub.appCategory,
+          }),
+          buildBreadcrumbNode([
+            { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+            { name: STUDIO_LABELS.media, url: canonicalUrl },
+          ]),
+        ],
+      },
     };
   }
 
+  // 7. Calculator Studio Hub & Tools
   if (root === 'calc' && (!sub || (segments.length === 2 && VALID_CALC_TOOLS.has(sub)))) {
-    const label = sub ? formatSlug(sub) : null;
-    const desc = label
-      ? `Accurate browser-local ${label} calculator built on published mathematical, financial, and clinical formulas.`
-      : '22 precision browser-local calculators for mortgages, loan EMIs, compound interest, BMI, calories, body fat, fractions, statistics, unit conversions, and scientific math.';
+    if (!sub) {
+      const hub = STUDIO_HUBS_SSR.calc;
+      const canonicalUrl = `${CANONICAL_ORIGIN}/calc`;
+      return {
+        isKnownRoute: true,
+        isIndexable: true,
+        allowAds: true,
+        canonicalUrl,
+        title: hub.title,
+        description: hub.description,
+        h1: hub.h1,
+        mainHtml: hub.mainHtml,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildSoftwareAppNode({
+              name: STUDIO_LABELS.calc,
+              description: hub.description,
+              url: canonicalUrl,
+              applicationCategory: hub.appCategory,
+            }),
+            buildBreadcrumbNode([
+              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+              { name: STUDIO_LABELS.calc, url: canonicalUrl },
+            ]),
+          ],
+        },
+      };
+    }
+
+    const flagship = FLAGSHIP_TOOLS_SSR.calc[sub];
+    if (flagship) {
+      const canonicalUrl = `${CANONICAL_ORIGIN}/calc/${sub}`;
+      return {
+        isKnownRoute: true,
+        isIndexable: true,
+        allowAds: true,
+        canonicalUrl,
+        title: flagship.title,
+        description: flagship.description,
+        h1: flagship.h1,
+        mainHtml: flagship.mainHtml,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildSoftwareAppNode({
+              name: flagship.name,
+              description: flagship.description,
+              url: canonicalUrl,
+              applicationCategory: flagship.appCategory || 'UtilitiesApplication',
+            }),
+            buildBreadcrumbNode([
+              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+              { name: STUDIO_LABELS.calc, url: `${CANONICAL_ORIGIN}/calc` },
+              { name: flagship.name, url: canonicalUrl },
+            ]),
+          ],
+        },
+      };
+    }
+
+    const secondary = SECONDARY_TOOL_META.calc[sub];
+    const label = secondary?.name || `${formatSlug(sub)} Calculator`;
+    const desc =
+      secondary?.description ||
+      `Browser-local ${label} built on published mathematical, financial, and clinical formulas.`;
     return {
       isKnownRoute: true,
-      canonicalUrl: `${CANONICAL_ORIGIN}${clean}`,
-      title: label
-        ? `${label} Calculator | Free Online Calculator | rajvarshith.com`
-        : 'Calculator Studio | Financial, Health & Scientific Calculators | rajvarshith.com',
+      isIndexable: false,
+      allowAds: false,
+      canonicalUrl: `${CANONICAL_ORIGIN}/calc/${sub}`,
+      title: `${label} | Calculator Studio | rajvarshith.com`,
       description: desc,
-      h1: label ? `${label} Calculator` : 'Financial, Health & Scientific Calculator Studio',
-      mainHtml: `<article class="seo-card"><h2>${label ? `${label} Calculator` : '22 Precision Calculators Across 5 Categories'}</h2><p>${desc}</p><p>All calculations run 100% locally inside your browser using published equations: fixed French mortgage and EMI amortization, dealer trade-in auto loan math, compound growth, WHO BMI, Mifflin-St Jeor BMR, US Navy body fat percentage, Euclidean GCD fractions, sample variance, cryptographic RNG, and unit conversions.</p>${buildCalcDisclaimer(sub)}<p>Formula breakdown: <a href="/guides/mortgage-amortization-and-compound-interest" style="color:#f97316;">Mortgage Amortization &amp; Compound Interest Math Explained</a> &bull; <a href="/calc" style="color:#f97316;">All 22 Calculators</a></p></article>`,
+      h1: label,
+      mainHtml: `<article class="seo-card"><h2>${escapeHtml(label)}</h2><p>${escapeHtml(desc)}</p>${buildCalcDisclaimer(sub)}<p>Browse all tools in <a href="/calc" style="color:#f97316;">Calculator Studio</a> or explore our <a href="/guides" style="color:#f97316;">Technical Guides</a>.</p></article>`,
+      jsonLd: null,
     };
   }
 
+  // 8. Guides Index & 15 Full Articles
   if (root === 'guides') {
     if (!sub && segments.length === 1) {
-      const links = Object.entries(VALID_GUIDE_META)
-        .map(([slug, m]) => `<li style="margin-bottom:0.85rem;"><a href="/guides/${slug}" style="color:#f97316;font-weight:700;">${m.title}</a><p style="margin:0.25rem 0 0;">${m.summary}</p></li>`)
-        .join('');
+      const canonicalUrl = `${CANONICAL_ORIGIN}/guides`;
       return {
         isKnownRoute: true,
-        canonicalUrl: `${CANONICAL_ORIGIN}/guides`,
-        title: 'Technical Guides & Documentation | rajvarshith.com',
-        description: 'Step-by-step documentation covering biometric exam photos, lossless PDF compression, 320 kbps audio mastering, 9:16 vertical video, privacy architecture, and financial formulas.',
-        h1: 'Technical Guides, Tutorials & Best Practices',
-        mainHtml: `<article class="seo-card"><h2>Engineering Documentation Library (6 Guides)</h2><p>Original technical walkthroughs explaining the math, file formats, encoding settings, and privacy architecture behind our tools.</p><ul style="padding-left:1.25rem;">${links}</ul></article>`,
+        isIndexable: true,
+        allowAds: true,
+        canonicalUrl,
+        title: GUIDES_INDEX_SSR.title,
+        description: GUIDES_INDEX_SSR.description,
+        h1: GUIDES_INDEX_SSR.h1,
+        mainHtml: GUIDES_INDEX_SSR.mainHtml,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'CollectionPage',
+              name: GUIDES_INDEX_SSR.h1,
+              description: GUIDES_INDEX_SSR.description,
+              url: canonicalUrl,
+              isPartOf: { '@id': `${CANONICAL_ORIGIN}/#website` },
+            },
+            buildBreadcrumbNode([
+              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+              { name: 'Technical Guides', url: canonicalUrl },
+            ]),
+          ],
+        },
       };
     }
-    if (sub && segments.length === 2 && VALID_GUIDE_META[sub]) {
-      const g = VALID_GUIDE_META[sub];
+
+    if (sub && segments.length === 2 && GUIDE_ARTICLES_SSR[sub]) {
+      const g = GUIDE_ARTICLES_SSR[sub];
+      const canonicalUrl = `${CANONICAL_ORIGIN}/guides/${sub}`;
       return {
         isKnownRoute: true,
-        canonicalUrl: `${CANONICAL_ORIGIN}/guides/${sub}`,
+        isIndexable: true,
+        allowAds: true,
+        canonicalUrl,
         title: `${g.title} | rajvarshith.com`,
         description: g.summary,
         h1: g.title,
-        mainHtml: g.body,
+        mainHtml: g.mainHtml,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            buildArticleNode({ g, canonicalUrl }),
+            buildBreadcrumbNode([
+              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+              { name: 'Technical Guides', url: `${CANONICAL_ORIGIN}/guides` },
+              { name: g.title, url: canonicalUrl },
+            ]),
+          ],
+        },
       };
     }
   }
 
-  if (LEGAL_PAGE_META[root] && segments.length === 1) {
-    const m = LEGAL_PAGE_META[root];
+  // 9. Legal & Trust Pages (6 routes: /about keeps AdSense; /contact, /privacy-policy, /terms, /security, /disclaimer strip AdSense)
+  if (segments.length === 1 && LEGAL_PAGES_SSR[root]) {
+    const m = LEGAL_PAGES_SSR[root];
+    const canonicalUrl = `${CANONICAL_ORIGIN}/${root}`;
+    const isAbout = root === 'about';
     return {
       isKnownRoute: true,
-      canonicalUrl: `${CANONICAL_ORIGIN}/${root}`,
+      isIndexable: true,
+      allowAds: isAbout,
+      canonicalUrl,
       title: m.title,
       description: m.description,
       h1: m.h1,
-      mainHtml: m.body,
+      mainHtml: m.mainHtml,
+      jsonLd: isAbout
+        ? {
+            '@context': 'https://schema.org',
+            '@graph': [
+              buildWebsiteNode(),
+              buildPersonNode(),
+              buildBreadcrumbNode([
+                { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+                { name: 'About Us', url: canonicalUrl },
+              ]),
+            ],
+          }
+        : {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'WebPage',
+                name: m.h1,
+                description: m.description,
+                url: canonicalUrl,
+              },
+              buildBreadcrumbNode([
+                { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+                { name: m.h1, url: canonicalUrl },
+              ]),
+            ],
+          },
     };
   }
 
-  // True 404 for unknown routes (no homepage canonical, noindex, AdSense script stripped)
+  // 10. True 404 (noindex, no canonical, no og:url, AdSense stripped)
   return {
     isKnownRoute: false,
+    isIndexable: false,
+    allowAds: false,
     canonicalUrl: null,
     title: 'Page Not Found (404) | rajvarshith.com',
-    description: 'The requested page could not be found on rajvarshith.com. Browse our PDF, Image, Audio, Video, and Calculator workstations or Technical Guides.',
+    description:
+      'The requested page could not be found on rajvarshith.com. Browse our PDF, Image, Audio, Video, and Calculator studios or Technical Guides.',
     h1: '404 — Page Not Found',
-    mainHtml: `<article class="seo-card"><h2>We Couldn&rsquo;t Find That Page</h2><p>The URL you requested does not match an active tool, guide, or documentation page on rajvarshith.com. Use one of the links below to jump directly to a studio:</p><ul style="padding-left:1.25rem;"><li><a href="/" style="color:#f97316;font-weight:700;">Home Dashboard</a></li><li><a href="/pdf" style="color:#f97316;">PDF &amp; Office Studio (33 Tools)</a></li><li><a href="/image" style="color:#f97316;">Image Studio (22 Tools)</a></li><li><a href="/audio" style="color:#f97316;">Audio Studio</a> &amp; <a href="/video" style="color:#f97316;">Video Studio</a></li><li><a href="/calc" style="color:#f97316;">Calculator Studio (22 Calculators)</a></li><li><a href="/guides" style="color:#f97316;">Technical Guides &amp; Documentation</a></li></ul></article>`,
+    mainHtml: `<article class="seo-card"><h2>We Couldn&rsquo;t Find That Page</h2><p>The URL you requested does not match an active workstation, tool, guide, or documentation page on rajvarshith.com. Use one of the links below to navigate to an active section:</p><ul style="padding-left:1.25rem;"><li><a href="/" style="color:#f97316;font-weight:700;">Home Dashboard</a></li><li><a href="/pdf" style="color:#f97316;">PDF &amp; Office Studio</a></li><li><a href="/image" style="color:#f97316;">Image Studio</a></li><li><a href="/audio" style="color:#f97316;">Audio Studio</a> &amp; <a href="/video" style="color:#f97316;">Video Studio</a></li><li><a href="/calc" style="color:#f97316;">Calculator Studio</a></li><li><a href="/guides" style="color:#f97316;">Technical Guides &amp; Documentation</a></li><li><a href="/about" style="color:#f97316;">About rajvarshith.com</a></li></ul></article>`,
+    jsonLd: null,
   };
 }
 
 /**
- * Computes single-pass canonical redirect URL (or null if already canonical)
+ * Computes single-pass canonical 301 redirect URL (or null if already canonical)
  */
 function computeCanonicalRedirect(requestUrl) {
   const url = new URL(requestUrl);
@@ -498,33 +782,29 @@ function computeCanonicalRedirect(requestUrl) {
 
   const lowerRawPath = url.pathname.toLowerCase();
   const isIndexHtml = lowerRawPath === '/index.html';
-  const isStaticAsset = !isIndexHtml && (lowerRawPath.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(url.pathname));
+  const isStaticAsset =
+    !isIndexHtml && (lowerRawPath.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(url.pathname));
 
   if (isIndexHtml) {
     url.pathname = '/';
   } else if (!isStaticAsset) {
     let targetPath = url.pathname;
 
-    // Strip trailing slash on non-root page paths
     if (targetPath.length > 1 && targetPath.endsWith('/')) {
       targetPath = targetPath.replace(/\/+$/, '') || '/';
     }
 
-    // Enforce lowercase canonical paths
     targetPath = targetPath.toLowerCase();
 
-    // Exact alias normalization
     if (EXACT_ROUTE_ALIASES[targetPath]) {
       targetPath = EXACT_ROUTE_ALIASES[targetPath];
     } else {
-      // Prefix alias normalization (e.g. /pdf-tools/merge -> /pdf/merge, /calculators/mortgage -> /calc/mortgage)
       for (const [prefix, replacement] of PREFIX_ROUTE_ALIASES) {
         if (targetPath.startsWith(prefix)) {
           targetPath = replacement + targetPath.slice(prefix.length);
           break;
         }
       }
-      // Handle post-prefix exact aliases (e.g. /audio-studio/trim -> /audio/trim -> /audio)
       if (EXACT_ROUTE_ALIASES[targetPath]) {
         targetPath = EXACT_ROUTE_ALIASES[targetPath];
       }
@@ -583,17 +863,36 @@ export default {
       }
     }
 
-    // 3. Fetch static frontend asset / SPA fallback shell
-    const assetResponse = await env.ASSETS.fetch(request);
-    const contentType = assetResponse.headers.get('content-type') || '';
+    // 3. Fetch static frontend asset / explicit SPA shell fallback for non-file routes
+    const lowerPath = url.pathname.toLowerCase();
+    const isStaticAssetPath =
+      lowerPath.startsWith('/assets/') ||
+      (lowerPath !== '/index.html' && /\.[a-z0-9]+$/i.test(url.pathname));
 
+    let assetResponse = await env.ASSETS.fetch(request);
+
+    if (
+      !isStaticAssetPath &&
+      assetResponse.status === 404 &&
+      (request.method === 'GET' || request.method === 'HEAD')
+    ) {
+      const shellUrl = new URL('/index.html', request.url);
+      assetResponse = await env.ASSETS.fetch(
+        new Request(shellUrl.toString(), {
+          method: request.method,
+          headers: { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
+        })
+      );
+    }
+
+    const contentType = assetResponse.headers.get('content-type') || '';
     if (assetResponse.status !== 200 || !contentType.includes('text/html')) {
       return assetResponse;
     }
 
-    // 4. Inject route-specific SEO tags, OG/Twitter metadata, and semantic HTML
+    // 4. Inject route-specific SEO metadata, JSON-LD, full SSR content, and AdSense/robots guardrails
     const seo = resolveRouteSeo(url.pathname);
-    const ogUrl = seo.canonicalUrl || `${CANONICAL_ORIGIN}${url.pathname}`;
+    let hasAdsenseAccountMeta = false;
 
     const rewritten = new HTMLRewriter()
       .on('title', {
@@ -617,7 +916,11 @@ export default {
       })
       .on('meta[property="og:url"]', {
         element(el) {
-          el.setAttribute('content', ogUrl);
+          if (seo.isKnownRoute && seo.canonicalUrl) {
+            el.setAttribute('content', seo.canonicalUrl);
+          } else {
+            el.remove();
+          }
         },
       })
       .on('meta[property="og:title"]', {
@@ -650,10 +953,25 @@ export default {
           el.setAttribute('content', CANONICAL_IMAGE);
         },
       })
+      .on('meta[name="robots"]', {
+        element(el) {
+          el.remove();
+        },
+      })
       .on('script[src*="googlesyndication.com"]', {
         element(el) {
-          if (!seo.isKnownRoute) {
+          if (!seo.allowAds) {
             el.remove();
+          }
+        },
+      })
+      .on('meta[name="google-adsense-account"]', {
+        element(el) {
+          if (!seo.allowAds) {
+            el.remove();
+          } else {
+            hasAdsenseAccountMeta = true;
+            el.setAttribute('content', ADSENSE_ACCOUNT);
           }
         },
       })
@@ -674,20 +992,58 @@ export default {
           }
         },
       })
+      .on('footer#seo-footer nav', {
+        element(el) {
+          el.setInnerContent(
+            `<a href="/guides" style="color:#f97316;text-decoration:none;">Guides</a>` +
+              `<a href="/about" style="color:#f97316;text-decoration:none;">About Us</a>` +
+              `<a href="/contact" style="color:#f97316;text-decoration:none;">Contact</a>` +
+              `<a href="/privacy-policy" style="color:#f97316;text-decoration:none;">Privacy Policy</a>` +
+              `<a href="/terms" style="color:#f97316;text-decoration:none;">Terms of Service</a>` +
+              `<a href="/security" style="color:#f97316;text-decoration:none;">Security</a>` +
+              `<a href="/disclaimer" style="color:#f97316;text-decoration:none;">Disclaimer</a>` +
+              `<a href="mailto:rajvarshithreddy@gmail.com" style="color:#f97316;text-decoration:none;">rajvarshithreddy@gmail.com</a>`,
+            { html: true }
+          );
+        },
+      })
       .on('head', {
         element(el) {
-          if (!seo.isKnownRoute) {
-            el.append('<meta name="robots" content="noindex, follow" />', { html: true });
-          }
+          el.onEndTag((endTag) => {
+            let extra = '';
+            if (seo.allowAds && !hasAdsenseAccountMeta) {
+              extra += `<meta name="google-adsense-account" content="${ADSENSE_ACCOUNT}" />`;
+            }
+            if (!seo.isKnownRoute || !seo.isIndexable) {
+              extra += '<meta name="robots" content="noindex, follow" />';
+            } else {
+              extra += '<meta name="robots" content="index, follow" />';
+            }
+            if (seo.jsonLd) {
+              extra += `<script type="application/ld+json">${safeJsonLd(seo.jsonLd)}</script>`;
+            }
+            if (extra) {
+              endTag.before(extra, { html: true });
+            }
+          });
         },
       })
       .transform(assetResponse);
 
     const finalHeaders = new Headers(rewritten.headers);
+    finalHeaders.set('X-Content-Type-Options', 'nosniff');
+    finalHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
     if (seo.isKnownRoute && seo.canonicalUrl) {
       finalHeaders.set('Link', `<${seo.canonicalUrl}>; rel="canonical"`);
     } else {
       finalHeaders.delete('Link');
+    }
+
+    if (!seo.isKnownRoute || !seo.isIndexable) {
+      finalHeaders.set('X-Robots-Tag', 'noindex, follow');
+    } else {
+      finalHeaders.delete('X-Robots-Tag');
     }
 
     return new Response(rewritten.body, {

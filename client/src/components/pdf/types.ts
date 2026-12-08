@@ -327,8 +327,8 @@ export const PDF_TOOLS: ToolMeta[] = [
   },
   {
     key: 'unlock',
-    title: 'Unlock PDF',
-    shortDesc: 'Decrypt a PDF document you own or are authorized to access using its current password.',
+    title: 'Decrypt Own PDF',
+    shortDesc: 'Save an unencrypted copy of a PDF you own or are authorized to manage using its existing password.',
     category: 'security',
     badgeColor: 'bg-pink-600',
     iconName: 'Unlock',

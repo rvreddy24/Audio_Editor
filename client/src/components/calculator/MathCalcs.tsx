@@ -206,7 +206,7 @@ export const MathCalcs: React.FC<MathCalcsProps> = ({ toolKey, onBack }) => {
               <Percent className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Percentage Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Percentage Calculator</h1>
               <p className="text-xs text-slate-500">Calculate percentage fractions, discounts, and percentage changes.</p>
             </div>
           </div>
@@ -325,7 +325,7 @@ export const MathCalcs: React.FC<MathCalcsProps> = ({ toolKey, onBack }) => {
               <Hash className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Fraction Calculator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Fraction Calculator</h1>
               <p className="text-xs text-slate-500">Perform fraction operations with step-by-step simplification.</p>
             </div>
           </div>
@@ -444,7 +444,7 @@ export const MathCalcs: React.FC<MathCalcsProps> = ({ toolKey, onBack }) => {
               <Hash className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Standard Deviation & Statistics</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Standard Deviation & Statistics</h1>
               <p className="text-xs text-slate-500">Calculate sample and population standard deviation, variance, mean, and range.</p>
             </div>
           </div>
@@ -527,7 +527,7 @@ export const MathCalcs: React.FC<MathCalcsProps> = ({ toolKey, onBack }) => {
               <Hash className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Random Number Generator</h2>
+              <h1 className="text-xl font-bold text-slate-900 dark:text-white">Random Number Generator</h1>
               <p className="text-xs text-slate-500">Generate cryptographically fair numbers within any lower and upper bounds.</p>
             </div>
           </div>

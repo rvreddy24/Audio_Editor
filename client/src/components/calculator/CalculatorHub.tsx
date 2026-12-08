@@ -23,9 +23,20 @@ import { EverydayCalcs } from './EverydayCalcs';
 interface CalculatorHubProps {
   activeCalc: CalculatorKey;
   onSelectCalc: (key: CalculatorKey) => void;
+  onOpenDisclaimer?: () => void;
 }
 
-export const CalculatorHub: React.FC<CalculatorHubProps> = ({ activeCalc, onSelectCalc }) => {
+export const CalculatorHub: React.FC<CalculatorHubProps> = ({
+  activeCalc,
+  onSelectCalc,
+  onOpenDisclaimer,
+}) => {
+  const handleDisclaimerClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (onOpenDisclaimer && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+      e.preventDefault();
+      onOpenDisclaimer();
+    }
+  };
   const [selectedCategory, setSelectedCategory] = useState<CalcCategory>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -137,11 +148,21 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({ activeCalc, onSele
           'retirement',
           'salary',
         ].includes(activeCalc) && (
-          <FinancialCalcs toolKey={activeCalc} onBack={() => onSelectCalc('home')} />
+          <FinancialCalcs
+            toolKey={activeCalc}
+            onBack={() => onSelectCalc('home')}
+            onOpenDisclaimer={onOpenDisclaimer}
+          />
         )}
         {['bmi', 'calorie', 'body-fat', 'bmr', 'ideal-weight', 'pace'].includes(
           activeCalc
-        ) && <HealthCalcs toolKey={activeCalc} onBack={() => onSelectCalc('home')} />}
+        ) && (
+          <HealthCalcs
+            toolKey={activeCalc}
+            onBack={() => onSelectCalc('home')}
+            onOpenDisclaimer={onOpenDisclaimer}
+          />
+        )}
         {['percentage', 'fraction', 'statistics', 'random'].includes(activeCalc) && (
           <MathCalcs toolKey={activeCalc} onBack={() => onSelectCalc('home')} />
         )}
@@ -152,7 +173,14 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({ activeCalc, onSele
           <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
           <p>
             <strong className="text-slate-800 dark:text-slate-100">Educational &amp; Informational Disclaimer:</strong>{' '}
-            All calculator results run 100% locally in your browser for estimation and educational purposes only. Outputs do not constitute financial, investment, tax, legal, or medical advice.
+            All calculator results run 100% locally in your browser for estimation and educational purposes only. Outputs do not constitute financial, investment, tax, legal, or medical advice.{' '}
+            <a
+              href="/disclaimer"
+              onClick={handleDisclaimerClick}
+              className="font-semibold text-orange-600 dark:text-orange-400 underline underline-offset-2 hover:text-orange-700"
+            >
+              Read full Disclaimer
+            </a>
           </p>
         </div>
       </div>
@@ -271,7 +299,14 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({ activeCalc, onSele
         <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
         <div>
           <strong className="font-bold">Financial &amp; Health Estimation Notice: </strong>
-          All 22 calculators run 100% locally in your browser using standard published formulas for educational and planning estimates only. Financial tools do not account for individualized lender APRs, closing costs, PMI, or local tax law; health tools (BMI, BMR, calorie, and body-fat formulas) do not replace clinical diagnosis. Consult a licensed financial advisor, CPA, or qualified healthcare professional before making financial or medical decisions.
+          All 22 calculators run 100% locally in your browser using standard published formulas for educational and planning estimates only. Financial tools do not account for individualized lender APRs, closing costs, PMI, or local tax law; health tools (adult BMI, BMR, calorie, and body-fat formulas) do not replace clinical diagnosis. Consult a licensed financial advisor, CPA, or qualified healthcare professional before making financial or medical decisions.{' '}
+          <a
+            href="/disclaimer"
+            onClick={handleDisclaimerClick}
+            className="font-bold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-100"
+          >
+            View full Medical &amp; Financial Disclaimer
+          </a>
         </div>
       </div>
 

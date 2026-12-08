@@ -83,7 +83,7 @@ export const PdfToPdfaWorkspace: React.FC<PdfToPdfaWorkspaceProps> = ({ onBack }
           </div>
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Converted to PDF/A!</h2>
-            <p className="text-xs text-slate-500 mt-1">ISO-compliant archival PDF has been downloaded.</p>
+            <p className="text-xs text-slate-500 mt-1">Your archival PDF/A copy has been downloaded.</p>
           </div>
           {pdfaResultBytes && (
             <button
@@ -125,7 +125,7 @@ export const PdfToPdfaWorkspace: React.FC<PdfToPdfaWorkspaceProps> = ({ onBack }
                 PDF/A-1b Standard
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Embeds standardized XMP metadata, font definitions, and color profiles to guarantee visual preservation for decades.
+                Embeds standardized XMP metadata, font definitions, and color profiles designed for long-term visual preservation and archival compatibility.
               </p>
             </div>
 
