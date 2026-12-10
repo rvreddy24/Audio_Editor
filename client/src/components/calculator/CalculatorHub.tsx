@@ -14,6 +14,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { CalcCategory, CalculatorKey, ALL_CALCULATORS } from './types';
+import { isIndexableRoute } from '../../utils/router';
 import { ScientificCalc } from './ScientificCalc';
 import { FinancialCalcs } from './FinancialCalcs';
 import { HealthCalcs } from './HealthCalcs';
@@ -249,21 +250,17 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {filteredCalcs.map((calc) => {
           const theme = getCategoryTheme(calc.category);
-          return (
-            <a
-              key={calc.key}
-              href={`/calc/${calc.key}`}
-              onClick={(e) => {
-                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-                  e.preventDefault();
-                  onSelectCalc(calc.key);
-                }
-              }}
-              className={`group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col justify-between shadow-2xs hover:shadow-lg ${theme.hoverBorder} hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus:outline-none focus:ring-2 focus:ring-orange-500`}
-            >
+          const isIndexable = isIndexableRoute({
+            viewMode: 'calc',
+            pdfTool: 'home',
+            calcTool: calc.key,
+          });
+          const cardClassName = `group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col justify-between shadow-2xs hover:shadow-lg ${theme.hoverBorder} hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus:outline-none focus:ring-2 focus:ring-orange-500`;
+          const cardContent = (
+            <>
               <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-orange-100/40 dark:bg-orange-950/20 blur-2xl group-hover:bg-orange-200/50 dark:group-hover:bg-orange-900/30 transition-colors pointer-events-none" />
 
-              <div>
+              <div className="w-full">
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div
                     className={`w-11 h-11 rounded-xl flex items-center justify-center border ${theme.bg} ${theme.glow} shadow-2xs group-hover:scale-105 transition-all shrink-0`}
@@ -285,11 +282,40 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({
                 </p>
               </div>
 
-              <div className={`mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold ${theme.textLink}`}>
+              <div className={`w-full mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold ${theme.textLink}`}>
                 <span>Open Calculator</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </div>
-            </a>
+            </>
+          );
+
+          if (isIndexable) {
+            return (
+              <a
+                key={calc.key}
+                href={`/calc/${calc.key}`}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    onSelectCalc(calc.key);
+                  }
+                }}
+                className={cardClassName}
+              >
+                {cardContent}
+              </a>
+            );
+          }
+
+          return (
+            <button
+              key={calc.key}
+              type="button"
+              onClick={() => onSelectCalc(calc.key)}
+              className={`${cardClassName} text-left w-full`}
+            >
+              {cardContent}
+            </button>
           );
         })}
       </div>

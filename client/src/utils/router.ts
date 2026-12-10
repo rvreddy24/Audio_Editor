@@ -484,7 +484,8 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
 
   const path = buildRouteUrl(route);
   const canonicalUrl = `${SITE_ORIGIN}${path}`;
-  const robotsValue = isIndexableRoute(route) ? 'index, follow' : 'noindex, follow';
+  const indexable = isIndexableRoute(route);
+  const robotsValue = indexable ? 'index, follow' : 'noindex, follow';
 
   let title = 'rajvarshith.com | Online PDF, Audio & Calculator Studio';
   let description =
@@ -560,7 +561,11 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
   }
 
   document.title = title;
-  upsertCanonical(canonicalUrl);
+  if (indexable) {
+    upsertCanonical(canonicalUrl);
+  } else {
+    document.querySelector('link[rel="canonical"]')?.remove();
+  }
   upsertMetaTag('name', 'robots', robotsValue);
   upsertMetaTag('name', 'description', description);
   upsertMetaTag('property', 'og:url', canonicalUrl);

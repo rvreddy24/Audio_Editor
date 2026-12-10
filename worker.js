@@ -876,7 +876,7 @@ export default {
       assetResponse.status === 404 &&
       (request.method === 'GET' || request.method === 'HEAD')
     ) {
-      const shellUrl = new URL('/index.html', request.url);
+      const shellUrl = new URL('/', request.url);
       assetResponse = await env.ASSETS.fetch(
         new Request(shellUrl.toString(), {
           method: request.method,
@@ -902,7 +902,7 @@ export default {
       })
       .on('link[rel="canonical"]', {
         element(el) {
-          if (seo.isKnownRoute && seo.canonicalUrl) {
+          if (seo.isKnownRoute && seo.isIndexable && seo.canonicalUrl) {
             el.setAttribute('href', seo.canonicalUrl);
           } else {
             el.remove();
@@ -1034,7 +1034,7 @@ export default {
     finalHeaders.set('X-Content-Type-Options', 'nosniff');
     finalHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
-    if (seo.isKnownRoute && seo.canonicalUrl) {
+    if (seo.isKnownRoute && seo.isIndexable && seo.canonicalUrl) {
       finalHeaders.set('Link', `<${seo.canonicalUrl}>; rel="canonical"`);
     } else {
       finalHeaders.delete('Link');

@@ -35,6 +35,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { PDF_TOOLS, PdfToolKey } from './types';
+import { isIndexableRoute } from '../../utils/router';
 
 interface PdfGridProps {
   onSelectTool: (tool: PdfToolKey) => void;
@@ -141,19 +142,15 @@ export const PdfGrid: React.FC<PdfGridProps> = ({ onSelectTool }) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
         {filteredTools.map((tool) => {
           const IconComponent = ICON_MAP[tool.iconName] || Copy;
-
-          return (
-            <a
-              key={tool.key}
-              href={`/pdf/${tool.key}`}
-              onClick={(e) => {
-                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
-                  e.preventDefault();
-                  onSelectTool(tool.key);
-                }
-              }}
-              className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 flex flex-col justify-between shadow-xs hover:shadow-lg hover:border-red-500 dark:hover:border-red-500 hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-            >
+          const isIndexable = isIndexableRoute({
+            viewMode: 'pdf',
+            pdfTool: tool.key,
+            calcTool: 'home',
+          });
+          const cardClassName =
+            'group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 flex flex-col justify-between shadow-xs hover:shadow-lg hover:border-red-500 dark:hover:border-red-500 hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500';
+          const cardContent = (
+            <>
               {/* Subtle radial glow */}
               <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-red-100/40 dark:bg-red-950/20 blur-2xl group-hover:bg-red-200/50 dark:group-hover:bg-red-900/30 transition-colors pointer-events-none" />
 
@@ -165,7 +162,7 @@ export const PdfGrid: React.FC<PdfGridProps> = ({ onSelectTool }) => {
                 </div>
               )}
 
-              <div>
+              <div className="w-full">
                 {/* Icon */}
                 <div
                   className={`w-12 h-12 rounded-xl ${tool.badgeColor} text-white flex items-center justify-center shadow-xs mb-4 group-hover:scale-105 transition-transform duration-200 shrink-0`}
@@ -185,11 +182,40 @@ export const PdfGrid: React.FC<PdfGridProps> = ({ onSelectTool }) => {
               </div>
 
               {/* Bottom Action Hint */}
-              <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-red-600 dark:text-red-400 group-hover:text-red-700 dark:group-hover:text-red-300 transition-colors">
+              <div className="w-full mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-red-600 dark:text-red-400 group-hover:text-red-700 dark:group-hover:text-red-300 transition-colors">
                 <span>Open tool</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
               </div>
-            </a>
+            </>
+          );
+
+          if (isIndexable) {
+            return (
+              <a
+                key={tool.key}
+                href={`/pdf/${tool.key}`}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                    e.preventDefault();
+                    onSelectTool(tool.key);
+                  }
+                }}
+                className={cardClassName}
+              >
+                {cardContent}
+              </a>
+            );
+          }
+
+          return (
+            <button
+              key={tool.key}
+              type="button"
+              onClick={() => onSelectTool(tool.key)}
+              className={`${cardClassName} text-left w-full`}
+            >
+              {cardContent}
+            </button>
           );
         })}
       </div>

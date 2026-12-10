@@ -149,10 +149,95 @@ function sanitizeReactHtml(rawHtml, { extractArticle = false, stripForms = true 
   return html;
 }
 
+const GUIDE_FLAGSHIP_TOOLS = {
+  'target-kb-exam-photos': [
+    '/image/compress-kb',
+    '/image/passport-photo',
+    '/image/resize-dimensions',
+    '/image/format-convert',
+  ],
+  'pdf-compression-and-aes-security': [
+    '/pdf/compress',
+    '/pdf/protect',
+    '/pdf/merge',
+    '/pdf/split',
+  ],
+  'audio-bitrates-and-waveform-editing': ['/audio', '/media', '/video'],
+  'mortgage-amortization-and-compound-interest': [
+    '/calc/mortgage',
+    '/calc/loan',
+    '/calc/compound-interest',
+  ],
+  'client-side-wasm-privacy-architecture': [
+    '/pdf/merge',
+    '/pdf/redact',
+    '/image/metadata-cleaner',
+    '/image/compress-kb',
+    '/calc/mortgage',
+  ],
+  'vertical-video-9-16-shorts-guide': ['/video', '/media', '/audio'],
+  'bmi-tdee-health-calculators-guide': [
+    '/calc/bmi',
+    '/calc/calorie',
+    '/calc/unit-converter',
+  ],
+  'compound-interest-retirement-math-guide': [
+    '/calc/compound-interest',
+    '/calc/mortgage',
+    '/calc/loan',
+    '/calc/percentage',
+  ],
+  'pdf-redaction-signing-archiving-guide': [
+    '/pdf/redact',
+    '/pdf/sign',
+    '/pdf/protect',
+    '/pdf/merge',
+  ],
+  'office-pdf-conversion-ocr-guide': [
+    '/pdf/pdf-to-word',
+    '/pdf/pdf-to-jpg',
+    '/pdf/jpg-to-pdf',
+    '/pdf/compress',
+  ],
+  'image-dpi-print-passport-guide': [
+    '/image/passport-photo',
+    '/image/resize-dimensions',
+    '/image/crop-shape',
+    '/image/watermark-text',
+    '/image/compress-kb',
+  ],
+  'video-compression-codecs-guide': ['/video', '/media', '/audio'],
+  'audio-loudness-podcast-mastering-guide': ['/audio', '/media', '/video'],
+  'math-statistics-percentage-guide': [
+    '/calc/percentage',
+    '/calc/scientific',
+    '/calc/unit-converter',
+  ],
+  'browser-webassembly-privacy-architecture': [
+    '/pdf/split',
+    '/pdf/sign',
+    '/image/metadata-cleaner',
+    '/image/watermark-text',
+    '/calc/scientific',
+  ],
+};
+
+function getToolLabel(toolMaps, href) {
+  if (href === '/audio') return 'Audio Studio';
+  if (href === '/video') return 'Video Studio';
+  if (href === '/media') return 'Audio & Video Media Studio';
+  const m = href.match(/^\/(pdf|image|calc)\/([a-z0-9-]+)$/);
+  if (!m) return href;
+  const [, studio, slug] = m;
+  if (studio === 'calc' && slug === 'unit-converter') return 'Unit Converter';
+  const meta = toolMaps[studio]?.[slug];
+  return meta?.title || meta?.name || slug;
+}
+
 /**
  * Renders a full GuideArticle from guidesData.ts into rich semantic HTML (zero truncation).
  */
-function renderGuideArticleHtml(guide) {
+function renderGuideArticleHtml(guide, { flagshipHrefSet, toolMaps }) {
   const parts = [];
 
   parts.push(`<article class="seo-card">`);
@@ -216,6 +301,29 @@ function renderGuideArticleHtml(guide) {
     );
   }
 
+  const allowedHubHrefs = new Set(['/audio', '/video', '/media', '/pdf', '/image', '/calc']);
+  const sourceTools =
+    Array.isArray(guide.relatedTools) && guide.relatedTools.length > 0
+      ? guide.relatedTools
+          .filter((t) => t && (allowedHubHrefs.has(t.href) || flagshipHrefSet.has(t.href)))
+          .map((t) => ({ href: t.href, label: t.label || getToolLabel(toolMaps, t.href) }))
+      : (GUIDE_FLAGSHIP_TOOLS[guide.slug] || [])
+          .filter((href) => allowedHubHrefs.has(href) || flagshipHrefSet.has(href))
+          .map((href) => ({ href, label: getToolLabel(toolMaps, href) }));
+  if (sourceTools.length > 0) {
+    parts.push(
+      `<section style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid #e2e8f0;">` +
+        `<h2>Recommended Flagship Tools</h2>` +
+        `<ul style="padding-left:1.25rem;">${sourceTools
+          .map(
+            (t) =>
+              `<li><a href="${escapeHtml(t.href)}" style="color:#f97316;font-weight:700;">${escapeHtml(t.label)}</a></li>`
+          )
+          .join('')}</ul>` +
+        `</section>`
+    );
+  }
+
   parts.push(
     `<section style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid #e2e8f0;">` +
       `<h2>About the Author</h2>` +
@@ -250,13 +358,30 @@ function renderGuidesIndexHtml(articles) {
   );
 }
 
-function renderHomeMainHtml(editorialHtml, articles) {
+function renderHomeMainHtml(editorialHtml, articles, { flagshipPdf, flagshipImage, flagshipCalc, toolMaps }) {
   const guideLinks = articles
     .map(
       (g) =>
         `<li style="margin-bottom:0.5rem;"><a href="/guides/${escapeHtml(g.slug)}" style="color:#f97316;font-weight:600;">${escapeHtml(g.title)}</a> &mdash; ${escapeHtml(g.summary)}</li>`
     )
     .join('');
+
+  const renderGroupLinks = (studio, slugs) =>
+    slugs
+      .map((slug) => {
+        const href = `/${studio}/${slug}`;
+        const label = getToolLabel(toolMaps, href);
+        return `<a href="${escapeHtml(href)}" style="color:#f97316;font-weight:600;">${escapeHtml(label)}</a>`;
+      })
+      .join(' &bull; ');
+
+  const flagshipDirectoryHtml =
+    `<div class="seo-card">` +
+    `<h2>Featured Flagship Tools Directory (${flagshipPdf.length + flagshipImage.length + flagshipCalc.length} Indexable Tools)</h2>` +
+    `<p><strong>PDF &amp; Office Flagship Tools (${flagshipPdf.length}):</strong> ${renderGroupLinks('pdf', flagshipPdf)}</p>` +
+    `<p><strong>Image Studio Flagship Tools (${flagshipImage.length}):</strong> ${renderGroupLinks('image', flagshipImage)}</p>` +
+    `<p><strong>Calculator Studio Flagship Tools (${flagshipCalc.length}):</strong> ${renderGroupLinks('calc', flagshipCalc)}</p>` +
+    `</div>`;
 
   return (
     `<section style="margin-bottom:1.5rem;">` +
@@ -270,6 +395,7 @@ function renderHomeMainHtml(editorialHtml, articles) {
     `<li><a href="/calc" style="color:#f97316;font-weight:700;">Calculator Studio (22 Calculators)</a>: Mortgage amortization, loan EMI, compound interest, adult BMI (20+), calorie/TDEE, scientific math, percentages, and unit conversion.</li>` +
     `</ul>` +
     `</div>` +
+    flagshipDirectoryHtml +
     `<div class="seo-card">${editorialHtml}</div>` +
     `<div class="seo-card">` +
     `<h2>Complete Technical Guides Directory (${articles.length} Guides)</h2>` +
@@ -358,6 +484,18 @@ async function main() {
   const imageToolMap = Object.fromEntries((imageTypesMod.IMAGE_TOOLS || []).map((t) => [t.key, t]));
   const calcToolMap = Object.fromEntries((calcTypesMod.ALL_CALCULATORS || []).map((t) => [t.key, t]));
 
+  const toolMaps = { pdf: pdfToolMap, image: imageToolMap, calc: calcToolMap };
+  const flagshipByStudio = {
+    pdf: FLAGSHIP_PDF_TOOLS,
+    image: FLAGSHIP_IMAGE_TOOLS,
+    calc: FLAGSHIP_CALC_TOOLS,
+  };
+  const flagshipHrefSet = new Set([
+    ...FLAGSHIP_PDF_TOOLS.map((s) => `/pdf/${s}`),
+    ...FLAGSHIP_IMAGE_TOOLS.map((s) => `/image/${s}`),
+    ...FLAGSHIP_CALC_TOOLS.map((s) => `/calc/${s}`),
+  ]);
+
   // 1. Guides SSR (all 15 articles)
   const GUIDE_ARTICLES_SSR = {};
   for (const g of GUIDE_ARTICLES) {
@@ -370,7 +508,7 @@ async function main() {
       summary: g.summary,
       relatedStudio: g.relatedStudio,
       relatedStudioLabel: g.relatedStudioLabel,
-      mainHtml: renderGuideArticleHtml(g),
+      mainHtml: renderGuideArticleHtml(g, { flagshipHrefSet, toolMaps }),
     };
   }
 
@@ -381,13 +519,18 @@ async function main() {
     mainHtml: renderGuidesIndexHtml(GUIDE_ARTICLES),
   };
 
-  // 2. Homepage SSR (EditorialContent rendered via ReactDOMServer + studio cards + all 15 guide links + 6 legal links)
+  // 2. Homepage SSR (EditorialContent rendered via ReactDOMServer + studio cards + all 24 flagship tools + all 15 guide links + 6 legal links)
   const rawEditorialHome = ReactDOMServer.renderToStaticMarkup(
     React.createElement(EditorialContent, { onOpenGuide: () => {} })
   );
   const cleanEditorialHome = sanitizeReactHtml(rawEditorialHome, { extractArticle: false, stripForms: true });
   const HOME_SSR = {
-    mainHtml: renderHomeMainHtml(cleanEditorialHome, GUIDE_ARTICLES),
+    mainHtml: renderHomeMainHtml(cleanEditorialHome, GUIDE_ARTICLES, {
+      flagshipPdf: FLAGSHIP_PDF_TOOLS,
+      flagshipImage: FLAGSHIP_IMAGE_TOOLS,
+      flagshipCalc: FLAGSHIP_CALC_TOOLS,
+      toolMaps,
+    }),
   };
 
   // 3. Legal & Trust Pages SSR (6 routes)
@@ -636,6 +779,49 @@ async function main() {
       toolDesc ||
       `Use ${toolName} online for free on rajvarshith.com with transparent privacy-first execution and instant results.`;
 
+    const studioFlagships = flagshipByStudio[studio] || [];
+    const curIdx = studioFlagships.indexOf(slug);
+    const orderedSiblings = [];
+    for (let offset = 1; offset < studioFlagships.length && orderedSiblings.length < 5; offset++) {
+      orderedSiblings.push(studioFlagships[(curIdx + offset) % studioFlagships.length]);
+    }
+    const existingHrefs = new Set(
+      [...cleanCard.matchAll(/href=["']([^"']+)["']/gi)].map((m) => m[1])
+    );
+    const missingSiblingSlugs = orderedSiblings.filter((s) => !existingHrefs.has(`/${studio}/${s}`));
+    const siblingLinksHtml =
+      missingSiblingSlugs.length > 0
+        ? `<section style="margin-top:1.25rem;padding-top:0.75rem;border-top:1px solid #e2e8f0;">` +
+          `<h2>Related ${studio === 'pdf' ? 'PDF &amp; Office' : studio === 'image' ? 'Image Studio' : 'Calculator'} Tools</h2>` +
+          `<ul style="padding-left:1.25rem;">${missingSiblingSlugs
+            .map((s) => {
+              const href = `/${studio}/${s}`;
+              return `<li><a href="${escapeHtml(href)}" style="color:#f97316;font-weight:600;">${escapeHtml(getToolLabel(toolMaps, href))}</a></li>`;
+            })
+            .join('')}</ul></section>`
+        : '';
+
+    const matchingGuides = GUIDE_ARTICLES.filter((g) => {
+      const guideToolHrefs =
+        Array.isArray(g.relatedTools) && g.relatedTools.length > 0
+          ? g.relatedTools.map((t) => t.href)
+          : GUIDE_FLAGSHIP_TOOLS[g.slug] || [];
+      return guideToolHrefs.includes(`/${studio}/${slug}`) || g.relatedStudio === studio;
+    })
+      .filter((g) => !existingHrefs.has(`/guides/${g.slug}`))
+      .slice(0, 3);
+    const guideCrossLinksHtml =
+      matchingGuides.length > 0
+        ? `<section style="margin-top:1rem;padding-top:0.75rem;border-top:1px solid #e2e8f0;">` +
+          `<h2>Related Technical Guides</h2>` +
+          `<ul style="padding-left:1.25rem;">${matchingGuides
+            .map(
+              (g) =>
+                `<li><a href="/guides/${escapeHtml(g.slug)}" style="color:#f97316;font-weight:600;">${escapeHtml(g.title)}</a></li>`
+            )
+            .join('')}</ul></section>`
+        : '';
+
     return {
       name: toolName,
       title,
@@ -643,7 +829,7 @@ async function main() {
       description,
       appCategory,
       mainHtml:
-        `<article class="seo-card">${cleanCard}` +
+        `<article class="seo-card">${cleanCard}${siblingLinksHtml}${guideCrossLinksHtml}` +
         `<p style="margin-top:1rem;padding-top:0.75rem;border-top:1px solid #e2e8f0;">` +
         `<a href="/${studio}" style="color:#f97316;font-weight:700;">Back to ${studio === 'pdf' ? 'PDF &amp; Office Studio' : studio === 'image' ? 'Image Studio' : 'Calculator Studio'}</a> &bull; ` +
         `<a href="/guides" style="color:#f97316;">All Technical Guides</a> &bull; ` +
@@ -783,6 +969,60 @@ async function main() {
     `SSR <main> word counts: min=${minItem.words} (${minItem.url}), median=${medianItem.words} (${medianItem.url}), max=${maxItem.words} (${maxItem.url})`
   );
   console.log(`Policy trigger hits: ${policyHits.length}`);
+
+  // 11. Internal link graph & zero-noindex-href audit across all 53 SSR pages
+  const noindexHrefSet = new Set([
+    '/pdf/unlock',
+    ...Object.keys(SECONDARY_TOOL_META.pdf).map((s) => `/pdf/${s}`),
+    ...Object.keys(SECONDARY_TOOL_META.image).map((s) => `/image/${s}`),
+    ...Object.keys(SECONDARY_TOOL_META.calc).map((s) => `/calc/${s}`),
+    '/audio/convert',
+    '/audio/video',
+    '/audio/effects',
+    '/audio/merge',
+    '/audio/tags',
+  ]);
+  const allSsrPages = [
+    ['/', HOME_SSR.mainHtml],
+    ...['pdf', 'image', 'audio', 'video', 'media', 'calc'].map((k) => [`/${k}`, STUDIO_HUBS_SSR[k].mainHtml]),
+    ['/guides', GUIDES_INDEX_SSR.mainHtml],
+    ...guideSlugs.map((slug) => [`/guides/${slug}`, GUIDE_ARTICLES_SSR[slug].mainHtml]),
+    ...['about', 'contact', 'privacy-policy', 'terms', 'security', 'disclaimer'].map((k) => [
+      `/${k}`,
+      LEGAL_PAGES_SSR[k].mainHtml,
+    ]),
+    ...FLAGSHIP_PDF_TOOLS.map((s) => [`/pdf/${s}`, FLAGSHIP_TOOLS_SSR.pdf[s].mainHtml]),
+    ...FLAGSHIP_IMAGE_TOOLS.map((s) => [`/image/${s}`, FLAGSHIP_TOOLS_SSR.image[s].mainHtml]),
+    ...FLAGSHIP_CALC_TOOLS.map((s) => [`/calc/${s}`, FLAGSHIP_TOOLS_SSR.calc[s].mainHtml]),
+  ];
+
+  const flagshipInlinks = Object.fromEntries([...flagshipHrefSet].map((h) => [h, 0]));
+  const noindexLeaks = [];
+  for (const [src, html] of allSsrPages) {
+    const hrefs = new Set([...String(html || '').matchAll(/href=["']([^"']+)["']/gi)].map((m) => m[1]));
+    for (const h of hrefs) {
+      if (noindexHrefSet.has(h)) {
+        noindexLeaks.push(`${src} -> ${h}`);
+      }
+      if (h !== src && Object.prototype.hasOwnProperty.call(flagshipInlinks, h)) {
+        flagshipInlinks[h] += 1;
+      }
+    }
+  }
+  const minInlinks = Math.min(...Object.values(flagshipInlinks));
+  const maxInlinks = Math.max(...Object.values(flagshipInlinks));
+  console.log(`Flagship tool SSR inbound links: min=${minInlinks}, max=${maxInlinks} (target >= 3)`);
+  if (minInlinks < 3) {
+    const low = Object.entries(flagshipInlinks).filter(([, c]) => c < 3);
+    console.error('ERROR: Flagship tool(s) with < 3 SSR inbound links:', low);
+    process.exitCode = 1;
+  }
+  if (noindexLeaks.length > 0) {
+    console.error('ERROR: noindex URL(s) leaked in SSR hrefs:', noindexLeaks);
+    process.exitCode = 1;
+  } else {
+    console.log('ZERO noindex URLs found in any SSR <a href> across all 53 sitemap pages!');
+  }
 
   if (under350.length > 0) {
     console.warn(`WARNING: ${under350.length} sitemap URL(s) under 350 <main> words:`);

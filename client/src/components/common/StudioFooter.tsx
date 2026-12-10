@@ -120,11 +120,38 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
               </li>
               <li>
                 <a
-                  href="/pdf/word-to-pdf"
-                  onClick={(e) => handleSpaLink(e, () => onSelectPdfTool('word-to-pdf'))}
+                  href="/pdf/pdf-to-jpg"
+                  onClick={(e) => handleSpaLink(e, () => onSelectPdfTool('pdf-to-jpg'))}
                   className="hover:text-white transition-colors"
                 >
-                  Word to PDF
+                  PDF to JPG
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/pdf/jpg-to-pdf"
+                  onClick={(e) => handleSpaLink(e, () => onSelectPdfTool('jpg-to-pdf'))}
+                  className="hover:text-white transition-colors"
+                >
+                  JPG to PDF
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/pdf/protect"
+                  onClick={(e) => handleSpaLink(e, () => onSelectPdfTool('protect'))}
+                  className="hover:text-white transition-colors"
+                >
+                  Protect PDF (AES-256)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/pdf/redact"
+                  onClick={(e) => handleSpaLink(e, () => onSelectPdfTool('redact'))}
+                  className="hover:text-white transition-colors"
+                >
+                  Redact PDF
                 </a>
               </li>
               <li>
@@ -147,29 +174,20 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
             <ul className="space-y-2">
               <li>
                 <a
-                  href="/image/remove-bg"
-                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('remove-bg'))}
-                  className="hover:text-white transition-colors"
-                >
-                  Remove Background (Magic Cutout)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/image/png-maker"
-                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('png-maker'))}
-                  className="hover:text-white transition-colors"
-                >
-                  Transparent PNG Maker
-                </a>
-              </li>
-              <li>
-                <a
                   href="/image/compress-kb"
                   onClick={(e) => handleSpaLink(e, () => onOpenImage?.('compress-kb'))}
                   className="hover:text-white transition-colors"
                 >
                   Exact KB Compression
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/image/resize-dimensions"
+                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('resize-dimensions'))}
+                  className="hover:text-white transition-colors"
+                >
+                  Resize Image (px / mm / cm)
                 </a>
               </li>
               <li>
@@ -183,20 +201,20 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
               </li>
               <li>
                 <a
-                  href="/image/photo-signature-merge"
-                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('photo-signature-merge'))}
+                  href="/image/format-convert"
+                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('format-convert'))}
                   className="hover:text-white transition-colors"
                 >
-                  Merge Photo &amp; Signature
+                  Image Format Converter
                 </a>
               </li>
               <li>
                 <a
-                  href="/image/signature-resizer"
-                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('signature-resizer'))}
+                  href="/image/metadata-cleaner"
+                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('metadata-cleaner'))}
                   className="hover:text-white transition-colors"
                 >
-                  Signature Resizer (≤ 20KB)
+                  EXIF Metadata Cleaner
                 </a>
               </li>
               <li>
@@ -205,34 +223,16 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                   onClick={(e) => handleSpaLink(e, () => onOpenImage?.('crop-shape'))}
                   className="hover:text-white transition-colors"
                 >
-                  Crop &amp; Circle Avatar Maker
+                  Crop &amp; Aspect Ratio Tool
                 </a>
               </li>
               <li>
                 <a
-                  href="/image/blur-censor"
-                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('blur-censor'))}
+                  href="/image/watermark-text"
+                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('watermark-text'))}
                   className="hover:text-white transition-colors"
                 >
-                  Blur &amp; Censor Private Info
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/image/image-splitter"
-                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('image-splitter'))}
-                  className="hover:text-white transition-colors"
-                >
-                  3x3 Social Grid Splitter (for Instagram)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/image/color-picker"
-                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.('color-picker'))}
-                  className="hover:text-white transition-colors"
-                >
-                  Eyedropper Color Picker
+                  Add Text Watermark
                 </a>
               </li>
             </ul>
@@ -362,6 +362,24 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                   className="hover:text-white transition-colors"
                 >
                   BMI Calculator
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/calc/calorie"
+                  onClick={(e) => handleSpaLink(e, () => onOpenCalc?.('calorie'))}
+                  className="hover:text-white transition-colors"
+                >
+                  Calorie &amp; TDEE Calculator
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/calc/percentage"
+                  onClick={(e) => handleSpaLink(e, () => onOpenCalc?.('percentage'))}
+                  className="hover:text-white transition-colors"
+                >
+                  Percentage Calculator
                 </a>
               </li>
               <li>

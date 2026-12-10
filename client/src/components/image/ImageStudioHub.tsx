@@ -28,6 +28,7 @@ import {
   Eraser,
 } from 'lucide-react';
 import { ImageToolKey, IMAGE_TOOLS } from './types';
+import { isIndexableRoute } from '../../utils/router';
 import { TargetCompressor } from './TargetCompressor';
 import { DimensionResizer } from './DimensionResizer';
 import { PassportPhotoMaker } from './PassportPhotoMaker';
@@ -276,46 +277,75 @@ export const ImageStudioHub: React.FC<ImageStudioHubProps> = ({
 
       {/* Tool Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filteredTools.map((tool) => (
-          <a
-            key={tool.key}
-            href={`/image/${tool.key}`}
-            onClick={(e) => {
-              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
-                e.preventDefault();
-                handleSelectTool(tool.key);
-              }
-            }}
-            className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-          >
-            <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-emerald-100/40 dark:bg-emerald-950/20 blur-2xl group-hover:bg-emerald-200/50 dark:group-hover:bg-emerald-900/30 transition-colors pointer-events-none" />
+        {filteredTools.map((tool) => {
+          const isIndexable = isIndexableRoute({
+            viewMode: 'image',
+            pdfTool: 'home',
+            calcTool: 'home',
+            imageTool: tool.key,
+          });
+          const cardClassName =
+            'group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 p-5 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500';
+          const cardContent = (
+            <>
+              <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-emerald-100/40 dark:bg-emerald-950/20 blur-2xl group-hover:bg-emerald-200/50 dark:group-hover:bg-emerald-900/30 transition-colors pointer-events-none" />
 
-            <div>
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700/80 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
-                  {getToolIcon(tool.icon)}
+              <div className="w-full">
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700/80 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                    {getToolIcon(tool.icon)}
+                  </div>
+                  {tool.badge && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 px-2 py-0.5 rounded-full shrink-0">
+                      {tool.badge}
+                    </span>
+                  )}
                 </div>
-                {tool.badge && (
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 px-2 py-0.5 rounded-full shrink-0">
-                    {tool.badge}
-                  </span>
-                )}
+
+                <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                  {tool.title}
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                  {tool.shortDesc}
+                </p>
               </div>
 
-              <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                {tool.title}
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                {tool.shortDesc}
-              </p>
-            </div>
+              <div className="w-full pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-emerald-600 dark:text-emerald-400 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
+                <span>Launch Tool</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </>
+          );
 
-            <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-emerald-600 dark:text-emerald-400 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
-              <span>Launch Tool</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </a>
-        ))}
+          if (isIndexable) {
+            return (
+              <a
+                key={tool.key}
+                href={`/image/${tool.key}`}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                    e.preventDefault();
+                    handleSelectTool(tool.key);
+                  }
+                }}
+                className={cardClassName}
+              >
+                {cardContent}
+              </a>
+            );
+          }
+
+          return (
+            <button
+              key={tool.key}
+              type="button"
+              onClick={() => handleSelectTool(tool.key)}
+              className={`${cardClassName} text-left w-full`}
+            >
+              {cardContent}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

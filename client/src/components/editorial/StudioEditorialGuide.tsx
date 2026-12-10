@@ -46,12 +46,65 @@ export const FLAGSHIP_CALC_TOOLS = [
   'unit-converter',
 ] as const;
 
+export interface FlagshipToolLink {
+  slug: string;
+  label: string;
+  href: string;
+  studio: 'pdf' | 'image' | 'calc';
+}
+
+export const FLAGSHIP_TOOL_DIRECTORY: Record<'pdf' | 'image' | 'calc', FlagshipToolLink[]> = {
+  pdf: [
+    { slug: 'merge', label: 'Merge PDF', href: '/pdf/merge', studio: 'pdf' },
+    { slug: 'split', label: 'Split PDF', href: '/pdf/split', studio: 'pdf' },
+    { slug: 'compress', label: 'Compress PDF', href: '/pdf/compress', studio: 'pdf' },
+    { slug: 'pdf-to-word', label: 'PDF to Word', href: '/pdf/pdf-to-word', studio: 'pdf' },
+    { slug: 'pdf-to-jpg', label: 'PDF to JPG', href: '/pdf/pdf-to-jpg', studio: 'pdf' },
+    { slug: 'jpg-to-pdf', label: 'JPG to PDF', href: '/pdf/jpg-to-pdf', studio: 'pdf' },
+    { slug: 'protect', label: 'Protect PDF (AES-256)', href: '/pdf/protect', studio: 'pdf' },
+    { slug: 'redact', label: 'Redact PDF', href: '/pdf/redact', studio: 'pdf' },
+    { slug: 'sign', label: 'Sign PDF', href: '/pdf/sign', studio: 'pdf' },
+  ],
+  image: [
+    { slug: 'compress-kb', label: 'Target KB Image Compressor', href: '/image/compress-kb', studio: 'image' },
+    { slug: 'resize-dimensions', label: 'Resize Image Dimensions', href: '/image/resize-dimensions', studio: 'image' },
+    { slug: 'passport-photo', label: 'Passport Photo Maker', href: '/image/passport-photo', studio: 'image' },
+    { slug: 'format-convert', label: 'Image Format Converter', href: '/image/format-convert', studio: 'image' },
+    { slug: 'metadata-cleaner', label: 'EXIF Metadata Cleaner', href: '/image/metadata-cleaner', studio: 'image' },
+    { slug: 'crop-shape', label: 'Crop & Aspect Ratio', href: '/image/crop-shape', studio: 'image' },
+    { slug: 'watermark-text', label: 'Text Watermark Tool', href: '/image/watermark-text', studio: 'image' },
+  ],
+  calc: [
+    { slug: 'mortgage', label: 'Mortgage Calculator', href: '/calc/mortgage', studio: 'calc' },
+    { slug: 'loan', label: 'Loan EMI Calculator', href: '/calc/loan', studio: 'calc' },
+    { slug: 'compound-interest', label: 'Compound Interest Calculator', href: '/calc/compound-interest', studio: 'calc' },
+    { slug: 'bmi', label: 'Adult BMI Calculator', href: '/calc/bmi', studio: 'calc' },
+    { slug: 'calorie', label: 'Calorie & TDEE Calculator', href: '/calc/calorie', studio: 'calc' },
+    { slug: 'scientific', label: 'Scientific Calculator', href: '/calc/scientific', studio: 'calc' },
+    { slug: 'percentage', label: 'Percentage Calculator', href: '/calc/percentage', studio: 'calc' },
+    { slug: 'unit-converter', label: 'Universal Unit Converter', href: '/calc/unit-converter', studio: 'calc' },
+  ],
+};
+
+export function getRelatedFlagshipTools(
+  studio: 'pdf' | 'image' | 'calc',
+  currentToolId: string,
+  limit = 5
+): FlagshipToolLink[] {
+  const list = FLAGSHIP_TOOL_DIRECTORY[studio] || [];
+  const idx = list.findIndex((item) => item.slug === currentToolId);
+  const rotated =
+    idx >= 0 ? [...list.slice(idx + 1), ...list.slice(0, idx)] : list;
+  return rotated.filter((item) => item.slug !== currentToolId).slice(0, limit);
+}
+
 export interface StudioEditorialGuideProps {
   studio: StudioGuideKey;
   onOpenGuide: (slug?: string) => void;
   calcTool?: string;
   toolName?: string;
   toolDescription?: string;
+  onSelectTool?: (studio: 'pdf' | 'image' | 'calc', slug: string) => void;
 }
 
 export interface StudioHubGuideData {
@@ -146,37 +199,62 @@ export const STUDIO_GUIDES: Record<StudioGuideKey, StudioHubGuideData> = {
     badge: 'Audio Mastering Documentation',
     heading: 'Precision Waveform Cutting, 320 kbps Encoding & EBU R128 Loudness',
     intro:
-      'Audio Studio pairs real-time Web Audio waveform visualization with encrypted HTTPS FFmpeg processing (up to 95 MB per file), giving podcasters, musicians, and creators clean millisecond edits without installing desktop DAWs. Temporary uploads and exports are automatically purged within 30 minutes.',
+      'Audio Studio pairs real-time HTML5 Web Audio waveform visualization with an encrypted TLS 1.3 HTTPS FFmpeg processing pipeline (up to 95 MB per file), giving podcasters, voice-over artists, musicians, and educators studio-grade millisecond edits without installing heavyweight desktop DAWs. Trim spoken pauses or intro silence, convert lossless master recordings across MP3, WAV, FLAC, AAC, M4A, OGG, and OPUS, normalize podcast loudness to EBU R128 broadcast standards, extract clean soundtracks from MP4/MOV/MKV videos, and merge multi-clip episodes with smooth crossfades. Every temporary upload and exported track is isolated per session and purged automatically within 30 minutes.',
     guideSlug: 'audio-loudness-podcast-mastering-guide',
     guideLabel: 'Read Deep-Dive: EBU R128 Loudness & Podcast Mastering',
     highlights: [
       {
         title: 'Zoomable Peak Waveform Canvas',
-        body: 'Inspect audio transients up to 5x zoom, drag green/rose In and Out markers, preview only your trimmed selection, and use Spacebar to toggle playback smoothly.',
+        body: 'Inspect audio transients up to 5x horizontal zoom, drag green In and rose Out selection markers to millisecond precision, audition only the trimmed region or invert the selection to cut out coughs and dead air, and toggle playback instantly with Spacebar.',
       },
       {
-        title: 'Lossless & High-Bitrate Export',
-        body: 'Convert effortlessly between MP3 (up to 320 kbps), 16-bit uncompressed WAV PCM, FLAC, AAC, M4A, OGG Vorbis, OPUS, and AIFF with 22.05 kHz to 96 kHz sample-rate options.',
+        title: 'Lossless & High-Bitrate Codec Export',
+        body: 'Convert cleanly between constant-bitrate MP3 (64 kbps to 320 kbps), uncompressed 16-bit PCM WAV, archival lossless FLAC, Apple-friendly AAC/M4A, OGG Vorbis, low-latency OPUS, and AIFF with selectable 22.05 kHz, 44.1 kHz, 48 kHz, and 96 kHz sample rates.',
       },
       {
-        title: 'Safe Gain Boost & Track Merging',
-        body: 'Apply EBU R128 loudness normalization, noise reduction, bass/treble EQ, pitch shifting, or crossfaded multi-track joins protected by brickwall soft limiting.',
+        title: 'EBU R128 Loudness & Soft Limiting',
+        body: 'Level quiet voice memos or uneven multi-guest recordings toward podcast targets (-16 LUFS stereo or -19 LUFS mono) while engaging a lookahead brickwall soft limiter (alimiter) that prevents harsh digital clipping above -1 dBTP.',
+      },
+      {
+        title: 'Video Soundtrack Extraction',
+        body: 'Drop MP4, MOV, MKV, or WebM video files up to 95 MB directly into Audio Studio to demux dialogue, lecture audio, or live performances into clean MP3, WAV, FLAC, or AAC tracks without re-rendering video frames.',
+      },
+      {
+        title: 'Multi-Track Crossfade Merging & EQ',
+        body: 'Stitch intros, main interview segments, and outros into a single continuous master with configurable crossfade durations, bass and treble shelving EQ, noise reduction, and independent tempo or semitone pitch tuning.',
+      },
+      {
+        title: 'ID3 Metadata & Ephemeral Privacy',
+        body: 'Write clean title, artist, album, track number, release year, and genre metadata tags directly into exported audio headers before distribution. No user accounts are required and temporary server files auto-purge within 30 minutes.',
       },
     ],
     steps: [
-      'Drop any MP3, WAV, FLAC, M4A, or video soundtrack up to 95 MB into the dropzone above (or record via your microphone).',
-      'Drag the visual In/Out handles to Keep your selection or Remove an unwanted middle section cleanly.',
-      'Adjust optional fade-in/fade-out curves, EQ, normalization, or target format bitrate.',
-      'Click Export and preview your processed audio right inside the player before saving.',
+      'Drop any MP3, WAV, FLAC, M4A, OGG, OPUS, or MP4/MOV/MKV video file up to 95 MB into the upload zone (or record straight from your browser microphone).',
+      'Inspect the rendered waveform at 1x to 5x zoom and drag the In/Out handles to Keep your highlighted selection or Remove an unwanted middle segment cleanly.',
+      'Apply optional fade-in and fade-out curves, EBU R128 loudness normalization, bass/treble EQ, speed/pitch tuning, or target codec bitrate and sample rate.',
+      'Update ID3 track metadata tags or append secondary clips in the Merger tab with smooth crossfade transitions when compiling full episodes.',
+      'Click Export to process over encrypted HTTPS, audition the finished master inside the built-in player, and download your clean audio file immediately.',
     ],
     faqs: [
       {
         q: 'What happens if I boost quiet audio to 200% or 300% volume?',
-        a: 'Our FFmpeg DSP pipeline automatically engages a lookahead soft limiter (alimiter) so louder peaks stay below 0 dBFS and do not crackle or digitally clip.',
+        a: 'Our FFmpeg DSP chain automatically engages a lookahead soft limiter (alimiter) so loud speech transients stay cleanly below 0 dBFS instead of crackling or introducing hard digital clipping.',
+      },
+      {
+        q: 'Should I export podcasts and music as 320 kbps MP3, 48 kHz WAV, or FLAC?',
+        a: 'Use 16-bit 44.1 kHz or 48 kHz WAV PCM or lossless FLAC whenever you plan to perform further DAW editing or archival storage. For final podcast publishing and streaming distribution, 128 to 192 kbps MP3/AAC (speech) or 256 to 320 kbps MP3 (music) delivers transparent fidelity at a fraction of the file size.',
+      },
+      {
+        q: 'Why does EBU R128 normalization sound more consistent than simple peak normalization?',
+        a: 'Peak normalization scales the entire track based on a single loud clap or plosive, leaving average speech quiet. EBU R128 measures perceived integrated loudness in LUFS across the whole recording so episodes match Apple Podcasts, Spotify, and YouTube playback levels.',
       },
       {
         q: 'How long are uploaded audio files kept on the server?',
-        a: 'Audio uploads and exports are stored temporarily on isolated server disk space strictly to power waveform streaming and download, and are automatically purged within 30 minutes.',
+        a: 'Audio uploads and rendered exports are stored strictly on isolated temporary disk space to power waveform streaming and download, and automated sweeps purge all temporary files within 30 minutes.',
+      },
+      {
+        q: 'Can I trim a track without degrading audio quality on every pass?',
+        a: 'Yes. Start from a lossless WAV or FLAC source whenever possible, apply your trim, fades, and EQ in a single processing pass, and export once to your final delivery format to avoid generational lossy re-encoding.',
       },
     ],
   },
@@ -184,37 +262,62 @@ export const STUDIO_GUIDES: Record<StudioGuideKey, StudioHubGuideData> = {
     badge: 'Video Studio Documentation',
     heading: 'Video Trimming, 9:16 Vertical Shorts & H.264/WebM Compression',
     intro:
-      'Edit video clips right in your browser without heavyweight desktop software. Trim unwanted intros, reframe horizontal videos into vertical 9:16 YouTube Shorts or Instagram Reels, optimize codec bitrates, convert segments to lightweight GIFs, and capture HD PNG frames. Clips up to 95 MB process over encrypted HTTPS FFmpeg pipelines and are automatically purged within 30 minutes.',
+      'Edit, reframe, and optimize video clips directly inside your browser without installing multi-gigabyte desktop NLE software. Video Studio combines instant HTML5 timeline scrubbing with an encrypted TLS 1.3 HTTPS FFmpeg rendering pipeline (supporting MP4, MOV, MKV, WebM, and AVI clips up to 95 MB). Cut dead intros with frame-accurate precision, convert widescreen 16:9 footage into vertical 9:16 YouTube Shorts, Instagram Reels, or TikTok formats without stretching faces, tune H.264/WebM compression, export palette-dithered animated GIFs, and capture full-resolution PNG stills. Temporary uploads and rendered outputs are purged automatically within 30 minutes.',
     guideSlug: 'video-compression-codecs-guide',
     guideLabel: 'Read Deep-Dive: H.264, HEVC, WebM & CRF Compression',
     highlights: [
       {
-        title: 'Crop, Blurred Backdrop, or Letterbox',
-        body: 'Convert 16:9 horizontal video to 9:16 vertical using interactive horizontal pan, soft Gaussian-blurred duplicate background layers, or clean letterboxing.',
+        title: 'Crop, Blurred Backdrop, or Letterbox 9:16',
+        body: 'Reframe 16:9 horizontal recordings into 9:16 vertical Shorts or 1:1 square posts using interactive horizontal Pan X/Y crop-to-fill, a soft Gaussian-blurred duplicate background layer, or classic clean letterboxing with zero geometric distortion.',
       },
       {
-        title: 'Even-Dimension H.264 Reliability',
-        body: 'All crop and scale filters enforce mod-2 even pixel dimensions automatically so exported MP4 videos play reliably across iOS, Android, WhatsApp, and social platforms.',
+        title: 'Even-Dimension H.264 (yuv420p) Reliability',
+        body: 'Every crop, pad, and scale filtergraph automatically enforces mod-2 even pixel dimensions and standard yuv420p chroma subsampling so exported MP4 videos play smoothly across iOS Safari, Android, WhatsApp, Discord, and social uploads.',
       },
       {
-        title: 'Instant Frame Grabber & Speed Sync',
-        body: 'Step frame-by-frame (-0.1s / +0.1s), preview speed & color filters live in the HTML5 player, and snap full-resolution PNG stills from any frame.',
+        title: 'Instant Frame Grabber & Live Filter Preview',
+        body: 'Step backward and forward in fine increments (-0.1s / +0.1s), preview playback speed multipliers (0.5x to 2x) and brightness/contrast/saturation adjustments live in the HTML5 player, and snap crisp full-resolution PNG frames for thumbnails.',
+      },
+      {
+        title: 'Two-Pass Palette Animated GIF Exporter',
+        body: 'Convert short highlight clips and product demos into smooth animated GIFs using FFmpeg palettegen and paletteuse dithering, preserving clean UI gradients and readable text at compact web-ready file sizes.',
+      },
+      {
+        title: 'CRF Quality-Targeted Web Compression',
+        body: 'Shrink bulky phone MOV captures and screen recordings into fast-loading MP4 (H.264 + AAC with faststart moov atom) or WebM (VP9) deliverables optimized for email, Slack, documentation, and web embeds.',
+      },
+      {
+        title: 'Clean Exports & 30-Minute Auto-Purge',
+        body: 'Every exported video and GIF renders completely free of forced branding watermarks unless you intentionally add custom text. Files transmit over TLS 1.3 HTTPS and temporary storage auto-purges within 30 minutes.',
       },
     ],
     steps: [
-      'Select your MP4, MOV, MKV, or WebM clip (up to 95 MB) into Video Studio above.',
-      'Set exact Trim Start and End markers, aspect ratio (Original, 9:16, 1:1, 16:9), speed, or color filters.',
-      'Preview your framing live in the player or capture individual frames as PNG images.',
-      'Render and download your final video or animated GIF cleanly.',
+      'Drop an MP4, MOV, MKV, WebM, or AVI clip (up to 95 MB) into Video Studio above to inspect duration, resolution, and live timeline playback.',
+      'Set exact Trim Start and End markers using the timeline handles or -0.1s / +0.1s step controls to isolate the exact highlight segment.',
+      'Choose your output aspect ratio (Original, 9:16 Vertical Shorts, 1:1 Square, or 16:9 Widescreen) and select Crop-to-Fill, Blurred Backdrop, or Letterbox framing.',
+      'Optionally adjust playback speed, mute audio, tune compression quality, apply color filters, or capture a full-resolution PNG thumbnail frame.',
+      'Render your final MP4, WebM, or palette-dithered animated GIF over encrypted HTTPS, preview the output, and download cleanly with zero watermarks.',
     ],
     faqs: [
       {
-        q: 'Which framing mode is best for gaming or podcast clips on Shorts?',
-        a: 'Blurred Backdrop preserves wide text and faces without cutting edges off, while Crop-to-Fill with horizontal Pan lets you spotlight one speaker fullscreen.',
+        q: 'Which 9:16 framing mode is best for gaming, screencasts, or podcast clips on Shorts?',
+        a: 'Blurred Backdrop keeps 100% of wide slide decks, HUD overlays, or two-person podcast tables visible without cropping off side edges, while Crop-to-Fill with horizontal Pan X spotlights a single speaker fullscreen.',
       },
       {
-        q: 'What is the difference between Fast Keyframe and Precise Re-encode trim?',
-        a: 'Precise re-encoding guarantees frame-accurate start and end cuts, while fast stream copy cuts instantaneously on keyframe boundaries.',
+        q: 'What is the difference between Fast Keyframe trim and Precise Re-encode trim?',
+        a: 'Fast stream copy cuts instantaneously on existing GOP keyframe boundaries with zero re-encoding, while Precise Re-encode decodes and re-encodes around the exact start/end timestamp so your cut lands on the exact frame you selected.',
+      },
+      {
+        q: 'Why do exported MP4 files play everywhere when other converters fail on iPhone or WhatsApp?',
+        a: 'Mobile players strictly require H.264 video with yuv420p pixel format, even width/height dimensions, AAC audio, and a front-loaded moov atom (+faststart). Video Studio enforces all four automatically on every MP4 export.',
+      },
+      {
+        q: 'How can I shrink a 60 MB phone video below a 10 MB or 25 MB upload limit?',
+        a: 'Trim unnecessary lead-in seconds first, scale 4K footage down to 1080p or 720p, and export as H.264 MP4 with balanced CRF compression. Reducing resolution from 2160p to 720p cuts pixel count by 89% while keeping mobile playback sharp.',
+      },
+      {
+        q: 'Are uploaded video clips stored permanently or shared?',
+        a: 'No. Video uploads and rendered exports reside strictly on isolated ephemeral storage during processing and download, and are automatically purged within 30 minutes with no account tracking.',
       },
     ],
   },
@@ -1475,6 +1578,7 @@ export const StudioEditorialGuide: React.FC<StudioEditorialGuideProps> = ({
   calcTool,
   toolName,
   toolDescription,
+  onSelectTool,
 }) => {
   if (studio === 'calc' && calcTool && calcTool !== 'home') {
     const resolvedName = toolName || CALC_DISPLAY_NAMES[calcTool] || 'Online Calculator';
@@ -1486,6 +1590,7 @@ export const StudioEditorialGuide: React.FC<StudioEditorialGuideProps> = ({
         toolDescription={toolDescription}
         onNavigateGuides={() => onOpenGuide()}
         onOpenGuide={onOpenGuide}
+        onSelectTool={onSelectTool}
       />
     );
   }
@@ -1582,6 +1687,7 @@ export interface ToolEditorialCardProps {
   toolDescription?: string;
   onNavigateGuides?: () => void;
   onOpenGuide?: (slug?: string) => void;
+  onSelectTool?: (studio: 'pdf' | 'image' | 'calc', slug: string) => void;
 }
 
 export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
@@ -1591,12 +1697,14 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
   toolDescription,
   onNavigateGuides,
   onOpenGuide,
+  onSelectTool,
 }) => {
   const isServerPdfCrypto = studio === 'pdf' && (toolId === 'protect' || toolId === 'unlock');
   const isOwnerDecrypt = studio === 'pdf' && toolId === 'unlock';
   const isYmylHealth = studio === 'calc' && YMYL_HEALTH_CALCS.has(toolId);
   const isYmylFinance = studio === 'calc' && YMYL_FINANCE_CALCS.has(toolId);
   const custom = isOwnerDecrypt ? undefined : TOOL_EDITORIAL_CONTENT[toolId];
+  const relatedFlagshipTools = getRelatedFlagshipTools(studio, toolId, 5);
 
   const summary = isOwnerDecrypt
     ? 'Export an unencrypted archival copy of a PDF document you own or are authorized to manage by providing its existing valid password over encrypted TLS 1.3 HTTPS (up to 95 MB).'
@@ -1822,6 +1930,35 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
               ))}
             </div>
           </div>
+        )}
+
+        {relatedFlagshipTools.length > 0 && (
+          <nav
+            aria-label="Related flagship tools"
+            className="pt-5 border-t border-slate-100 dark:border-slate-800 space-y-2.5"
+          >
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Related {studio === 'pdf' ? 'PDF & Office' : studio === 'image' ? 'Image Studio' : 'Calculator'} Tools
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {relatedFlagshipTools.map((item) => (
+                <a
+                  key={item.slug}
+                  href={item.href}
+                  onClick={(e) => {
+                    if (onSelectTool && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                      e.preventDefault();
+                      onSelectTool(item.studio, item.slug);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 hover:border-orange-500 dark:hover:border-orange-500 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight className="w-3 h-3" />
+                </a>
+              ))}
+            </div>
+          </nav>
         )}
       </div>
     </section>

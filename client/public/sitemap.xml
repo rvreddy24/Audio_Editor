@@ -1,67 +1,67 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <!-- Core Hubs (7) -->
-  <url><loc>https://rajvarshith.com/</loc><lastmod>2026-12-08</lastmod><priority>1.0</priority></url>
-  <url><loc>https://rajvarshith.com/pdf</loc><lastmod>2026-12-08</lastmod><priority>0.9</priority></url>
-  <url><loc>https://rajvarshith.com/image</loc><lastmod>2026-12-08</lastmod><priority>0.9</priority></url>
-  <url><loc>https://rajvarshith.com/audio</loc><lastmod>2026-12-08</lastmod><priority>0.9</priority></url>
-  <url><loc>https://rajvarshith.com/video</loc><lastmod>2026-12-08</lastmod><priority>0.9</priority></url>
-  <url><loc>https://rajvarshith.com/media</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/calc</loc><lastmod>2026-12-08</lastmod><priority>0.9</priority></url>
+  <url><loc>https://rajvarshith.com/</loc><lastmod>2026-12-10</lastmod><priority>1.0</priority></url>
+  <url><loc>https://rajvarshith.com/pdf</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
+  <url><loc>https://rajvarshith.com/image</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
+  <url><loc>https://rajvarshith.com/audio</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
+  <url><loc>https://rajvarshith.com/video</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
+  <url><loc>https://rajvarshith.com/media</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/calc</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
 
   <!-- Technical Guides (16) -->
-  <url><loc>https://rajvarshith.com/guides</loc><lastmod>2026-12-08</lastmod><priority>0.9</priority></url>
-  <url><loc>https://rajvarshith.com/guides/target-kb-exam-photos</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/pdf-compression-and-aes-security</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/audio-bitrates-and-waveform-editing</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/mortgage-amortization-and-compound-interest</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/client-side-wasm-privacy-architecture</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/vertical-video-9-16-shorts-guide</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/bmi-tdee-health-calculators-guide</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/compound-interest-retirement-math-guide</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/pdf-redaction-signing-archiving-guide</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/office-pdf-conversion-ocr-guide</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/image-dpi-print-passport-guide</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/video-compression-codecs-guide</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/audio-loudness-podcast-mastering-guide</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/math-statistics-percentage-guide</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
-  <url><loc>https://rajvarshith.com/guides/browser-webassembly-privacy-architecture</loc><lastmod>2026-12-08</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
+  <url><loc>https://rajvarshith.com/guides/target-kb-exam-photos</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/pdf-compression-and-aes-security</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/audio-bitrates-and-waveform-editing</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/mortgage-amortization-and-compound-interest</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/client-side-wasm-privacy-architecture</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/vertical-video-9-16-shorts-guide</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/bmi-tdee-health-calculators-guide</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/compound-interest-retirement-math-guide</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/pdf-redaction-signing-archiving-guide</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/office-pdf-conversion-ocr-guide</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/image-dpi-print-passport-guide</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/video-compression-codecs-guide</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/audio-loudness-podcast-mastering-guide</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/math-statistics-percentage-guide</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
+  <url><loc>https://rajvarshith.com/guides/browser-webassembly-privacy-architecture</loc><lastmod>2026-12-10</lastmod><priority>0.85</priority></url>
 
   <!-- Legal & Trust Pages (6) -->
-  <url><loc>https://rajvarshith.com/about</loc><lastmod>2026-12-08</lastmod><priority>0.7</priority></url>
-  <url><loc>https://rajvarshith.com/contact</loc><lastmod>2026-12-08</lastmod><priority>0.6</priority></url>
-  <url><loc>https://rajvarshith.com/privacy-policy</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
-  <url><loc>https://rajvarshith.com/terms</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
-  <url><loc>https://rajvarshith.com/security</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
-  <url><loc>https://rajvarshith.com/disclaimer</loc><lastmod>2026-12-08</lastmod><priority>0.5</priority></url>
+  <url><loc>https://rajvarshith.com/about</loc><lastmod>2026-12-10</lastmod><priority>0.7</priority></url>
+  <url><loc>https://rajvarshith.com/contact</loc><lastmod>2026-12-10</lastmod><priority>0.6</priority></url>
+  <url><loc>https://rajvarshith.com/privacy-policy</loc><lastmod>2026-12-10</lastmod><priority>0.5</priority></url>
+  <url><loc>https://rajvarshith.com/terms</loc><lastmod>2026-12-10</lastmod><priority>0.5</priority></url>
+  <url><loc>https://rajvarshith.com/security</loc><lastmod>2026-12-10</lastmod><priority>0.5</priority></url>
+  <url><loc>https://rajvarshith.com/disclaimer</loc><lastmod>2026-12-10</lastmod><priority>0.5</priority></url>
 
   <!-- Flagship PDF & Office Tools (9) -->
-  <url><loc>https://rajvarshith.com/pdf/merge</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/pdf/split</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/pdf/compress</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/pdf/pdf-to-word</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/pdf/pdf-to-jpg</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/pdf/jpg-to-pdf</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/pdf/protect</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/pdf/redact</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/pdf/sign</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/pdf/merge</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/pdf/split</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/pdf/compress</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/pdf/pdf-to-word</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/pdf/pdf-to-jpg</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/pdf/jpg-to-pdf</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/pdf/protect</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/pdf/redact</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/pdf/sign</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
 
   <!-- Flagship Image Studio Tools (7) -->
-  <url><loc>https://rajvarshith.com/image/compress-kb</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/image/resize-dimensions</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/image/passport-photo</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/image/format-convert</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/image/metadata-cleaner</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/image/crop-shape</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/image/watermark-text</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/image/compress-kb</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/image/resize-dimensions</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/image/passport-photo</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/image/format-convert</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/image/metadata-cleaner</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/image/crop-shape</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/image/watermark-text</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
 
   <!-- Flagship Calculator Studio Tools (8) -->
-  <url><loc>https://rajvarshith.com/calc/mortgage</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/calc/loan</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/calc/compound-interest</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/calc/bmi</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/calc/calorie</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/calc/scientific</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/calc/percentage</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
-  <url><loc>https://rajvarshith.com/calc/unit-converter</loc><lastmod>2026-12-08</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/calc/mortgage</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/calc/loan</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/calc/compound-interest</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/calc/bmi</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/calc/calorie</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/calc/scientific</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/calc/percentage</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
+  <url><loc>https://rajvarshith.com/calc/unit-converter</loc><lastmod>2026-12-10</lastmod><priority>0.8</priority></url>
 </urlset>

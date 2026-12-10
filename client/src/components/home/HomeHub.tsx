@@ -5,7 +5,7 @@ import {
   Layers,
   Minimize2,
   Film,
-  PenTool,
+  Scaling,
   Calculator,
   DollarSign,
   Scale,
@@ -17,6 +17,7 @@ import { CalculatorKey } from '../calculator/types';
 import { ImageToolKey } from '../image/types';
 import { LegalPageKey } from '../../utils/router';
 import { EditorialContent } from './EditorialContent';
+import { FLAGSHIP_TOOL_DIRECTORY } from '../editorial/StudioEditorialGuide';
 
 interface HomeHubProps {
   onOpenPdf: (specificTool?: PdfToolKey) => void;
@@ -312,14 +313,14 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           </a>
 
           <a
-            href="/image/signature-resizer"
-            onClick={(e) => handleSpaLink(e, () => onOpenImage && onOpenImage('signature-resizer'))}
+            href="/image/resize-dimensions"
+            onClick={(e) => handleSpaLink(e, () => onOpenImage && onOpenImage('resize-dimensions'))}
             className="bg-white dark:bg-slate-900 hover:bg-purple-50/50 dark:hover:bg-purple-950/30 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-800 flex flex-col items-center gap-1.5 text-center transition-all group"
           >
             <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-              <PenTool className="w-4 h-4" />
+              <Scaling className="w-4 h-4" />
             </div>
-            <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-purple-600 dark:group-hover:text-purple-400">Sign Resizer</span>
+            <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 group-hover:text-purple-600 dark:group-hover:text-purple-400">Resize Image</span>
           </a>
 
           <a
@@ -369,6 +370,95 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           </a>
         </div>
       </div>
+
+      {/* Featured Flagship Tools Directory (All 24 Indexable Flagship Tools for CSR/SSR Parity) */}
+      <nav
+        aria-label="Featured Flagship Tools"
+        className="mt-10 bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Featured Flagship Tools
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Direct access to our most-used browser-local PDF, Image, and Calculator utilities.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
+            <a
+              href="/audio"
+              onClick={(e) => handleSpaLink(e, () => onOpenAudio())}
+              className="text-indigo-600 dark:text-indigo-400 hover:underline"
+            >
+              Audio Studio
+            </a>
+            <a
+              href="/video"
+              onClick={(e) => handleSpaLink(e, () => (onOpenVideo ? onOpenVideo() : onOpenMedia?.()))}
+              className="text-rose-600 dark:text-rose-400 hover:underline"
+            >
+              Video Studio
+            </a>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-400 mb-2.5">
+              PDF &amp; Office Flagship Tools
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {FLAGSHIP_TOOL_DIRECTORY.pdf.map((item) => (
+                <a
+                  key={item.slug}
+                  href={item.href}
+                  onClick={(e) => handleSpaLink(e, () => onOpenPdf(item.slug as PdfToolKey))}
+                  className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 hover:border-red-400 dark:hover:border-red-500 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-2.5">
+              Image Studio Flagship Tools
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {FLAGSHIP_TOOL_DIRECTORY.image.map((item) => (
+                <a
+                  key={item.slug}
+                  href={item.href}
+                  onClick={(e) => handleSpaLink(e, () => onOpenImage?.(item.slug as ImageToolKey))}
+                  className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 mb-2.5">
+              Calculator Flagship Tools
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {FLAGSHIP_TOOL_DIRECTORY.calc.map((item) => (
+                <a
+                  key={item.slug}
+                  href={item.href}
+                  onClick={(e) => handleSpaLink(e, () => onOpenCalc(item.slug as CalculatorKey))}
+                  className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 hover:border-orange-400 dark:hover:border-orange-500 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </nav>
 
       {/* Editorial Content, Tool Overviews & FAQs for Users and Search Engines */}
       <EditorialContent onOpenGuide={onOpenGuide} onOpenLegal={onOpenLegal} />

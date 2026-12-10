@@ -37,6 +37,13 @@ export type GuideCategory =
   | 'Math & Statistics'
   | 'Privacy & Security';
 
+export interface GuideRelatedTool {
+  label: string;
+  href: string;
+  studio: 'pdf' | 'image' | 'audio' | 'video' | 'media' | 'calc';
+  toolKey?: string;
+}
+
 export interface GuideArticle {
   slug: string;
   title: string;
@@ -46,6 +53,7 @@ export interface GuideArticle {
   summary: string;
   relatedStudio: 'pdf' | 'image' | 'audio' | 'video' | 'calc';
   relatedStudioLabel: string;
+  relatedTools: GuideRelatedTool[];
   sections: GuideSection[];
   faqs: GuideFaq[];
   references?: GuideReference[];
@@ -62,6 +70,12 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Learn why government recruitment portals, passport applications, and university forms enforce strict 20KB/50KB limits and 300 DPI rules, how binary-search canvas compression preserves clarity, and how to fix common upload rejections.',
     relatedStudio: 'image',
     relatedStudioLabel: 'Open Image Studio',
+    relatedTools: [
+      { label: 'Target KB Image Compressor', href: '/image/compress-kb', studio: 'image', toolKey: 'compress-kb' },
+      { label: 'Passport Photo Maker', href: '/image/passport-photo', studio: 'image', toolKey: 'passport-photo' },
+      { label: 'Resize Image Dimensions', href: '/image/resize-dimensions', studio: 'image', toolKey: 'resize-dimensions' },
+      { label: 'Crop & Aspect Ratio', href: '/image/crop-shape', studio: 'image', toolKey: 'crop-shape' },
+    ],
     sections: [
       {
         heading: 'Why Exam, Job & Visa Portals Reject Valid Photographs',
@@ -151,6 +165,12 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'A practical engineering guide to shrinking bloated PDFs without blurring vector text, repairing damaged cross-reference tables, understanding OCR vs. native text conversion, and securing sensitive files with AES-256.',
     relatedStudio: 'pdf',
     relatedStudioLabel: 'Open PDF & Office Studio',
+    relatedTools: [
+      { label: 'Compress PDF', href: '/pdf/compress', studio: 'pdf', toolKey: 'compress' },
+      { label: 'Protect PDF (AES-256)', href: '/pdf/protect', studio: 'pdf', toolKey: 'protect' },
+      { label: 'Merge PDF', href: '/pdf/merge', studio: 'pdf', toolKey: 'merge' },
+      { label: 'Split PDF', href: '/pdf/split', studio: 'pdf', toolKey: 'split' },
+    ],
     sections: [
       {
         heading: 'Why PDF Files Become Bloated & How Vector-Preserving Compression Works',
@@ -235,6 +255,11 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Compare 320 kbps MP3, uncompressed WAV PCM, FLAC, AAC, and OPUS formats, learn when to use 44.1 kHz vs 48 kHz sample rates, avoid digital clipping during gain boosts, and master clean waveform cuts.',
     relatedStudio: 'audio',
     relatedStudioLabel: 'Open Audio Studio',
+    relatedTools: [
+      { label: 'Audio Studio', href: '/audio', studio: 'audio' },
+      { label: 'Audio & Video Media Hub', href: '/media', studio: 'media' },
+      { label: 'Video Studio', href: '/video', studio: 'video' },
+    ],
     sections: [
       {
         heading: 'Lossy vs. Lossless Audio Formats: Choosing the Right Codec & Bitrate',
@@ -317,6 +342,11 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Understand the fixed-rate French amortization equation with worked examples, learn why early mortgage payments go mostly toward interest, calculate auto loan trade-in tax credits, and compare compounding frequencies and retirement withdrawal rules.',
     relatedStudio: 'calc',
     relatedStudioLabel: 'Open Calculator Studio',
+    relatedTools: [
+      { label: 'Mortgage Calculator', href: '/calc/mortgage', studio: 'calc', toolKey: 'mortgage' },
+      { label: 'Loan EMI Calculator', href: '/calc/loan', studio: 'calc', toolKey: 'loan' },
+      { label: 'Compound Interest Calculator', href: '/calc/compound-interest', studio: 'calc', toolKey: 'compound-interest' },
+    ],
     sections: [
       {
         heading: 'How Fixed-Rate Mortgage & Loan EMI Payments Are Calculated',
@@ -398,6 +428,12 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Learn how HTML5 Canvas, WebAssembly, and client-side JavaScript process 75 PDF, image, and calculator tools locally on your device—and how encrypted HTTPS pipelines handle heavy media and AES-256 PDF crypto with strict auto-purge rules.',
     relatedStudio: 'pdf',
     relatedStudioLabel: 'Explore Privacy-First Tools',
+    relatedTools: [
+      { label: 'Merge PDF', href: '/pdf/merge', studio: 'pdf', toolKey: 'merge' },
+      { label: 'Redact PDF', href: '/pdf/redact', studio: 'pdf', toolKey: 'redact' },
+      { label: 'Target KB Image Compressor', href: '/image/compress-kb', studio: 'image', toolKey: 'compress-kb' },
+      { label: 'EXIF Metadata Cleaner', href: '/image/metadata-cleaner', studio: 'image', toolKey: 'metadata-cleaner' },
+    ],
     sections: [
       {
         heading: 'The Hidden Privacy Risk of Traditional Cloud File Converters',
@@ -478,6 +514,12 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Compare center crop-to-fill panning, Gaussian-blurred duplicate backdrops, and classic letterbox padding when converting 16:9 widescreen clips into crisp 9:16 vertical YouTube Shorts, Instagram Reels, and TikTok videos.',
     relatedStudio: 'video',
     relatedStudioLabel: 'Open Video Studio',
+    relatedTools: [
+      { label: 'Video Studio', href: '/video', studio: 'video' },
+      { label: 'Audio & Video Media Hub', href: '/media', studio: 'media' },
+      { label: 'Crop & Aspect Ratio', href: '/image/crop-shape', studio: 'image', toolKey: 'crop-shape' },
+      { label: 'Resize Image Dimensions', href: '/image/resize-dimensions', studio: 'image', toolKey: 'resize-dimensions' },
+    ],
     sections: [
       {
         heading: 'Why Naive Resizing Ruins Horizontal Video on Vertical Feeds',
@@ -558,6 +600,11 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'A clear, evidence-based guide to how adult Body Mass Index (ages 20+) works, why children and teens require CDC/WHO percentile charts instead of adult thresholds, and how Mifflin-St Jeor BMR and TDEE activity multipliers estimate daily calorie maintenance.',
     relatedStudio: 'calc',
     relatedStudioLabel: 'Open Health Calculators',
+    relatedTools: [
+      { label: 'Adult BMI Calculator', href: '/calc/bmi', studio: 'calc', toolKey: 'bmi' },
+      { label: 'Calorie & TDEE Calculator', href: '/calc/calorie', studio: 'calc', toolKey: 'calorie' },
+      { label: 'Universal Unit Converter', href: '/calc/unit-converter', studio: 'calc', toolKey: 'unit-converter' },
+    ],
     sections: [
       {
         heading: 'How Adult Body Mass Index (BMI) Is Calculated & Categorized',
@@ -654,6 +701,12 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Master lump-sum and recurring monthly SIP/401(k) compound growth formulas, distinguish nominal APR from effective APY, adjust long-term projections for inflation using the Fisher equation, and review worked retirement examples.',
     relatedStudio: 'calc',
     relatedStudioLabel: 'Open Financial Calculators',
+    relatedTools: [
+      { label: 'Compound Interest Calculator', href: '/calc/compound-interest', studio: 'calc', toolKey: 'compound-interest' },
+      { label: 'Mortgage Calculator', href: '/calc/mortgage', studio: 'calc', toolKey: 'mortgage' },
+      { label: 'Loan EMI Calculator', href: '/calc/loan', studio: 'calc', toolKey: 'loan' },
+      { label: 'Percentage Calculator', href: '/calc/percentage', studio: 'calc', toolKey: 'percentage' },
+    ],
     sections: [
       {
         heading: 'Lump-Sum Growth vs. Recurring Monthly Contributions (SIP & 401(k) Math)',
@@ -742,6 +795,12 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Learn why drawing black rectangles over confidential PDFs leaks hidden text, how true flattened redaction eliminates data permanently, how electronic and cryptographic PKI signatures differ, and what ISO 19005 PDF/A archiving actually requires.',
     relatedStudio: 'pdf',
     relatedStudioLabel: 'Open PDF Security & Sign Tools',
+    relatedTools: [
+      { label: 'Redact PDF', href: '/pdf/redact', studio: 'pdf', toolKey: 'redact' },
+      { label: 'Sign PDF', href: '/pdf/sign', studio: 'pdf', toolKey: 'sign' },
+      { label: 'Protect PDF (AES-256)', href: '/pdf/protect', studio: 'pdf', toolKey: 'protect' },
+      { label: 'Compress PDF', href: '/pdf/compress', studio: 'pdf', toolKey: 'compress' },
+    ],
     sections: [
       {
         heading: 'Why Black-Box Overlays Fail: How Hidden PDF Text Leaks Confidential Data',
@@ -822,6 +881,13 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Understand why converting fixed-layout PDFs back into reflowable DOCX and XLSX files is an engineering challenge, how OCR text layers work on scanned paper documents, and how to maximize table and typography accuracy.',
     relatedStudio: 'pdf',
     relatedStudioLabel: 'Open PDF & Office Converters',
+    relatedTools: [
+      { label: 'PDF to Word', href: '/pdf/pdf-to-word', studio: 'pdf', toolKey: 'pdf-to-word' },
+      { label: 'PDF to JPG', href: '/pdf/pdf-to-jpg', studio: 'pdf', toolKey: 'pdf-to-jpg' },
+      { label: 'JPG to PDF', href: '/pdf/jpg-to-pdf', studio: 'pdf', toolKey: 'jpg-to-pdf' },
+      { label: 'Merge PDF', href: '/pdf/merge', studio: 'pdf', toolKey: 'merge' },
+      { label: 'Split PDF', href: '/pdf/split', studio: 'pdf', toolKey: 'split' },
+    ],
     sections: [
       {
         heading: 'Reflowable Office Documents (OOXML) vs. Fixed-Coordinate PDFs',
@@ -898,6 +964,13 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Demystify DPI print headers versus real pixel resolution, master ICAO Doc 9303 biometric passport geometry for US, India, UK, EU, and Canada, and balance JPEG, WebP, and PNG compression under strict KB limits.',
     relatedStudio: 'image',
     relatedStudioLabel: 'Open Passport & DPI Tools',
+    relatedTools: [
+      { label: 'Passport Photo Maker', href: '/image/passport-photo', studio: 'image', toolKey: 'passport-photo' },
+      { label: 'Resize Image Dimensions', href: '/image/resize-dimensions', studio: 'image', toolKey: 'resize-dimensions' },
+      { label: 'Image Format Converter', href: '/image/format-convert', studio: 'image', toolKey: 'format-convert' },
+      { label: 'EXIF Metadata Cleaner', href: '/image/metadata-cleaner', studio: 'image', toolKey: 'metadata-cleaner' },
+      { label: 'Text Watermark Tool', href: '/image/watermark-text', studio: 'image', toolKey: 'watermark-text' },
+    ],
     sections: [
       {
         heading: 'DPI vs. Pixel Dimensions: The Most Misunderstood Concept in Digital Imaging',
@@ -973,6 +1046,12 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Compare H.264/AVC, H.265/HEVC, and WebM VP9 codecs, understand why Constant Rate Factor (CRF) beats fixed bitrate for visual consistency, master frame-rate stability and audio muxing, and optimize MP4 videos for fast web playback.',
     relatedStudio: 'video',
     relatedStudioLabel: 'Open Video Studio',
+    relatedTools: [
+      { label: 'Video Studio', href: '/video', studio: 'video' },
+      { label: 'Audio & Video Media Hub', href: '/media', studio: 'media' },
+      { label: 'Image Format Converter', href: '/image/format-convert', studio: 'image', toolKey: 'format-convert' },
+      { label: 'Text Watermark Tool', href: '/image/watermark-text', studio: 'image', toolKey: 'watermark-text' },
+    ],
     sections: [
       {
         heading: 'Container vs. Codec: Why Two .MP4 Files Can Behave Completely Differently',
@@ -1047,6 +1126,11 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Master broadcast and podcast loudness targets under EBU R128 (-16 LUFS stereo, -19 LUFS mono, -14 LUFS streaming), prevent inter-sample MP3 clipping with true-peak limiting, shape clear vocal EQ, and choose WAV, FLAC, or MP3 cleanly.',
     relatedStudio: 'audio',
     relatedStudioLabel: 'Open Audio Mastering Studio',
+    relatedTools: [
+      { label: 'Audio Studio', href: '/audio', studio: 'audio' },
+      { label: 'Audio & Video Media Hub', href: '/media', studio: 'media' },
+      { label: 'Video Studio', href: '/video', studio: 'video' },
+    ],
     sections: [
       {
         heading: 'Peak dBFS vs. Integrated Loudness (LUFS): Why Normalization Fails Without EBU R128',
@@ -1122,6 +1206,11 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'Avoid the most common quantitative errors in business, finance, and science: distinguish percentage points from relative percent change, compute sample vs population standard deviation with Bessel’s correction, and handle SI unit conversions accurately.',
     relatedStudio: 'calc',
     relatedStudioLabel: 'Open Math & Unit Calculators',
+    relatedTools: [
+      { label: 'Percentage Calculator', href: '/calc/percentage', studio: 'calc', toolKey: 'percentage' },
+      { label: 'Scientific Calculator', href: '/calc/scientific', studio: 'calc', toolKey: 'scientific' },
+      { label: 'Universal Unit Converter', href: '/calc/unit-converter', studio: 'calc', toolKey: 'unit-converter' },
+    ],
     sections: [
       {
         heading: 'Percentage Change vs. Percentage Points (And Asymmetric Gains & Losses)',
@@ -1197,6 +1286,12 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       'A candid engineering breakdown of what modern WebAssembly, HTML5 Canvas, and Web Workers can safely execute locally inside your browser—where mobile RAM ceilings make ephemeral TLS 1.3 FFmpeg/QPDF servers superior—and how to audit every request yourself.',
     relatedStudio: 'pdf',
     relatedStudioLabel: 'Explore Local-First Studios',
+    relatedTools: [
+      { label: 'Compress PDF', href: '/pdf/compress', studio: 'pdf', toolKey: 'compress' },
+      { label: 'Sign PDF', href: '/pdf/sign', studio: 'pdf', toolKey: 'sign' },
+      { label: 'Passport Photo Maker', href: '/image/passport-photo', studio: 'image', toolKey: 'passport-photo' },
+      { label: 'Mortgage Calculator', href: '/calc/mortgage', studio: 'calc', toolKey: 'mortgage' },
+    ],
     sections: [
       {
         heading: 'How Modern Browsers Execute Complex Binary Workloads Locally',

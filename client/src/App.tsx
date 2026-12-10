@@ -442,7 +442,17 @@ export function App() {
                 else if (target === 'image') handleOpenImage();
                 else if (target === 'audio') handleOpenAudio();
                 else if (target === 'video') handleOpenVideo();
+                else if (target === 'media') handleOpenMedia();
                 else if (target === 'calc') handleOpenCalc('home');
+                else handleOpenHome();
+              }}
+              onOpenTool={(studio, toolKey) => {
+                if (studio === 'pdf') handleOpenPdf((toolKey as PdfToolKey) || 'home');
+                else if (studio === 'image') handleOpenImage(toolKey as ImageToolKey | undefined);
+                else if (studio === 'calc') handleOpenCalc((toolKey as CalculatorKey) || 'home');
+                else if (studio === 'audio') handleOpenAudio();
+                else if (studio === 'video') handleOpenVideo();
+                else if (studio === 'media') handleOpenMedia();
                 else handleOpenHome();
               }}
               onBackHome={handleOpenHome}
@@ -541,15 +551,16 @@ export function App() {
               </span>
             </div>
           )}
-        <Suspense fallback={<StudioLoadingFallback />}>
           {/* VIEW: MEDIA HUB (Unified Audio & Video Landing with Dedicated Cards) */}
           {viewMode === 'media' && (
         <main className="flex-1">
-          <MediaStudioHub
-            onSelectVideo={() => handleOpenVideo()}
-            onSelectAudio={(tab: string) => handleOpenAudio(tab as any)}
-            onBackToHome={handleOpenHome}
-          />
+          <Suspense fallback={<StudioLoadingFallback />}>
+            <MediaStudioHub
+              onSelectVideo={() => handleOpenVideo()}
+              onSelectAudio={(tab: string) => handleOpenAudio(tab as any)}
+              onBackToHome={handleOpenHome}
+            />
+          </Suspense>
           <StudioEditorialGuide studio="media" onOpenGuide={handleOpenGuides} />
         </main>
       )}
@@ -574,157 +585,163 @@ export function App() {
             </div>
           </div>
 
-          {activePdfTool === 'home' && (
-            <>
-              <PdfHero />
-              <PdfGrid
-                onSelectTool={(tool: PdfToolKey) => handleOpenPdf(tool)}
+          <Suspense fallback={<StudioLoadingFallback />}>
+            {activePdfTool === 'home' && (
+              <>
+                <PdfHero />
+                <PdfGrid
+                  onSelectTool={(tool: PdfToolKey) => handleOpenPdf(tool)}
+                />
+              </>
+            )}
+
+            {activePdfTool === 'merge' && (
+              <MergeWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'split' && (
+              <SplitWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'compress' && (
+              <CompressWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'organize' && (
+              <OrganizeWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'rotate' && (
+              <RotateWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'pdf-to-jpg' && (
+              <PdfToJpgWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'jpg-to-pdf' && (
+              <JpgToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'watermark' && (
+              <WatermarkWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'page-numbers' && (
+              <PageNumbersWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'protect' && (
+              <ProtectWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'unlock' && (
+              <UnlockWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'sign' && (
+              <SignWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'pdf-to-word' && (
+              <PdfToWordWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'word-to-pdf' && (
+              <WordToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'crop' && (
+              <CropPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'redact' && (
+              <RedactPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'compare' && (
+              <ComparePdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'html-to-pdf' && (
+              <HtmlToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'scan-pdf' && (
+              <ScanPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'ocr-pdf' && (
+              <OcrPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'pdf-to-markdown' && (
+              <PdfToMarkdownWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'pdf-to-excel' && (
+              <PdfToExcelWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'repair-pdf' && (
+              <RepairPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'pdf-to-pdfa' && (
+              <PdfToPdfaWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'edit-pdf' && (
+              <EditPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'excel-to-pdf' && (
+              <ExcelToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'pdf-to-excel-xlsx' && (
+              <PdfToExcelXlsxWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'pptx-to-pdf' && (
+              <PptxToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'pdf-to-pptx' && (
+              <PdfToPptxWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'compress-image' && (
+              <CompressImageWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'resize-image' && (
+              <ResizeImageWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'convert-image' && (
+              <ConvertImageWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+
+            {activePdfTool === 'watermark-image' && (
+              <WatermarkImageWorkspace onBack={() => handleOpenPdf('home')} />
+            )}
+          </Suspense>
+
+          {activePdfTool === 'home' ? (
+            <StudioEditorialGuide studio="pdf" onOpenGuide={handleOpenGuides} />
+          ) : (
+            currentPdfToolMeta && (
+              <ToolEditorialCard
+                studio="pdf"
+                toolId={activePdfTool}
+                toolName={currentPdfToolMeta.title}
+                toolDescription={currentPdfToolMeta.shortDesc}
+                onNavigateGuides={() => handleOpenGuides()}
+                onOpenGuide={handleOpenGuides}
+                onSelectTool={(_, slug) => handleOpenPdf(slug as PdfToolKey)}
               />
-              <StudioEditorialGuide studio="pdf" onOpenGuide={handleOpenGuides} />
-            </>
-          )}
-
-          {activePdfTool === 'merge' && (
-            <MergeWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'split' && (
-            <SplitWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'compress' && (
-            <CompressWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'organize' && (
-            <OrganizeWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'rotate' && (
-            <RotateWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'pdf-to-jpg' && (
-            <PdfToJpgWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'jpg-to-pdf' && (
-            <JpgToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'watermark' && (
-            <WatermarkWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'page-numbers' && (
-            <PageNumbersWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'protect' && (
-            <ProtectWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'unlock' && (
-            <UnlockWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'sign' && (
-            <SignWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'pdf-to-word' && (
-            <PdfToWordWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'word-to-pdf' && (
-            <WordToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'crop' && (
-            <CropPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'redact' && (
-            <RedactPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'compare' && (
-            <ComparePdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'html-to-pdf' && (
-            <HtmlToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'scan-pdf' && (
-            <ScanPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'ocr-pdf' && (
-            <OcrPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'pdf-to-markdown' && (
-            <PdfToMarkdownWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'pdf-to-excel' && (
-            <PdfToExcelWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'repair-pdf' && (
-            <RepairPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'pdf-to-pdfa' && (
-            <PdfToPdfaWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'edit-pdf' && (
-            <EditPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'excel-to-pdf' && (
-            <ExcelToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'pdf-to-excel-xlsx' && (
-            <PdfToExcelXlsxWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'pptx-to-pdf' && (
-            <PptxToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'pdf-to-pptx' && (
-            <PdfToPptxWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'compress-image' && (
-            <CompressImageWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'resize-image' && (
-            <ResizeImageWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'convert-image' && (
-            <ConvertImageWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool === 'watermark-image' && (
-            <WatermarkImageWorkspace onBack={() => handleOpenPdf('home')} />
-          )}
-
-          {activePdfTool !== 'home' && currentPdfToolMeta && (
-            <ToolEditorialCard
-              studio="pdf"
-              toolId={activePdfTool}
-              toolName={currentPdfToolMeta.title}
-              toolDescription={currentPdfToolMeta.shortDesc}
-              onNavigateGuides={() => handleOpenGuides()}
-              onOpenGuide={handleOpenGuides}
-            />
+            )
           )}
         </main>
       )}
@@ -771,28 +788,32 @@ export function App() {
             </div>
           </div>
 
-          <Header
-            onOpenRecorder={() => setIsRecorderOpen(true)}
-            onNewFile={() => {
-              setIsPlaying(false);
-              setCurrentFile(null);
-            }}
-            hasFile={!!currentFile}
-            isPlaying={isPlaying}
-            onTogglePlay={() => setIsPlaying(!isPlaying)}
-            onRewind={() => setSeekRequest((prev) => ({ time: startTime, seq: (prev?.seq || 0) + 1 }))}
-            currentTime={currentTime}
-            duration={currentFile ? currentFile.probe.duration : 0}
-          />
+          <Suspense fallback={null}>
+            <Header
+              onOpenRecorder={() => setIsRecorderOpen(true)}
+              onNewFile={() => {
+                setIsPlaying(false);
+                setCurrentFile(null);
+              }}
+              hasFile={!!currentFile}
+              isPlaying={isPlaying}
+              onTogglePlay={() => setIsPlaying(!isPlaying)}
+              onRewind={() => setSeekRequest((prev) => ({ time: startTime, seq: (prev?.seq || 0) + 1 }))}
+              currentTime={currentTime}
+              duration={currentFile ? currentFile.probe.duration : 0}
+            />
+          </Suspense>
 
           <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
             {!currentFile ? (
               <div className="flex flex-col gap-6 max-w-4xl mx-auto w-full pt-4">
-                <FileDropzone
-                  onFileSelected={handleFileSelect}
-                  isLoading={isUploading}
-                  uploadProgress={uploadProgress}
-                />
+                <Suspense fallback={<StudioLoadingFallback />}>
+                  <FileDropzone
+                    onFileSelected={handleFileSelect}
+                    isLoading={isUploading}
+                    uploadProgress={uploadProgress}
+                  />
+                </Suspense>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                   <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 rounded-2xl flex flex-col gap-2 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
@@ -834,156 +855,160 @@ export function App() {
                 <StudioEditorialGuide studio="audio" onOpenGuide={handleOpenGuides} />
               </div>
             ) : (
-              <div className="flex flex-col gap-6">
-                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-100/60 dark:border-indigo-800/60">
-                      <FileAudio className="w-5 h-5" />
+              <Suspense fallback={<StudioLoadingFallback />}>
+                <div className="flex flex-col gap-6">
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-100/60 dark:border-indigo-800/60">
+                        <FileAudio className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={currentFile.originalName}>
+                            {currentFile.originalName}
+                          </h2>
+                          <span className="text-[10px] font-mono uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-md font-semibold shrink-0">
+                            {currentFile.probe.formatName || 'AUDIO'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                          <span>{formatFileSize(currentFile.size)}</span>
+                          <span>•</span>
+                          <span>{formatTime(currentFile.probe.duration)}</span>
+                          <span>•</span>
+                          <span>{currentFile.probe.bitRate ? `${Math.round(currentFile.probe.bitRate)} kbps` : 'VBR'}</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white truncate" title={currentFile.originalName}>
-                          {currentFile.originalName}
-                        </h2>
-                        <span className="text-[10px] font-mono uppercase bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-md font-semibold shrink-0">
-                          {currentFile.probe.formatName || 'AUDIO'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                        <span>{formatFileSize(currentFile.size)}</span>
-                        <span>•</span>
-                        <span>{formatTime(currentFile.probe.duration)}</span>
-                        <span>•</span>
-                        <span>{currentFile.probe.bitRate ? `${Math.round(currentFile.probe.bitRate)} kbps` : 'VBR'}</span>
-                      </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <label className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors">
+                        Replace File
+                        <input
+                          type="file"
+                          accept="audio/*,video/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            if (e.target.files && e.target.files[0]) {
+                              handleFileSelect(e.target.files[0]);
+                            }
+                          }}
+                        />
+                      </label>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <label className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors">
-                      Replace File
-                      <input
-                        type="file"
-                        accept="audio/*,video/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          if (e.target.files && e.target.files[0]) {
-                            handleFileSelect(e.target.files[0]);
-                          }
-                        }}
+                  <WaveformEditor
+                    audioUrl={currentFile.streamUrl}
+                    duration={currentFile.probe.duration}
+                    startTime={startTime}
+                    endTime={endTime}
+                    onCurrentTimeChange={setCurrentTime}
+                    onRangeChange={handleRangeChange}
+                    cutMode={cutMode}
+                    isPlaying={isPlaying}
+                    onPlayStateChange={setIsPlaying}
+                    seekRequest={seekRequest}
+                  />
+
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200/80 dark:border-slate-800 no-scrollbar scrollbar-none">
+                    {audioTabs.map((tab) => {
+                      const Icon = tab.icon;
+                      const isActive = activeTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          onClick={() => {
+                            setActiveTab(tab.id as TabKey);
+                            syncRouteToUrl({ viewMode: 'audio', audioTab: tab.id as AudioTabKey }, true);
+                          }}
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs whitespace-nowrap transition-all ${
+                            isActive
+                              ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs border border-slate-200/90 dark:border-slate-700 font-bold'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800/60'
+                          }`}
+                        >
+                          <Icon className={`w-4 h-4 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'}`} />
+                          <span>{tab.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="transition-all duration-200">
+                    {activeTab === 'trim' && (
+                      <TrimmerTab
+                        key={currentFile.fileId}
+                        currentFile={currentFile}
+                        startTime={startTime}
+                        endTime={endTime}
+                        currentTime={currentTime}
+                        onRangeChange={handleRangeChange}
+                        cutMode={cutMode}
+                        onCutModeChange={setCutMode}
+                        onProcessed={handleProcessedResult}
                       />
-                    </label>
+                    )}
+
+                    {activeTab === 'convert' && (
+                      <ConverterTab
+                        key={currentFile.fileId}
+                        currentFile={currentFile}
+                        onProcessed={handleProcessedResult}
+                      />
+                    )}
+
+                    {activeTab === 'video' && (
+                      <VideoToAudioTab
+                        key={currentFile.fileId}
+                        currentFile={currentFile}
+                        onProcessed={handleProcessedResult}
+                        onUploadNewVideo={handleFileSelect}
+                      />
+                    )}
+
+                    {activeTab === 'effects' && (
+                      <EffectsTab
+                        key={currentFile.fileId}
+                        currentFile={currentFile}
+                        onProcessed={handleProcessedResult}
+                      />
+                    )}
+
+                    {activeTab === 'merge' && (
+                      <MergerTab
+                        key={currentFile.fileId}
+                        currentFile={currentFile}
+                        onProcessed={handleProcessedResult}
+                      />
+                    )}
+
+                    {activeTab === 'tags' && (
+                      <TagEditorTab
+                        key={currentFile.fileId}
+                        currentFile={currentFile}
+                        onProcessed={handleProcessedResult}
+                      />
+                    )}
                   </div>
                 </div>
-
-                <WaveformEditor
-                  audioUrl={currentFile.streamUrl}
-                  duration={currentFile.probe.duration}
-                  startTime={startTime}
-                  endTime={endTime}
-                  onCurrentTimeChange={setCurrentTime}
-                  onRangeChange={handleRangeChange}
-                  cutMode={cutMode}
-                  isPlaying={isPlaying}
-                  onPlayStateChange={setIsPlaying}
-                  seekRequest={seekRequest}
-                />
-
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200/80 dark:border-slate-800 no-scrollbar scrollbar-none">
-                  {audioTabs.map((tab) => {
-                    const Icon = tab.icon;
-                    const isActive = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        onClick={() => {
-                          setActiveTab(tab.id as TabKey);
-                          syncRouteToUrl({ viewMode: 'audio', audioTab: tab.id as AudioTabKey }, true);
-                        }}
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs whitespace-nowrap transition-all ${
-                          isActive
-                            ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs border border-slate-200/90 dark:border-slate-700 font-bold'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800/60'
-                        }`}
-                      >
-                        <Icon className={`w-4 h-4 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'}`} />
-                        <span>{tab.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="transition-all duration-200">
-                  {activeTab === 'trim' && (
-                    <TrimmerTab
-                      key={currentFile.fileId}
-                      currentFile={currentFile}
-                      startTime={startTime}
-                      endTime={endTime}
-                      currentTime={currentTime}
-                      onRangeChange={handleRangeChange}
-                      cutMode={cutMode}
-                      onCutModeChange={setCutMode}
-                      onProcessed={handleProcessedResult}
-                    />
-                  )}
-
-                  {activeTab === 'convert' && (
-                    <ConverterTab
-                      key={currentFile.fileId}
-                      currentFile={currentFile}
-                      onProcessed={handleProcessedResult}
-                    />
-                  )}
-
-                  {activeTab === 'video' && (
-                    <VideoToAudioTab
-                      key={currentFile.fileId}
-                      currentFile={currentFile}
-                      onProcessed={handleProcessedResult}
-                      onUploadNewVideo={handleFileSelect}
-                    />
-                  )}
-
-                  {activeTab === 'effects' && (
-                    <EffectsTab
-                      key={currentFile.fileId}
-                      currentFile={currentFile}
-                      onProcessed={handleProcessedResult}
-                    />
-                  )}
-
-                  {activeTab === 'merge' && (
-                    <MergerTab
-                      key={currentFile.fileId}
-                      currentFile={currentFile}
-                      onProcessed={handleProcessedResult}
-                    />
-                  )}
-
-                  {activeTab === 'tags' && (
-                    <TagEditorTab
-                      key={currentFile.fileId}
-                      currentFile={currentFile}
-                      onProcessed={handleProcessedResult}
-                    />
-                  )}
-                </div>
-              </div>
+              </Suspense>
             )}
           </main>
 
-          <RecorderModal
-            isOpen={isRecorderOpen}
-            onClose={() => setIsRecorderOpen(false)}
-            onRecordingComplete={handleFileSelect}
-          />
+          <Suspense fallback={null}>
+            <RecorderModal
+              isOpen={isRecorderOpen}
+              onClose={() => setIsRecorderOpen(false)}
+              onRecordingComplete={handleFileSelect}
+            />
 
-          <ResultModal
-            result={lastResult}
-            onClose={() => setLastResult(null)}
-            onLoadAsCurrent={handleLoadResultAsCurrent}
-          />
+            <ResultModal
+              result={lastResult}
+              onClose={() => setLastResult(null)}
+              onLoadAsCurrent={handleLoadResultAsCurrent}
+            />
+          </Suspense>
         </div>
       )}
 
@@ -1012,17 +1037,20 @@ export function App() {
             </div>
           </div>
 
-          <CalculatorHub
-            activeCalc={activeCalc}
-            onSelectCalc={(key: CalculatorKey) => handleOpenCalc(key)}
-            onOpenDisclaimer={() => handleOpenLegal('disclaimer')}
-          />
+          <Suspense fallback={<StudioLoadingFallback />}>
+            <CalculatorHub
+              activeCalc={activeCalc}
+              onSelectCalc={(key: CalculatorKey) => handleOpenCalc(key)}
+              onOpenDisclaimer={() => handleOpenLegal('disclaimer')}
+            />
+          </Suspense>
           <StudioEditorialGuide
             studio="calc"
             onOpenGuide={handleOpenGuides}
             calcTool={activeCalc !== 'home' ? activeCalc : undefined}
             toolName={activeCalc !== 'home' ? currentCalcMeta?.name : undefined}
             toolDescription={activeCalc !== 'home' ? currentCalcMeta?.shortDesc : undefined}
+            onSelectTool={(_, slug) => handleOpenCalc(slug as CalculatorKey)}
           />
         </main>
       )}
@@ -1052,11 +1080,13 @@ export function App() {
             </div>
           </div>
 
-          <ImageStudioHub
-            initialTool={activeImageTool}
-            onSelectTool={(tool: ImageToolKey | null) => handleOpenImage(tool)}
-            onBackToHome={handleOpenHome}
-          />
+          <Suspense fallback={<StudioLoadingFallback />}>
+            <ImageStudioHub
+              initialTool={activeImageTool}
+              onSelectTool={(tool: ImageToolKey | null) => handleOpenImage(tool)}
+              onBackToHome={handleOpenHome}
+            />
+          </Suspense>
           {!activeImageTool ? (
             <StudioEditorialGuide studio="image" onOpenGuide={handleOpenGuides} />
           ) : (
@@ -1068,6 +1098,7 @@ export function App() {
                 toolDescription={currentImageToolMeta.shortDesc}
                 onNavigateGuides={() => handleOpenGuides()}
                 onOpenGuide={handleOpenGuides}
+                onSelectTool={(_, slug) => handleOpenImage(slug as ImageToolKey)}
               />
             )
           )}
@@ -1116,11 +1147,12 @@ export function App() {
             </div>
           </div>
 
-          <VideoStudioHub onBack={handleOpenMedia} />
+          <Suspense fallback={<StudioLoadingFallback />}>
+            <VideoStudioHub onBack={handleOpenMedia} />
+          </Suspense>
           <StudioEditorialGuide studio="video" onOpenGuide={handleOpenGuides} />
         </main>
       )}
-        </Suspense>
         </ErrorBoundary>
       )}
 
