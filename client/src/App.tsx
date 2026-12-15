@@ -204,71 +204,71 @@ export function App() {
   }, []);
 
   const handleOpenHome = () => {
+    if (syncRouteToUrl({ viewMode: 'home' })) return;
     setViewMode('home');
     setActivePdfTool('home');
     setActiveCalc('home');
     setActiveImageTool(undefined);
-    syncRouteToUrl({ viewMode: 'home' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenPdf = (specificTool: PdfToolKey = 'home') => {
+    if (syncRouteToUrl({ viewMode: 'pdf', pdfTool: specificTool })) return;
     setViewMode('pdf');
     setActivePdfTool(specificTool);
-    syncRouteToUrl({ viewMode: 'pdf', pdfTool: specificTool });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenAudio = (tab?: string) => {
-    setViewMode('audio');
     const validTab = tab && ['trim', 'convert', 'video', 'effects', 'merge', 'tags'].includes(tab)
       ? (tab as TabKey)
       : activeTab;
+    if (syncRouteToUrl({ viewMode: 'audio', audioTab: validTab as AudioTabKey })) return;
+    setViewMode('audio');
     if (tab && validTab) {
       setActiveTab(validTab);
     }
-    syncRouteToUrl({ viewMode: 'audio', audioTab: validTab as AudioTabKey });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenCalc = (tool: CalculatorKey = 'home') => {
+    if (syncRouteToUrl({ viewMode: 'calc', calcTool: tool })) return;
     setViewMode('calc');
     setActiveCalc(tool);
-    syncRouteToUrl({ viewMode: 'calc', calcTool: tool });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenImage = (tool?: ImageToolKey | null) => {
-    setViewMode('image');
     const selected = tool || undefined;
+    if (syncRouteToUrl({ viewMode: 'image', imageTool: selected })) return;
+    setViewMode('image');
     setActiveImageTool(selected);
-    syncRouteToUrl({ viewMode: 'image', imageTool: selected });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenVideo = () => {
+    if (syncRouteToUrl({ viewMode: 'video' })) return;
     setViewMode('video');
-    syncRouteToUrl({ viewMode: 'video' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenMedia = () => {
+    if (syncRouteToUrl({ viewMode: 'media' })) return;
     setViewMode('media');
-    syncRouteToUrl({ viewMode: 'media' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenGuides = (slug?: string) => {
+    if (syncRouteToUrl({ viewMode: 'guides', guideSlug: slug })) return;
     setViewMode('guides');
     setActiveGuideSlug(slug);
-    syncRouteToUrl({ viewMode: 'guides', guideSlug: slug });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenLegal = (page: LegalPageKey) => {
+    if (syncRouteToUrl({ viewMode: 'legal', legalPage: page })) return;
     setViewMode('legal');
     setActiveLegalPage(page);
-    syncRouteToUrl({ viewMode: 'legal', legalPage: page });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 

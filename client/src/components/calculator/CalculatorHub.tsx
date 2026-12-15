@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { CalcCategory, CalculatorKey, ALL_CALCULATORS } from './types';
 import { isIndexableRoute } from '../../utils/router';
+import { useTheme } from '../../context/ThemeContext';
 import { ScientificCalc } from './ScientificCalc';
 import { FinancialCalcs } from './FinancialCalcs';
 import { HealthCalcs } from './HealthCalcs';
@@ -32,6 +33,7 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({
   onSelectCalc,
   onOpenDisclaimer,
 }) => {
+  const { isDark } = useTheme();
   const handleDisclaimerClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (onOpenDisclaimer && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
       e.preventDefault();
@@ -194,8 +196,7 @@ export const CalculatorHub: React.FC<CalculatorHubProps> = ({
       {/* Hero Header */}
       <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-semibold mb-3 shadow-2xs border border-slate-200 dark:border-slate-800">
-          <img src="/rv-logo.png" alt="logo" className="w-4 h-4 object-contain dark:hidden" />
-          <img src="/rv-logo-dark.png" alt="logo" className="w-4 h-4 object-contain hidden dark:block" />
+          <img src={isDark ? '/rv-logo-dark.png' : '/rv-logo.png'} alt="logo" className="w-4 h-4 object-contain" />
           <span>
             rajvarshith<span className="text-orange-500 font-bold">.com</span> Calculator Suite
           </span>

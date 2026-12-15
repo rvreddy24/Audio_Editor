@@ -325,36 +325,45 @@ export const STUDIO_GUIDES: Record<StudioGuideKey, StudioHubGuideData> = {
     badge: 'Multimedia Production Suite',
     heading: 'Unified Browser Audio & Video Editing Architecture',
     intro:
-      'Switch seamlessly between our Video Studio timeline and Waveform Audio Workstation depending on your workflow. Both are backed by encrypted HTTPS FFmpeg processing pipelines supporting files up to 95 MB, with automatic 30-minute temporary file purging.',
+      'Switch seamlessly between our Video Studio timeline and Waveform Audio Workstation depending on your creative deliverable. Both studios share a unified encrypted TLS 1.3 HTTPS FFmpeg processing pipeline supporting media uploads up to 95 MB, giving podcasters, educators, social creators, and musicians clean browser-based production tools with automatic 30-minute temporary file purging and zero mandatory logins.',
     guideSlug: 'audio-bitrates-and-waveform-editing',
     guideLabel: 'Read Guide: Audio Bitrates & Mastering Formats',
     highlights: [
       {
         title: 'Millisecond Waveform & Frame Control',
-        body: 'Scrub zoomed audio peaks or step video players frame-by-frame to dial in exact cut points with live auditioning.',
+        body: 'Zoom up to 5x into spoken or musical audio transients with interactive In/Out markers, or step frame-by-frame (-0.1s / +0.1s) through MP4, MOV, MKV, and WebM timelines to dial in exact edit points before rendering.',
       },
       {
         title: 'Multi-Format Audio & Video Codecs',
-        body: 'Export 320 kbps MP3, uncompressed PCM WAV, FLAC, OPUS, WebM VP9, H.264 MP4, and palette-dithered animated GIFs.',
+        body: 'Export studio-ready 320 kbps CBR MP3, uncompressed 16-bit PCM WAV, archival FLAC, AAC/M4A, OPUS, OGG Vorbis, VP9 WebM, universal H.264 MP4 (+faststart), and two-pass palette-dithered animated GIF loops.',
+      },
+      {
+        title: '9:16 Vertical Shorts & EBU R128 Mastering',
+        body: 'Reframe 16:9 widescreen footage into 9:16 mobile Shorts using Pan X crop-to-fill or Gaussian-blurred backdrops while mastering podcast voiceovers to -16/-19 LUFS with lookahead brickwall limiting.',
       },
       {
         title: 'Encrypted Ephemeral Media Processing',
-        body: 'Media transmits exclusively over TLS 1.3 HTTPS (up to 95 MB per file) and temporary uploads/exports are automatically purged within 30 minutes with no user accounts required.',
+        body: 'Every audio and video file travels over TLS 1.3 HTTPS to isolated session-UUID storage (up to 95 MB per file) and automated server sweeps purge all temporary uploads and exports within 30 minutes.',
       },
     ],
     steps: [
-      'Choose Video Editor for trimming, 9:16 Shorts cropping, filters, compression, or GIF creation.',
-      'Choose Audio Editor for waveform trimming, 320k conversion, multi-track crossfades, and EQ mastering.',
-      'Use the header toggle anytime to switch quickly between both media engines.',
+      'Choose Video Editor for frame-accurate timeline trimming, 9:16 vertical Shorts reframing, H.264/WebM compression, PNG frame grabs, or palette-dithered GIF loops.',
+      'Choose Audio Editor for zoomed waveform cutting, 320 kbps MP3/WAV/FLAC conversion, EBU R128 loudness normalization, ID3 tag editing, or multi-track crossfade merging.',
+      'Upload an MP4, MOV, MKV, or WebM video straight into Audio Editor anytime to demux and extract a clean soundtrack without re-encoding video frames.',
+      'Use the studio switcher bar at the top to jump between Audio and Video pipelines cleanly without extra software.',
     ],
     faqs: [
       {
         q: 'Do exported videos or audio clips ever contain forced watermarks?',
-        a: 'No. Every video clip and audio track exports completely clean unless you explicitly type custom watermark text.',
+        a: 'No. Every video clip, animated GIF, and audio track exports completely clean unless you explicitly enter custom overlay text.',
       },
       {
         q: 'Can I extract just the music or dialogue from a video clip?',
-        a: 'Yes. Choose Audio Editor and upload your MP4, MOV, or MKV clip (up to 95 MB) to extract clean MP3, WAV, or FLAC audio.',
+        a: 'Yes. Choose Audio Editor and drop your MP4, MOV, MKV, or WebM clip (up to 95 MB) to demux and export clean MP3, WAV PCM, FLAC, or AAC audio.',
+      },
+      {
+        q: 'Why does Media Studio run FFmpeg on an ephemeral server instead of WebAssembly?',
+        a: 'Multi-pass H.264 encoding, two-pass GIF palette generation, and EBU R128 loudnorm require SharedArrayBuffer/COOP headers and up to 1.5 GB of RAM in WASM, often crashing mobile tabs. Native server FFmpeg finishes reliably in seconds with 30-minute auto-purge.',
       },
     ],
   },
@@ -962,8 +971,8 @@ export const TOOL_EDITORIAL_CONTENT: Record<string, ToolEditorialContent> = {
         a: 'Operating-system screenshots rarely embed camera or GPS APP1 headers—EXIF telemetry primarily originates from smartphone cameras, DSLRs, and digital scanners.',
       },
     ],
-    guideSlug: 'browser-webassembly-privacy-architecture',
-    guideTitle: 'Browser-Local Canvas & Privacy Architecture Explained',
+    guideSlug: 'client-side-wasm-privacy-architecture',
+    guideTitle: 'Browser-Local Canvas & Hybrid Privacy Architecture Explained',
   },
   'crop-shape': {
     summary:
@@ -1040,7 +1049,7 @@ export const TOOL_EDITORIAL_CONTENT: Record<string, ToolEditorialContent> = {
         a: 'No. Everything executes 100% locally inside your browser tab memory.',
       },
     ],
-    guideSlug: 'browser-webassembly-privacy-architecture',
+    guideSlug: 'client-side-wasm-privacy-architecture',
     guideTitle: 'Browser-Local Canvas Privacy Architecture Explained',
   },
   // =========================================================================
@@ -1532,7 +1541,7 @@ export const TOOL_EDITORIAL_CONTENT: Record<string, ToolEditorialContent> = {
         a: 'No. Exported raster images permanently overwrite the underlying pixels inside the censored boxes.',
       },
     ],
-    guideSlug: 'browser-webassembly-privacy-architecture',
+    guideSlug: 'client-side-wasm-privacy-architecture',
     guideTitle: 'How Browser-Local Image Privacy Works',
   },
 };
@@ -1704,6 +1713,31 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
   const isYmylHealth = studio === 'calc' && YMYL_HEALTH_CALCS.has(toolId);
   const isYmylFinance = studio === 'calc' && YMYL_FINANCE_CALCS.has(toolId);
   const custom = isOwnerDecrypt ? undefined : TOOL_EDITORIAL_CONTENT[toolId];
+  const sectionHeadings =
+    studio === 'pdf'
+      ? {
+          about: `Inside ${toolName}`,
+          overview: 'Document Engine & Format Architecture',
+          steps: 'Document Workflow Steps',
+          tips: 'Document Quality & Security Notes',
+          faq: `Common ${toolName} Questions`,
+        }
+      : studio === 'calc'
+        ? {
+            about: `About ${toolName}`,
+            overview: 'Mathematical Model & Assumptions',
+            steps: 'How to Run This Calculation',
+            tips: 'Accuracy & Interpretation Notes',
+            faq: `${toolName} FAQ`,
+          }
+        : {
+            about: `${toolName} Architecture`,
+            overview: 'Canvas Processing & Pixel Fidelity',
+            steps: 'Image Preparation Workflow',
+            tips: 'Portal Compliance & Export Tips',
+            faq: `${toolName} Questions`,
+          };
+
   const relatedFlagshipTools = getRelatedFlagshipTools(studio, toolId, 5);
 
   const summary = isOwnerDecrypt
@@ -1792,7 +1826,7 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
               )}
             </div>
             <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              How {toolName} Works
+              {sectionHeadings.about}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
               {summary}
@@ -1850,7 +1884,7 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
 
         {custom?.overview && custom.overview.length > 0 && (
           <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Technical Overview</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{sectionHeadings.overview}</h3>
             {custom.overview.map((paragraph, pIdx) => (
               <p key={pIdx} className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {paragraph}
@@ -1875,7 +1909,7 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2.5 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>Step-by-Step Guide</span>
+              <span>{sectionHeadings.steps}</span>
             </h3>
             <ol className="space-y-2 pl-5 list-decimal text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               {steps.map((step, idx) => (
@@ -1887,7 +1921,7 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2.5 flex items-center gap-1.5">
               <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
-              <span>Technical Notes &amp; Best Practices</span>
+              <span>{sectionHeadings.tips}</span>
             </h3>
             <ul className="space-y-2 pl-5 list-disc text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               {tips.map((tip, idx) => (
@@ -1916,7 +1950,7 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
           <div className="pt-5 border-t border-slate-100 dark:border-slate-800 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <HelpCircle className="w-4 h-4 text-orange-500 shrink-0" />
-              <span>Frequently Asked Questions</span>
+              <span>{sectionHeadings.faq}</span>
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {custom.faqs.map((faq, fIdx) => (

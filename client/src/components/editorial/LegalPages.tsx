@@ -427,6 +427,29 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
             </div>
 
             <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              Support Scope, Accessibility &amp; Bug Resolution Workflow
+            </h2>
+            <p>
+              Every inquiry sent to <strong>rajvarshithreddy@gmail.com</strong> is reviewed directly by the platform maintainer rather than an automated ticket bot. When reporting a browser-local PDF, Image, or Calculator defect, we reproduce the scenario locally across Chromium, Firefox, and WebKit engines before pushing a fix directly to production. For server-assisted Audio Studio, Video Studio, or AES-256 PDF Protect errors, please note the approximate file size (within the 95 MB ceiling), container format (such as MP4, MOV, WAV, or PDF), and timestamp so we can diagnose transient worker timeouts cleanly without ever requesting copies of private documents.
+            </p>
+            <p>
+              We also prioritize WCAG accessibility adjustments (keyboard navigation, screen-reader labels, and light/dark contrast), regional privacy requests under GDPR, UK GDPR, or CCPA/CPRA, and factual corrections to any published mathematical formula or ICAO/ISO technical guide. Verified editorial corrections are documented promptly with updated revision dates. If you are a government or university exam candidate requesting a new passport or portal preset, include the official pixel width, height, DPI, and KB limit from the application notice so we can verify and ship the preset cleanly.
+            </p>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              Frequently Asked Support Questions
+            </h2>
+            <ul className="list-disc pl-5 space-y-1.5">
+              <li>
+                <strong>Can I send a sample file if a tool fails?</strong> Please do not email confidential IDs, tax records, or private PDFs unless anonymized. Describe the file type, approximate page count or resolution, and exact error message first so we can investigate safely.
+              </li>
+              <li>
+                <strong>How do I request removal or correction of content?</strong> Send the exact page URL and details to <strong>rajvarshithreddy@gmail.com</strong>; legitimate legal, copyright, or editorial correction notices are prioritized within 24 hours.
+              </li>
+              <li>
+                <strong>Why does the message form open my email client instead of submitting online?</strong> To avoid collecting or storing visitor email addresses and form submissions on third-party servers, our composer generates a formatted mailto draft or clipboard copy directly in your browser.
+              </li>
+            </ul>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
               Helpful Details for Faster Resolution
             </h2>
             <ul className="list-disc pl-5 space-y-1.5">
@@ -445,6 +468,48 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                   rajvarshithreddy@gmail.com
                 </a>
                 .
+              </li>
+              <li>
+                <strong>Related Documentation:</strong> Review our{' '}
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onSelectPage('privacy-policy');
+                    }
+                  }}
+                  className="text-orange-600 dark:text-orange-400 hover:underline font-semibold"
+                >
+                  Privacy Policy
+                </a>
+                ,{' '}
+                <a
+                  href="/security"
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onSelectPage('security');
+                    }
+                  }}
+                  className="text-orange-600 dark:text-orange-400 hover:underline font-semibold"
+                >
+                  Security Architecture
+                </a>
+                , and{' '}
+                <a
+                  href="/about"
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onSelectPage('about');
+                    }
+                  }}
+                  className="text-orange-600 dark:text-orange-400 hover:underline font-semibold"
+                >
+                  About Us
+                </a>{' '}
+                pages for full architectural and publisher disclosures.
               </li>
             </ul>
           </>
@@ -525,7 +590,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                 <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
                   <tr className="bg-white dark:bg-slate-900/60">
                     <td className="px-3.5 py-2.5 font-mono font-semibold text-slate-900 dark:text-white">
-                      rv_theme / soundcraft_theme
+                      rv_theme
                     </td>
                     <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
                       rajvarshith.com (First-Party localStorage)
@@ -785,10 +850,30 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
             </p>
 
             <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
-              5. Limitation of Liability &amp; Contact
+              5. Advertising, Third-Party Links &amp; Service Availability
             </h2>
             <p>
-              To the maximum extent permitted by law, rajvarshith.com and its operator shall not be liable for any indirect, incidental, or consequential damages arising from the use of or inability to use these tools. Questions regarding these terms may be sent to{' '}
+              To sustain free access across all utilities and technical documentation without paywalls or mandatory registration, rajvarshith.com may display advertisements served by Google AdSense on eligible content-rich pages in accordance with our{' '}
+              <a
+                href="/privacy-policy"
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    onSelectPage('privacy-policy');
+                  }
+                }}
+                className="text-orange-600 dark:text-orange-400 hover:underline font-semibold"
+              >
+                Privacy Policy
+              </a>
+              . External references to standards bodies (such as ISO, W3C, NIST, WHO, and CDC) are provided solely for educational citation; we do not control external websites or guarantee uninterrupted availability of third-party CDN assets or ephemeral media backends during scheduled maintenance. We reserve the right to throttle abusive automated traffic or temporarily suspend individual server endpoints during infrastructure upgrades.
+            </p>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              6. Limitation of Liability, Changes &amp; Governing Contact
+            </h2>
+            <p>
+              Always keep backup copies of critical documents, photographs, and media recordings prior to performing compression, cropping, redaction, or format conversion. To the maximum extent permitted by applicable law, rajvarshith.com and its operator (Raj Varshith Reddy Malgireddy, India) shall not be liable for any indirect, incidental, special, or consequential damages arising from the use of or inability to use these tools. We may revise these Terms of Service periodically as new tools or regulatory requirements are introduced; continued use after updates constitutes acceptance of the revised terms. Questions regarding these terms may be sent to{' '}
               <a
                 href="mailto:rajvarshithreddy@gmail.com?subject=Terms%20of%20Service%20Inquiry"
                 className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
@@ -925,17 +1010,30 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
             </ul>
 
             <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
-              3. Responsible Security Disclosure
+              3. Content Security, Edge Routing &amp; Supply-Chain Safeguards
             </h2>
             <p>
-              If you discover a security vulnerability or privacy bug anywhere on the platform, please report it directly to{' '}
+              Every HTML document served from rajvarshith.com enforces strict MIME-type sniffing protection (<code>X-Content-Type-Options: nosniff</code>) and <code>strict-origin-when-cross-origin</code> referrer policies at the Cloudflare Worker edge. No user accounts, session passwords, or cloud document databases exist anywhere in our stack, eliminating the primary target of credential-stuffing and bulk data-breach attacks. Read-only WebAssembly and font dependencies are pinned to vetted releases and execute strictly inside browser tab memory without persistent write access to your filesystem.
+            </p>
+            <p>
+              Every file upload sent to our isolated Render backend is checked against strict extension and MIME allowlists, assigned a cryptographically random UUID identifier, and resolved using canonical path-containment guards to prevent directory traversal. FFmpeg command arguments are constructed with parameterized spawn arrays rather than shell interpolation, preventing command injection and filtergraph abuse across all media endpoints.
+            </p>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
+              4. Responsible Security Disclosure &amp; Response Commitments
+            </h2>
+            <p>
+              We welcome good-faith security research across our web application, edge routing rules, and backend media/PDF APIs. Please avoid automated denial-of-service load testing, scraping, or accessing any third-party infrastructure outside your own test files. When testing file upload limits, remain strictly within the 95 MB ceiling and never attempt to probe or interfere with unrelated ephemeral job directories.
+            </p>
+            <p>
+              If you discover a security vulnerability, XSS vector, path-handling flaw, or privacy bug anywhere on the platform, please report it directly with clear reproduction steps to{' '}
               <a
                 href="mailto:rajvarshithreddy@gmail.com?subject=Security%20Vulnerability%20Report"
                 className="text-orange-600 dark:text-orange-400 hover:underline font-mono font-semibold"
               >
                 rajvarshithreddy@gmail.com
               </a>
-              . All valid security reports receive priority engineering review.
+              . All valid security reports receive priority engineering review within 24–48 hours and prompt remediation.
             </p>
           </>
         )}

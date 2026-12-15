@@ -213,13 +213,6 @@ const GUIDE_FLAGSHIP_TOOLS = {
     '/calc/scientific',
     '/calc/unit-converter',
   ],
-  'browser-webassembly-privacy-architecture': [
-    '/pdf/split',
-    '/pdf/sign',
-    '/image/metadata-cleaner',
-    '/image/watermark-text',
-    '/calc/scientific',
-  ],
 };
 
 function getToolLabel(toolMaps, href) {
@@ -358,12 +351,37 @@ function renderGuidesIndexHtml(articles) {
   );
 }
 
+const HOME_FEATURED_GUIDES = [
+  {
+    slug: 'target-kb-exam-photos',
+    teaser: 'Portal 20KB/50KB binary-search compression, signature sizing, and common upload fixes.',
+  },
+  {
+    slug: 'pdf-compression-and-aes-security',
+    teaser: 'Flate object-stream shrinking, xref repair, and ISO 32000 AES-256 PDF protection.',
+  },
+  {
+    slug: 'bmi-tdee-health-calculators-guide',
+    teaser: 'WHO adult BMI screening brackets, Mifflin-St Jeor BMR, and TDEE activity multipliers.',
+  },
+  {
+    slug: 'compound-interest-retirement-math-guide',
+    teaser: 'Recurring SIP/401(k) growth, Rule of 72, Fisher real returns, and safe withdrawal math.',
+  },
+  {
+    slug: 'client-side-wasm-privacy-architecture',
+    teaser: 'How 75 browser-local tools compare with ephemeral TLS 1.3 FFmpeg/QPDF pipelines.',
+  },
+];
+
 function renderHomeMainHtml(editorialHtml, articles, { flagshipPdf, flagshipImage, flagshipCalc, toolMaps }) {
-  const guideLinks = articles
-    .map(
-      (g) =>
-        `<li style="margin-bottom:0.5rem;"><a href="/guides/${escapeHtml(g.slug)}" style="color:#f97316;font-weight:600;">${escapeHtml(g.title)}</a> &mdash; ${escapeHtml(g.summary)}</li>`
-    )
+  const articleBySlug = Object.fromEntries(articles.map((g) => [g.slug, g]));
+  const guideLinks = HOME_FEATURED_GUIDES
+    .filter((fg) => articleBySlug[fg.slug])
+    .map((fg) => {
+      const g = articleBySlug[fg.slug];
+      return `<li style="margin-bottom:0.5rem;"><a href="/guides/${escapeHtml(g.slug)}" style="color:#f97316;font-weight:600;">${escapeHtml(g.title)}</a> &mdash; ${escapeHtml(fg.teaser)}</li>`;
+    })
     .join('');
 
   const renderGroupLinks = (studio, slugs) =>
@@ -398,9 +416,9 @@ function renderHomeMainHtml(editorialHtml, articles, { flagshipPdf, flagshipImag
     flagshipDirectoryHtml +
     `<div class="seo-card">${editorialHtml}</div>` +
     `<div class="seo-card">` +
-    `<h2>Complete Technical Guides Directory (${articles.length} Guides)</h2>` +
+    `<h2>Featured Technical Guides (${HOME_FEATURED_GUIDES.length} of ${articles.length} Guides)</h2>` +
     `<ul style="padding-left:1.25rem;">${guideLinks}</ul>` +
-    `<p><strong>Trust &amp; Legal Documentation:</strong> <a href="/about" style="color:#f97316;">About Us</a> &bull; <a href="/contact" style="color:#f97316;">Contact</a> &bull; <a href="/privacy-policy" style="color:#f97316;">Privacy Policy</a> &bull; <a href="/terms" style="color:#f97316;">Terms of Service</a> &bull; <a href="/security" style="color:#f97316;">Security Architecture</a> &bull; <a href="/disclaimer" style="color:#f97316;">Disclaimer</a></p>` +
+    `<p><a href="/guides" style="color:#f97316;font-weight:700;">Browse All ${articles.length} Technical Guides</a> &bull; <strong>Trust &amp; Legal:</strong> <a href="/about" style="color:#f97316;">About Us</a> &bull; <a href="/contact" style="color:#f97316;">Contact</a> &bull; <a href="/privacy-policy" style="color:#f97316;">Privacy Policy</a> &bull; <a href="/terms" style="color:#f97316;">Terms of Service</a> &bull; <a href="/security" style="color:#f97316;">Security Architecture</a> &bull; <a href="/disclaimer" style="color:#f97316;">Disclaimer</a></p>` +
     `</div>` +
     `</section>`
   );
@@ -757,7 +775,7 @@ async function main() {
       appCategory = 'BusinessApplication';
     } else if (studio === 'image') {
       title = `${toolName} | Free Browser-Local Image Tool | rajvarshith.com`;
-      h1 = `${toolName} — Browser-Local Image Studio`;
+      h1 = toolName;
       appCategory = 'MultimediaApplication';
     } else {
       if (slug === 'unit-converter') {
@@ -1032,6 +1050,58 @@ async function main() {
   } else {
     console.log('ALL sitemap URLs exceed 350 raw <main> words!');
   }
+
+  // 12. Pairwise cosine & 5-gram similarity audit across guides and / vs /guides
+  const toTokens = (html) =>
+    String(html || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&[a-z#0-9]+;/gi, ' ')
+      .toLowerCase()
+      .match(/[a-z0-9]+/g) || [];
+  const cosineSim = (toksA, toksB) => {
+    const tfA = new Map();
+    const tfB = new Map();
+    for (const t of toksA) tfA.set(t, (tfA.get(t) || 0) + 1);
+    for (const t of toksB) tfB.set(t, (tfB.get(t) || 0) + 1);
+    let dot = 0;
+    let magA = 0;
+    let magB = 0;
+    for (const [, v] of tfA) magA += v * v;
+    for (const [, v] of tfB) magB += v * v;
+    for (const [k, v] of tfA) if (tfB.has(k)) dot += v * tfB.get(k);
+    return magA && magB ? dot / (Math.sqrt(magA) * Math.sqrt(magB)) : 0;
+  };
+  const fiveGramOverlap = (toksA, toksB) => {
+    const gA = new Set();
+    const gB = new Set();
+    for (let i = 0; i <= toksA.length - 5; i++) gA.add(toksA.slice(i, i + 5).join(' '));
+    for (let i = 0; i <= toksB.length - 5; i++) gB.add(toksB.slice(i, i + 5).join(' '));
+    const denom = Math.min(gA.size, gB.size);
+    if (!denom) return 0;
+    let shared = 0;
+    for (const g of gA) if (gB.has(g)) shared++;
+    return shared / denom;
+  };
+
+  let maxGuideCos = 0;
+  let maxGuidePair = '';
+  for (let i = 0; i < guideSlugs.length; i++) {
+    for (let j = i + 1; j < guideSlugs.length; j++) {
+      const a = guideSlugs[i];
+      const b = guideSlugs[j];
+      const cos = cosineSim(toTokens(GUIDE_ARTICLES_SSR[a].mainHtml), toTokens(GUIDE_ARTICLES_SSR[b].mainHtml));
+      if (cos > maxGuideCos) {
+        maxGuideCos = cos;
+        maxGuidePair = `${a} <-> ${b}`;
+      }
+    }
+  }
+  const homeToks = toTokens(HOME_SSR.mainHtml);
+  const guidesIdxToks = toTokens(GUIDES_INDEX_SSR.mainHtml);
+  const homeGuidesCos = cosineSim(homeToks, guidesIdxToks);
+  const homeGuides5g = fiveGramOverlap(homeToks, guidesIdxToks);
+  console.log(`Max guide pairwise cosine: ${maxGuideCos.toFixed(3)} (${maxGuidePair})`);
+  console.log(`Home (/) vs Guides Index (/guides): cosine=${homeGuidesCos.toFixed(3)}, 5-gram=${homeGuides5g.toFixed(3)}`);
 }
 
 main().catch((err) => {

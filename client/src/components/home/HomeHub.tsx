@@ -18,6 +18,7 @@ import { ImageToolKey } from '../image/types';
 import { LegalPageKey } from '../../utils/router';
 import { EditorialContent } from './EditorialContent';
 import { FLAGSHIP_TOOL_DIRECTORY } from '../editorial/StudioEditorialGuide';
+import { useTheme } from '../../context/ThemeContext';
 
 interface HomeHubProps {
   onOpenPdf: (specificTool?: PdfToolKey) => void;
@@ -40,6 +41,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   onOpenGuide,
   onOpenLegal,
 }) => {
+  const { isDark } = useTheme();
   const handleSpaLink = (e: React.MouseEvent<HTMLAnchorElement>, action: () => void) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
       e.preventDefault();
@@ -53,22 +55,13 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       <div className="flex justify-center mb-6 sm:mb-8">
         <div className="max-w-md sm:max-w-lg w-full h-24 sm:h-32 flex items-center justify-center">
           <img
-            src="/rv-banner.png"
+            src={isDark ? '/rv-banner-dark.png' : '/rv-banner.png'}
             alt="rajvarshith.com Official Studio Banner"
             width={512}
             height={128}
             fetchPriority="high"
             decoding="async"
-            className="w-full h-full object-contain hover:scale-[1.01] transition-transform duration-300 dark:hidden"
-          />
-          <img
-            src="/rv-banner-dark.png"
-            alt="rajvarshith.com Official Studio Banner"
-            width={512}
-            height={128}
-            fetchPriority="high"
-            decoding="async"
-            className="w-full h-full object-contain hover:scale-[1.01] transition-transform duration-300 hidden dark:block"
+            className="w-full h-full object-contain hover:scale-[1.01] transition-transform duration-300"
           />
         </div>
       </div>
@@ -76,8 +69,11 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       {/* Hero Header */}
       <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/80 text-orange-800 dark:text-orange-300 text-xs font-semibold mb-3 shadow-2xs">
-          <img src="/rv-logo.png" alt="logo" className="w-3.5 h-3.5 object-contain dark:hidden" />
-          <img src="/rv-logo-dark.png" alt="logo" className="w-3.5 h-3.5 object-contain hidden dark:block" />
+          <img
+            src={isDark ? '/rv-logo-dark.png' : '/rv-logo.png'}
+            alt="logo"
+            className="w-3.5 h-3.5 object-contain"
+          />
           <span>Professional Web Workstation Suite</span>
         </div>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">

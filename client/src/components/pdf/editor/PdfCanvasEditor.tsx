@@ -924,8 +924,8 @@ export const PdfCanvasEditor: React.FC<PdfCanvasEditorProps> = ({
             <Sparkles className="w-3.5 h-3.5" />
             <span>Interactive Document Studio</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            {mode === 'sign' ? 'Sign PDF Document' : mode === 'redact' ? 'Redact & Blackout PDF' : 'Edit PDF Document'}
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {mode === 'sign' ? 'Sign PDF — Free Online PDF Tool' : mode === 'redact' ? 'Redact PDF — Free Online PDF Tool' : 'Edit PDF — Free Online PDF Tool'}
           </h1>
           <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
             Directly on canvas: type text, whiteout & redact, draw or type signatures, highlight passages, and add shapes. 100% private in your browser.
@@ -1358,6 +1358,9 @@ export const PdfCanvasEditor: React.FC<PdfCanvasEditorProps> = ({
 
           {/* Quick Page Info */}
           <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+            <h1 className="sr-only">
+              {mode === 'sign' ? 'Sign PDF — Free Online PDF Tool' : mode === 'redact' ? 'Redact PDF — Free Online PDF Tool' : 'Edit PDF — Free Online PDF Tool'}
+            </h1>
             <span>Page {activePageIndex + 1} of {pagesMeta.length}</span>
           </div>
         </div>

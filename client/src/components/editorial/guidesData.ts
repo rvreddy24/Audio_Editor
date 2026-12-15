@@ -62,43 +62,41 @@ export interface GuideArticle {
 export const GUIDE_ARTICLES: GuideArticle[] = [
   {
     slug: 'target-kb-exam-photos',
-    title: 'How Biometric Passport Photos & Target KB Compression Work (20KB, 50KB & 300 DPI Explained)',
+    title: 'How Target KB Compression Works for 20KB & 50KB Portal Photo Uploads',
     category: 'Image & Exam Prep',
     readTime: '6 min read',
     updatedDate: 'December 2026',
     summary:
-      'Learn why government recruitment portals, passport applications, and university forms enforce strict 20KB/50KB limits and 300 DPI rules, how binary-search canvas compression preserves clarity, and how to fix common upload rejections.',
+      'Learn why recruitment, scholarship, and university forms enforce strict 20KB/50KB JPEG caps, how binary-search quantization preserves facial detail, and how to fix file-size upload rejections.',
     relatedStudio: 'image',
     relatedStudioLabel: 'Open Image Studio',
     relatedTools: [
       { label: 'Target KB Image Compressor', href: '/image/compress-kb', studio: 'image', toolKey: 'compress-kb' },
-      { label: 'Passport Photo Maker', href: '/image/passport-photo', studio: 'image', toolKey: 'passport-photo' },
-      { label: 'Resize Image Dimensions', href: '/image/resize-dimensions', studio: 'image', toolKey: 'resize-dimensions' },
-      { label: 'Crop & Aspect Ratio', href: '/image/crop-shape', studio: 'image', toolKey: 'crop-shape' },
+      { label: 'Image Format Converter', href: '/image/format-convert', studio: 'image', toolKey: 'format-convert' },
+      { label: 'EXIF Metadata Cleaner', href: '/image/metadata-cleaner', studio: 'image', toolKey: 'metadata-cleaner' },
     ],
     sections: [
       {
-        heading: 'Why Exam, Job & Visa Portals Reject Valid Photographs',
+        heading: 'Why Online Application Forms Reject Valid Portraits',
         paragraphs: [
-          'Online submission portals—including UPSC, SSC, IBPS, GATE, NEET, passport renewal offices, and Schengen or US visa portals—validate uploaded JPG and PNG files against four strict automated checks: maximum and minimum file size in kilobytes (typically 20KB to 50KB for portraits and 10KB to 20KB for signatures), exact pixel dimensions or physical aspect ratios, embedded print DPI headers, and color-space/format rules (standard baseline sRGB JPEG rather than HEIC or CMYK).',
-          'Modern smartphone cameras capture portraits at 12 to 48 megapixels, producing 3 MB to 8 MB files at 4000 x 3000 pixels. When candidates try to shrink a 5 MB file down to 20KB using a basic slider or messaging app screenshot, two problems appear immediately: extreme JPEG quantization turns eyes and handwritten signature strokes into blocky artifacts, or the dimensions shrink so far that the portal rejects the file for falling below minimum pixel width.',
-          'Preparing a compliant photo on the first attempt requires balancing pixel dimensions, JPEG compression quality, lighting contrast, and file-header metadata together rather than adjusting one slider blindly.',
+          'Competitive exam registrations, scholarship portals, and university admissions systems enforce tight binary upload caps—commonly 20KB to 50KB for candidate portraits and 10KB to 20KB for scanned signatures—to keep millions of applicant thumbnails lightweight inside archival databases.',
+          'Modern smartphone cameras capture portraits at 12 to 48 megapixels, producing 3 MB to 8 MB files. When applicants shrink a 5 MB photo down to 20KB using a generic slider or messaging screenshot, extreme quantization turns eyes and ink strokes into blocky artifacts or triggers minimum-byte rejections.',
+          'Hitting tight kilobyte ceilings cleanly requires stripping hidden camera headers first, running controlled quality search, and matching portal filename and decimal-vs-binary KB tolerances.',
         ],
       },
       {
-        heading: 'Official Dimensions & KB Reference Table (300 DPI Standards)',
+        heading: 'Portal Kilobyte Caps & Safety Margin Reference',
         paragraphs: [
-          'Different countries and recruitment boards specify distinct physical millimeter or inch ratios. At 300 DPI (Dots Per Inch), every inch of printed photo equals 300 digital pixels. Use the reference table below to verify target sizes before uploading:',
+          'Upload validators vary between decimal kilobytes (1,000 bytes) and binary kibibytes (1,024 bytes). Targeting 2KB to 3KB below a portal ceiling avoids frustrating boundary rejections:',
         ],
         table: {
-          headers: ['Application / Country', 'Physical Size', 'Pixels at 300 DPI', 'Typical Portal KB Limit'],
+          headers: ['Portal Asset Type', 'Typical Allowed Range', 'Recommended Target', 'Preferred File Format'],
           rows: [
-            ['India Passport / Visa / UPSC / SSC', '35 x 45 mm', '413 x 531 px', '20 KB – 50 KB (JPG)'],
-            ['US Passport / Visa (DS-160)', '2 x 2 inches (51 x 51 mm)', '600 x 600 px', 'Under 240 KB (JPG)'],
-            ['UK & EU Schengen Passport', '35 x 45 mm', '413 x 531 px', '50 KB – 500 KB (JPG)'],
-            ['Canada Passport / PR Card', '50 x 70 mm', '591 x 827 px', '60 KB – 240 KB (JPG)'],
-            ['Exam Handwritten Signature', '35 x 15 mm (approx.)', '140 x 60 to 300 x 100 px', '10 KB – 20 KB (JPG)'],
-            ['Combined Photo + Signature Card', 'Vertical or Side-by-Side', '413 x 680 px (approx.)', 'Under 50 KB (JPG)'],
+            ['Candidate Portrait (Strict 50KB Cap)', '20 KB – 50 KB', '46 KB – 47 KB', 'Baseline sRGB .jpg'],
+            ['Candidate Portrait (Tight 20KB Cap)', '10 KB – 20 KB', '17 KB – 18 KB', 'Baseline sRGB .jpg'],
+            ['Handwritten Signature Scan', '10 KB – 20 KB', '14 KB – 16 KB', 'Baseline sRGB .jpg'],
+            ['Combined Photo + Signature Card', '20 KB – 50 KB', '45 KB – 47 KB', 'Baseline sRGB .jpg'],
+            ['Standard Visa Digital Upload', 'Under 240 KB', '180 KB – 210 KB', 'Baseline sRGB .jpg'],
           ],
         },
       },
@@ -110,27 +108,27 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         bullets: [
           'Step 1 — Strip Non-Essential Metadata: Smartphone photos routinely carry 30KB to 120KB of invisible EXIF camera data, embedded thumbnails, and GPS coordinates. Re-encoding on an HTML5 canvas drops bloated headers immediately, saving kilobytes before touching image quality.',
           'Step 2 — Binary-Search Quantization: The algorithm tests JPEG quality factors inside a balanced perceptual range (0.45 to 0.95) in log2 iterations, locking onto the highest visual sharpness that stays strictly below your requested KB ceiling (for example, 48.7 KB for a 50 KB cap).',
-          'Step 3 — Adaptive Bicubic Downscaling & Edge Sharpening: If a high-resolution image cannot reach a tight limit like 20KB through quality alone, the engine proportionally scales dimensions down in controlled steps and applies a subtle 3 x 3 unsharp convolution kernel so pupils, collar lines, and ink strokes remain clear.',
+          'Step 3 — Adaptive Downscaling & Edge Sharpening: If a high-resolution image cannot reach a tight limit like 20KB through quality alone, the engine proportionally scales dimensions down in controlled steps and applies a subtle 3 x 3 unsharp convolution kernel so pupils, collar lines, and ink strokes remain clear.',
           'Step 4 — Lossless Minimum-KB Padding: When a portal rejects a clean 14KB signature because its validator demands a minimum of 20KB, our Increase KB utility inserts standards-compliant JPEG COM comment segments or PNG tEXt chunks. File size rises to the exact target with zero additional pixel re-compression.',
         ],
       },
       {
-        heading: 'Worked Example: Preparing an SSC / UPSC Portrait + Signature Under 50KB',
+        heading: 'Worked Example: Shrinking a 4.2 MB Phone Portrait & Signature Under 50KB',
         paragraphs: [
-          'Suppose your phone portrait is 4.2 MB (3024 x 4032 px) and the exam form requires a 35 x 45 mm portrait with your Name and Date of Photograph (DoP) stamped at the bottom, sized between 20KB and 50KB, plus a separate signature between 10KB and 20KB.',
-          'First, open the Passport Photo Maker, pick the 35 x 45 mm (300 DPI) preset, align your head inside the biometric oval so 70% to 80% of the vertical frame covers chin to crown, and choose a plain light background. Next, if required by the notice, add the white Name & DoP strip in the Name & Date on Photo tool so text sits crisply at the bottom without overlapping your chin. Finally, run Target KB Compressor with a 45KB target (giving a safe margin under 50KB).',
-          'For your signature, write with dark blue or black gel ink on unlined white paper under even daylight to avoid phone shadows. Open Signature Resizer, crop tightly around the ink, enable shadow whitening to turn gray paper pure white, and compress to 15KB. Both files are ready in under two minutes with zero server uploads.',
+          'Suppose your phone portrait is 4.2 MB (3024 x 4032 px) and an application portal demands a portrait sized between 20KB and 50KB plus a separate signature between 10KB and 20KB.',
+          'First, crop your portrait neatly against a plain bright background and pass it through Target KB Compressor with a 46KB target—leaving a safe buffer below 50KB whether the portal counts 1,000 or 1,024 bytes per kilobyte. Stripping 60KB of hidden camera EXIF data first reserves almost every byte for clear facial features.',
+          'For your signature, write with dark blue or black gel ink on unlined white paper under even daylight to avoid shadows. Open Signature Resizer, crop tightly around the ink, enable shadow whitening to turn gray paper pure white, and compress to 15KB. Both files complete in under two minutes inside browser memory.',
         ],
       },
       {
         heading: 'Troubleshooting Checklist for Stubborn Portal Rejections',
         paragraphs: [
-          'If a government or university portal still rejects your file after hitting the right KB size, verify these four frequently overlooked causes:',
+          'If a portal still rejects your file after hitting the exact KB size, verify these four frequently overlooked causes:',
         ],
         bullets: [
           'File Extension Case & Spaces: Rename files to simple alphanumeric names such as candidate_photo.jpg with lowercase .jpg instead of .jpeg, .webp, or filenames containing spaces or special symbols.',
-          'Decimal vs. Binary Kilobytes: Some validators measure 1 KB as 1,024 bytes while others use 1,000 bytes. Setting your compression target 2KB to 3KB below the strict maximum (for example, 47KB for a 50KB cap) prevents boundary rejections.',
-          'Missing 300 DPI Header: If a form specifically inspects print resolution metadata, run your finished file through Convert Image DPI at 300 DPI to write explicit JFIF APP0 density markers without blurring pixels.',
+          'HEIC / CMYK Color Space Errors: iPhones shoot HEIC by default and print shops sometimes save CMYK JPEGs. Re-encoding through browser canvas guarantees standard sRGB baseline JPEG.',
+          'Minimum KB Floor Violations: If a simple white-background signature compresses down to 7KB while the form requires at least 10KB, pad it cleanly up to 14KB without blurring ink.',
           'Eyeglass Glare & Heavy Shadows: Biometric automated checks flag bright reflections on lenses, tilted heads, or uneven shadows behind ears. Stand facing a window with a plain wall one meter behind you.',
         ],
       },
@@ -299,16 +297,16 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         ],
       },
       {
-        heading: 'Loudness Normalization (-14 LUFS) & Preventing Digital Clipping',
+        heading: 'Bit Depth, Dynamic Range & Avoiding Generational Loss',
         paragraphs: [
-          'Digital audio has an absolute ceiling called 0 dBFS (decibels relative to full scale). When a quiet voice memo is amplified blindly by 250% or 300%, soft speech becomes audible, but loud peaks—like laughter, claps, or plosive "P" sounds—slam straight past 0 dBFS. The waveform tops get sheared flat, producing harsh, irreversible crackling distortion called digital clipping.',
-          'Professional mastering solves this with two complementary tools built into our Effects & Quality tab: EBU R128 loudness normalization and lookahead soft limiting. EBU R128 measures perceived human loudness over time (targeting -14 LUFS, the standard reference for YouTube and Spotify) rather than chasing a single brief spike. Whenever you push volume gain above 100%, our FFmpeg pipeline automatically inserts a lookahead soft limiter (alimiter) to smoothly tame transients right below 0 dBFS so recordings sound full, warm, and loud without crackling.',
+          'Beyond sample rate, bit depth governs the dynamic floor between the quietest whisper and full-scale digital zero (0 dBFS). Standard 16-bit integer PCM spans ~96 dB of dynamic range (more than enough for final CD and streaming delivery), while 24-bit recording gives field recordists ~144 dB of headroom so unexpected loud shouts never clip during capture.',
+          'Crucially, never re-encode lossy MP3 files multiple times across separate editing tools: every lossy pass discards fresh perceptual masking bands and introduces metallic swirling around cymbals and hi-hats. Perform your waveform trims, tempo/pitch adjustments, and track merges on uncompressed WAV or lossless FLAC first, and compress to MP3 or AAC strictly as your very last export step.',
         ],
       },
       {
         heading: 'Privacy, File Limits & Ephemeral Server Processing',
         paragraphs: [
-          'Because native FFmpeg codecs (LAME MP3, libopus, FLAC, EBU R128 loudnorm, and multi-track crossfade filtergraphs) outperform browser-only encoders in speed and reliability, Audio Studio uploads tracks over TLS 1.3 encrypted HTTPS to our isolated processing backend (supporting files up to 95 MB). Uploaded sources and rendered exports remain available temporarily so you can stream previews and download results, and are automatically purged from server disk within 30 minutes.',
+          'Because native FFmpeg codecs (LAME MP3, libopus, FLAC, and multi-track crossfade filtergraphs) outperform browser-only encoders in speed and reliability, Audio Studio uploads tracks over TLS 1.3 encrypted HTTPS to our isolated processing backend (supporting files up to 95 MB). Uploaded sources and rendered exports remain available temporarily so you can stream previews and download results, and are automatically purged from server disk within 30 minutes.',
         ],
       },
     ],
@@ -322,8 +320,8 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         a: 'Audio Studio accepts audio and video files up to 95 MB per upload over encrypted HTTPS, and temporary files are automatically purged from our processing server within 30 minutes.',
       },
       {
-        q: 'Why does my extracted video soundtrack sound quieter than commercial music?',
-        a: 'Camera microphones record with generous headroom (often around -24 LUFS) to avoid sudden distortion outdoors. Enabling EBU R128 normalization (-14 LUFS) or applying a moderate volume boost with automatic soft limiting brings dialogue to crisp, broadcast-ready levels.',
+        q: 'Why does changing sample rate from 44.1 kHz to 48 kHz matter for video soundtracks?',
+        a: 'Video cameras and editors run on 48 kHz clocks because 48,000 samples divide cleanly across 24, 25, 30, and 60 fps timelines, keeping long spoken tracks synchronized with lip movement.',
       },
     ],
     references: [
@@ -334,18 +332,17 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   },
   {
     slug: 'mortgage-amortization-and-compound-interest',
-    title: 'Mortgage Amortization Schedules, Loan EMIs & Compound Interest Math Explained',
+    title: 'Mortgage Amortization Schedules, Loan EMIs & Auto Financing Math Explained',
     category: 'Financial Math',
     readTime: '7 min read',
     updatedDate: 'December 2026',
     summary:
-      'Understand the fixed-rate French amortization equation with worked examples, learn why early mortgage payments go mostly toward interest, calculate auto loan trade-in tax credits, and compare compounding frequencies and retirement withdrawal rules.',
+      'Understand the fixed-rate French amortization equation with worked examples, learn why early mortgage payments go mostly toward interest, calculate auto loan trade-in tax credits, and evaluate extra-principal payoff strategies.',
     relatedStudio: 'calc',
     relatedStudioLabel: 'Open Calculator Studio',
     relatedTools: [
       { label: 'Mortgage Calculator', href: '/calc/mortgage', studio: 'calc', toolKey: 'mortgage' },
       { label: 'Loan EMI Calculator', href: '/calc/loan', studio: 'calc', toolKey: 'loan' },
-      { label: 'Compound Interest Calculator', href: '/calc/compound-interest', studio: 'calc', toolKey: 'compound-interest' },
     ],
     sections: [
       {
@@ -390,11 +387,10 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         ],
       },
       {
-        heading: 'Compounding Frequency & Retirement Safe Withdrawal Math',
+        heading: 'Escrow Impounds, PMI Removal & Extra Principal Prepayments',
         paragraphs: [
-          'Compound interest works in the opposite direction of loan amortization: time becomes your strongest ally because previously earned interest begins generating its own returns. For an initial lump sum P invested at nominal annual rate r compounded m times per year over t years, future value equals P x (1 + r / m)^(m x t).',
-          'For example, $10,000 growing at 8% nominal return for 20 years reaches $46,609.57 with annual compounding (m = 1), $49,268.03 with monthly compounding (m = 12), and $49,521.64 with daily compounding (m = 365). When paired with consistent monthly deposits (such as $500 per month modeled in our Compound Interest Simulator), regular contributions often outpace the initial deposit by more than 4 to 1 over two decades.',
-          'For retirement planning, our Retirement Calculator projects nominal portfolio growth to your target retirement age and estimates annual and monthly sustainable income using a customizable withdrawal rate (defaulting to the classic 4% Bengen study benchmark, adjusted for your own risk tolerance). Because inflation erodes future purchasing power, many planners test conservative real returns (for example, 5% to 6% real return rather than 8% to 10% nominal return) to inspect results in today’s dollars.',
+          'Monthly mortgage checks typically bundle four components known as PITI: Principal, Interest, Property Taxes, and Homeowners Insurance—plus Private Mortgage Insurance (PMI) whenever conventional down payments fall below 20%. Unlike principal and interest, property tax and insurance escrow portions adjust annually as local county assessments and carrier premiums change.',
+          'Because reducing-balance loans calculate monthly interest strictly on the unpaid principal balance from the preceding statement, directing an extra $150 or one additional P&I payment toward principal each year permanently eliminates every future year of interest on that retired slice—shortening a 30-year loan by 4 to 5 years without refinancing closing fees.',
         ],
       },
     ],
@@ -404,18 +400,18 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         a: 'The nominal interest rate calculates your base monthly P&I payment, whereas Annual Percentage Rate (APR) rolls lender origination fees, discount points, and certain closing charges into an effective annualized borrowing cost for apples-to-apples comparison.',
       },
       {
-        q: 'Are my salary, loan figures, or retirement savings sent to any server?',
+        q: 'Are my salary, loan figures, or mortgage inputs sent to any server?',
         a: 'No. All 22 calculators execute 100% locally in client-side JavaScript inside your browser. No financial or health inputs are ever transmitted or stored.',
       },
       {
-        q: 'Should I pay off my mortgage early or invest extra cash?',
-        a: 'Paying extra mortgage principal guarantees a risk-free return equal to your loan interest rate (before tax considerations), whereas market investing carries higher historical average returns alongside volatility risk. Discuss your tax bracket, emergency fund, and goals with a licensed financial advisor.',
+        q: 'What is the fastest way to cut lifetime interest on a fixed 30-year loan?',
+        a: 'Verify there is no prepayment penalty, then apply extra principal-only payments early in Years 1 through 10 when remaining loan balance is highest, or compare a 15- or 20-year term before locking your rate.',
       },
     ],
     references: [
       { label: 'Consumer Financial Protection Bureau (CFPB): What Is a Mortgage Amortization Schedule?', url: 'https://www.consumerfinance.gov/ask-cfpb/what-is-amortization-en-195/' },
       { label: 'Consumer Financial Protection Bureau (CFPB): Difference Between Interest Rate and APR', url: 'https://www.consumerfinance.gov/ask-cfpb/what-is-the-difference-between-a-mortgage-interest-rate-and-an-apr-en-135/' },
-      { label: 'U.S. SEC Investor.gov: Compound Interest Formula & Calculator Reference', url: 'https://www.investor.gov/financial-tools-calculators/calculators/compound-interest-calculator' },
+      { label: 'Consumer Financial Protection Bureau (CFPB): Private Mortgage Insurance (PMI) Rules', url: 'https://www.consumerfinance.gov/ask-cfpb/what-is-private-mortgage-insurance-en-122/' },
     ],
   },
   {
@@ -478,9 +474,10 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         ],
       },
       {
-        heading: 'How You Can Verify Privacy Yourself in 30 Seconds',
+        heading: 'How Technical Users Can Audit Browser-Local vs. Server Execution',
         paragraphs: [
-          'You never need to take any website’s privacy claim purely on faith. Press F12 (or Option + Command + I on macOS) to open Developer Tools, switch to the Network tab, and process a test document in Merge PDF or Target KB Compressor: you will see zero file POST requests leave your browser. Conversely, when using Audio Studio, Video Studio, PDF Protect, or Owner PDF Decryption, you will clearly see HTTPS requests routed exclusively to our own /api/ endpoints with no third-party file-sharing trackers.',
+          'You never need to take any website’s privacy claim purely on faith. Press F12 (or Option + Command + I on macOS) to open Developer Tools, switch to the Network tab, and process a test document in Merge PDF or Target KB Compressor: you will see zero file POST requests leave your browser. Conversely, when using Audio Studio, Video Studio, PDF Protect, or Owner PDF Decryption, you will clearly see encrypted HTTPS requests routed exclusively to our own /api/ endpoints with randomized UUID identifiers, non-root container isolation, and zero third-party cloud storage buckets.',
+          'Why do mobile RAM limits make that split necessary? Multi-threaded FFmpeg.wasm requires SharedArrayBuffer Cross-Origin Isolation headers and 512 MB to 1.5 GB of RAM when encoding 1080p video—crashing mid-range phones. Offloading heavy FFmpeg/QPDF tasks to ephemeral TLS 1.3 workers keeps mobile devices fast and reliable.',
         ],
       },
     ],
@@ -500,7 +497,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     ],
     references: [
       { label: 'W3C File API Specification (Local Browser Memory Reading)', url: 'https://www.w3.org/TR/FileAPI/' },
-      { label: 'W3C Web Cryptography API (window.crypto.getRandomValues)', url: 'https://www.w3.org/TR/WebCryptoAPI/' },
+      { label: 'W3C WebAssembly Core Specification (Sandboxed Linear Memory Execution)', url: 'https://www.w3.org/TR/wasm-core-2/' },
       { label: 'IETF RFC 8446: Transport Layer Security (TLS) Protocol Version 1.3', url: 'https://datatracker.ietf.org/doc/html/rfc8446' },
     ],
   },
@@ -956,19 +953,18 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   },
   {
     slug: 'image-dpi-print-passport-guide',
-    title: 'Image DPI vs Pixel Dimensions, ICAO 9303 Passport Specs & Target KB Tradeoffs',
+    title: 'Image DPI vs Pixel Dimensions, ICAO 9303 Passport Geometry & Print Sheets',
     category: 'Image & Exam Prep',
     readTime: '6 min read',
     updatedDate: 'December 2026',
     summary:
-      'Demystify DPI print headers versus real pixel resolution, master ICAO Doc 9303 biometric passport geometry for US, India, UK, EU, and Canada, and balance JPEG, WebP, and PNG compression under strict KB limits.',
+      'Demystify physical DPI print headers versus real pixel resolution, master ICAO Doc 9303 biometric passport geometry for US, India, UK, EU, and Canada, and tile exact 300 DPI 4 x 6 print sheets.',
     relatedStudio: 'image',
     relatedStudioLabel: 'Open Passport & DPI Tools',
     relatedTools: [
       { label: 'Passport Photo Maker', href: '/image/passport-photo', studio: 'image', toolKey: 'passport-photo' },
       { label: 'Resize Image Dimensions', href: '/image/resize-dimensions', studio: 'image', toolKey: 'resize-dimensions' },
-      { label: 'Image Format Converter', href: '/image/format-convert', studio: 'image', toolKey: 'format-convert' },
-      { label: 'EXIF Metadata Cleaner', href: '/image/metadata-cleaner', studio: 'image', toolKey: 'metadata-cleaner' },
+      { label: 'Crop & Aspect Ratio', href: '/image/crop-shape', studio: 'image', toolKey: 'crop-shape' },
       { label: 'Text Watermark Tool', href: '/image/watermark-text', studio: 'image', toolKey: 'watermark-text' },
     ],
     sections: [
@@ -1004,15 +1000,15 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         ],
       },
       {
-        heading: 'JPEG vs. WebP vs. PNG Compression Tradeoffs Under Strict KB Caps',
+        heading: 'Aspect Ratio Cropping, Bleed Margins & Resampling Clarity',
         paragraphs: [
-          'Understanding how image codecs discard or preserve data explains why choosing the right format matters for both portals and modern websites:',
+          'Changing an image from a 4:3 smartphone frame (4000 x 3000 px) to a square 1:1 US passport frame (600 x 600 px) or a tall 7:9 India/EU passport frame (413 x 531 px) should always happen in two ordered stages: crop first, resize second:',
         ],
         bullets: [
-          'Baseline sRGB JPEG (.jpg): Uses 8 x 8 Discrete Cosine Transform (DCT) blocks and 4:2:0 chroma subsampling. Ideal for photographic portraits under tight 20KB–100KB government portal limits because human vision tolerates gentle color subsampling while preserving facial luminance detail.',
-          'PNG (.png): Lossless DEFLATE compression with full 8-bit alpha transparency. Essential for crisp logos, UI screenshots, and transparent signatures, but unsuitable for 50KB photographic portraits because smooth skin gradients compress poorly losslessly.',
-          'WebP (.webp): Modern web format delivering roughly 25% to 34% smaller files than equivalent-quality JPEG while supporting alpha transparency. Best for website speed optimization, though most legacy government and exam upload portals still strictly validate baseline .jpg extensions.',
-          'Why EXIF Stripping Boosts Clarity at 20KB: Camera makers embed thumbnails, ICC color tables, and lens telemetry totaling 30KB+ inside JPEG APP1 headers. Stripping EXIF before compressing frees the entire KB budget for actual portrait pixels.',
+          'Crop First to Target Ratio: Locking your crop box to 1:1 or 35:45 discards excess shoulder or background margins cleanly without stretching facial geometry horizontally or vertically.',
+          'Downscale Second to 300 DPI Pixels: Resampling a 2400 x 2400 crop down to 600 x 600 px at 300 DPI preserves natural eye-line ratios while embedding explicit JFIF/pHYs print headers.',
+          'Preserve Bleed Margin on Print Sheets: Leaving 6–12 pixels of crisp white gutter between tiled portraits ensures scissors or rotary trimmers never slice into ears or chin edges.',
+          'Never Stretch Upscaled Thumbnails: Upscaling a small 180 x 220 px social avatar to 600 x 600 px multiplies mathematical pixels without recovering missing facial texture.',
         ],
       },
     ],
@@ -1026,14 +1022,14 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         a: 'Most passport agencies accept both matte and glossy photo-quality paper, though matte or satin finishes prevent overhead scanner glare when clerks digitize your physical print.',
       },
       {
-        q: 'Does Convert Image DPI or Resize by Dimensions upload my photo?',
-        a: 'Never. All DPI header writes, cropping, resizing, EXIF cleaning, and target-KB compression happen 100% locally inside your browser HTML5 Canvas.',
+        q: 'Does Resize by Dimensions or Passport Photo Maker upload my photo?',
+        a: 'Never. All DPI header writes, aspect-ratio cropping, resizing, and print-sheet tiling happen 100% locally inside your browser HTML5 Canvas.',
       },
     ],
     references: [
       { label: 'ICAO Doc 9303 Part 3: Specifications Common to All MRTDs (Portrait Standards)', url: 'https://www.icao.int/publications/Documents/9303_p3_cons_en.pdf' },
       { label: 'W3C PNG Specification: Physical Pixel Dimensions (pHYs Chunk)', url: 'https://www.w3.org/TR/png/#11pHYs' },
-      { label: 'Google Developers: WebP Compression Study vs. JPEG & PNG', url: 'https://developers.google.com/speed/webp/docs/webp_study' },
+      { label: 'U.S. Department of State: Passport Photo Composition & Print Specifications', url: 'https://travel.state.gov/content/travel/en/passports/how-apply/photos.html' },
     ],
   },
   {
@@ -1274,90 +1270,6 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       { label: 'NIST Special Publication 811: Guide for the Use of the International System of Units (SI)', url: 'https://www.nist.gov/pml/special-publication-811' },
       { label: 'NIST/SEMATECH e-Handbook of Statistical Methods (Measures of Scale & Standard Deviation)', url: 'https://www.itl.nist.gov/div898/handbook/eda/section3/eda356.htm' },
       { label: 'IEEE 754 Standard for Floating-Point Arithmetic Overview', url: 'https://ieeexplore.ieee.org/document/8766229' },
-    ],
-  },
-  {
-    slug: 'browser-webassembly-privacy-architecture',
-    title: 'WebAssembly & Canvas vs Ephemeral Cloud FFmpeg/QPDF: Honest Hybrid Privacy Architecture',
-    category: 'Privacy & Security',
-    readTime: '6 min read',
-    updatedDate: 'December 2026',
-    summary:
-      'A candid engineering breakdown of what modern WebAssembly, HTML5 Canvas, and Web Workers can safely execute locally inside your browser—where mobile RAM ceilings make ephemeral TLS 1.3 FFmpeg/QPDF servers superior—and how to audit every request yourself.',
-    relatedStudio: 'pdf',
-    relatedStudioLabel: 'Explore Local-First Studios',
-    relatedTools: [
-      { label: 'Compress PDF', href: '/pdf/compress', studio: 'pdf', toolKey: 'compress' },
-      { label: 'Sign PDF', href: '/pdf/sign', studio: 'pdf', toolKey: 'sign' },
-      { label: 'Passport Photo Maker', href: '/image/passport-photo', studio: 'image', toolKey: 'passport-photo' },
-      { label: 'Mortgage Calculator', href: '/calc/mortgage', studio: 'calc', toolKey: 'mortgage' },
-    ],
-    sections: [
-      {
-        heading: 'How Modern Browsers Execute Complex Binary Workloads Locally',
-        paragraphs: [
-          'Not long ago, web pages could only render HTML forms and ship uploaded files to remote servers for processing. Three web platform standards changed that fundamentally: the W3C File API (reading local disk files directly into in-memory ArrayBuffers without HTTP uploads), HTML5 Canvas 2D (GPU-accelerated pixel manipulation and baseline JPEG/PNG/WebP encoding), and WebAssembly (running compiled C, C++, and Rust binaries—such as Tesseract OCR and PDF parsers—at near-native speed inside a deterministic sandboxed linear memory heap).',
-          'Because WebAssembly modules cannot open arbitrary network sockets or touch your operating system’s filesystem outside the exact file you drop into the browser tab, local-first web utilities provide strong defense-in-depth for confidential PDFs, identity portraits, and personal financial figures.',
-        ],
-      },
-      {
-        heading: 'Why Claiming "100% Client-Side for Everything" Is Often Dishonest—or Broken on Mobile',
-        paragraphs: [
-          'If WebAssembly is so capable, why doesn’t rajvarshith.com run video transcoding, multi-track audio mastering, and 256-bit AES PDF encryption in the browser too? Engineers who test real mobile devices quickly encounter three hard physical constraints:',
-        ],
-        bullets: [
-          'Mobile Browser RAM & SharedArrayBuffer Limits: Multi-threaded FFmpeg.wasm requires Cross-Origin Isolation headers (COOP/COEP) and routinely allocates 512 MB to 1.5 GB of RAM when encoding 1080p H.264 video—causing iOS Safari and mid-range Android tabs to crash immediately.',
-          'Codec Licensing & Native Performance Gaps: Native server FFmpeg compiles full hardware-optimized x264, LAME MP3, libopus, FLAC, and EBU R128 filtergraphs that finish a 60-second 9:16 video render in seconds rather than draining a laptop battery for five minutes.',
-          'Standards-Compliant ISO 32000-2 AES-256 PDF Cryptography: Pure-JavaScript PDF libraries excel at merging, splitting, signing, redacting, and compressing pages, but robust R6 256-bit AES PDF encryption and structural validation are best handled by battle-tested native QPDF binaries.',
-        ],
-      },
-      {
-        heading: 'Honest Hybrid Architecture Matrix: Local Execution vs. Ephemeral TLS 1.3 Workers',
-        paragraphs: [
-          'Rather than hiding server uploads behind vague marketing slogans, we partition the platform cleanly by workload and disclose exact execution boundaries across every workspace and legal page:',
-        ],
-        table: {
-          headers: ['Processing Layer', 'Tools Powered', 'Max Payload & Transport', 'Lifecycle & Deletion Guarantee'],
-          rows: [
-            ['Browser Canvas 2D', 'All 22 Image Studio tools (KB Compress, Passport, EXIF Strip, BG Remove)', 'Local RAM (recommended up to 50 MB); zero network upload', 'Freed immediately on reset or tab close'],
-            ['Browser JS + WebAssembly', '31 PDF & Office tools (Merge, Split, Compress, OCR, Redact, Sign) + 22 Calculators', 'Local RAM; read-only static WASM/OCR weights cached locally', 'Zero document egress; freed on tab close'],
-            ['Ephemeral QPDF Endpoint', 'PDF AES-256 Protect & Owner PDF Decryption (existing password)', 'TLS 1.3 HTTPS to isolated /api/ endpoint (max 95 MB)', 'Input & output unlinked immediately upon download completion; passwords never logged'],
-            ['Ephemeral FFmpeg Endpoint', 'Audio Studio & Video Studio (Waveform Cut, 320k, 9:16 Reframe, GIF)', 'TLS 1.3 HTTPS to isolated /api/ endpoint (max 95 MB)', 'Randomized UUID temp files auto-purged within 30 minutes'],
-          ],
-        },
-      },
-      {
-        heading: 'Defense-in-Depth Controls on Our Ephemeral Server Pipelines',
-        paragraphs: [
-          'For the four workflows that use our Render-hosted backend behind Cloudflare’s edge network, several overlapping engineering safeguards limit blast radius and enforce zero persistent storage: every connection requires TLS 1.3 HTTPS; incoming files are validated against strict MIME/extension allowlists and a 95 MB payload cap; filenames are replaced with non-guessable UUIDs checked against path-traversal guards; non-root container isolation runs each binary cleanly; and automated cleanup sweeps delete residual audio/video artifacts within 30 minutes while PDF cryptographic endpoints unlink temporary files inside the response completion callback.',
-        ],
-      },
-      {
-        heading: 'How Technical Users Can Audit Any Tool Independently',
-        paragraphs: [
-          'Transparency should always be verifiable. Open your browser’s Developer Tools (F12), switch to the Network tab, enable "Preserve log", and test any of our 75 browser-local PDF, image, or calculator tools with a sample file: you will confirm zero document bytes are uploaded anywhere. Then inspect our four server-assisted workflows and verify that traffic flows solely over HTTPS to our own /api/ endpoints with zero third-party storage buckets or permanent file links.',
-          'You can also inspect your browser’s Application -> Local Storage panel to verify that rajvarshith.com stores only your lightweight Light/Dark theme preference locally—never document filenames, calculator salaries, passwords, or processing logs—giving security-conscious teams and everyday visitors an auditable privacy guarantee.',
-        ],
-      },
-    ],
-    faqs: [
-      {
-        q: 'Why does OCR PDF download files from a CDN if processing is browser-local?',
-        a: 'Tesseract.js fetches static, read-only WebAssembly code and English language recognition models into your browser cache so your CPU can recognize text locally. Your actual scanned PDF is read strictly from local memory and is never sent to any CDN.',
-      },
-      {
-        q: 'Could another visitor ever guess a link to my temporary Audio or Video Studio export?',
-        a: 'Uploads and exports are assigned high-entropy randomized filenames, guarded by strict path-containment validation, never indexed or listed publicly, and permanently purged from ephemeral server storage within 30 minutes.',
-      },
-      {
-        q: 'Do you retain analytics logs of my calculator inputs or document filenames?',
-        a: 'No. Calculator inputs never leave your browser, and we do not store user accounts, document histories, or passwords on our servers.',
-      },
-    ],
-    references: [
-      { label: 'W3C WebAssembly Core Specification (Sandboxed Linear Memory Execution)', url: 'https://www.w3.org/TR/wasm-core-2/' },
-      { label: 'MDN Web Docs: HTMLCanvasElement & Same-Origin Pixel Security', url: 'https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement' },
-      { label: 'OWASP Cheat Sheet Series: HTML5 & Browser Client-Side Security', url: 'https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html' },
     ],
   },
 ];

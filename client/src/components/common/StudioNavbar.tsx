@@ -125,14 +125,9 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <img
-                  src="/rv-logo.png"
+                  src={isDark ? '/rv-logo-dark.png' : '/rv-logo.png'}
                   alt="rajvarshith.com logo"
-                  className="w-full h-full object-contain dark:hidden"
-                />
-                <img
-                  src="/rv-logo-dark.png"
-                  alt="rajvarshith.com logo"
-                  className="w-full h-full object-contain hidden dark:block"
+                  className="w-full h-full object-contain"
                 />
               </div>
               <div className="flex items-baseline">

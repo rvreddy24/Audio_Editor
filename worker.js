@@ -41,6 +41,7 @@ const EXACT_ROUTE_ALIASES = {
   '/calc/compound': '/calc/compound-interest',
   '/calc/tdee': '/calc/calorie',
   '/guide': '/guides',
+  '/guides/browser-webassembly-privacy-architecture': '/guides/client-side-wasm-privacy-architecture',
   '/about-us': '/about',
   '/contact-us': '/contact',
   '/privacy': '/privacy-policy',
@@ -537,14 +538,14 @@ function resolveRouteSeo(pathname) {
     };
   }
 
-  // 6. Media Hub
+  // 6. Media Hub (navigation hub between /audio and /video -> allowAds: false)
   if (root === 'media' && segments.length === 1) {
     const hub = STUDIO_HUBS_SSR.media;
     const canonicalUrl = `${CANONICAL_ORIGIN}/media`;
     return {
       isKnownRoute: true,
       isIndexable: true,
-      allowAds: true,
+      allowAds: false,
       canonicalUrl,
       title: hub.title,
       description: hub.description,
@@ -649,14 +650,14 @@ function resolveRouteSeo(pathname) {
     };
   }
 
-  // 8. Guides Index & 15 Full Articles
+  // 8. Guides Index (directory page -> allowAds: false) & 14 Full Articles
   if (root === 'guides') {
     if (!sub && segments.length === 1) {
       const canonicalUrl = `${CANONICAL_ORIGIN}/guides`;
       return {
         isKnownRoute: true,
         isIndexable: true,
-        allowAds: true,
+        allowAds: false,
         canonicalUrl,
         title: GUIDES_INDEX_SSR.title,
         description: GUIDES_INDEX_SSR.description,

@@ -34,7 +34,7 @@
     <script>
       (function() {
         try {
-          var saved = localStorage.getItem('rv_theme') || localStorage.getItem('soundcraft_theme');
+          var saved = localStorage.getItem('rv_theme');
           var isDark = saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (isDark) {
             document.documentElement.classList.add('dark');

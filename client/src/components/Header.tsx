@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mic, Plus, Radio, Play, Pause, RotateCcw, Activity } from 'lucide-react';
 import { formatTime } from '../utils/formatters';
+import { useTheme } from '../context/ThemeContext';
 
 interface HeaderProps {
   onOpenRecorder: () => void;
@@ -23,14 +24,14 @@ export const Header: React.FC<HeaderProps> = ({
   currentTime = 0,
   duration = 0,
 }) => {
+  const { isDark } = useTheme();
   return (
     <header className="border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 shadow-xs transition-colors">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         {/* Brand Logo & Name */}
         <div className="flex items-center gap-2.5 sm:gap-3">
           <div className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center shrink-0">
-            <img src="/rv-logo.png" alt="rajvarshith.com logo" className="w-full h-full object-contain dark:hidden" />
-            <img src="/rv-logo-dark.png" alt="rajvarshith.com logo" className="w-full h-full object-contain hidden dark:block" />
+            <img src={isDark ? '/rv-logo-dark.png' : '/rv-logo.png'} alt="rajvarshith.com logo" className="w-full h-full object-contain" />
           </div>
 
           <div>

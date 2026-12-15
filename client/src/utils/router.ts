@@ -325,21 +325,72 @@ export function buildRouteUrl(route: Partial<RouteState>): string {
 }
 
 /**
- * Updates browser history (pushState or replaceState) if the URL changed
+ * Determines whether a route should load Google AdSense (`adsbygoogle.js` + meta).
+ * Mirrors worker.js `allowAds` 1:1 so SPA navigation never leaks ads onto legal,
+ * directory/navigation-hub, 404, or `noindex` routes.
  */
-export function syncRouteToUrl(route: Partial<RouteState>, replace: boolean = false) {
-  if (typeof window === 'undefined' || route.viewMode === 'not-found') return;
+export function isAdAllowedRoute(route: RouteState): boolean {
+  if (!isIndexableRoute(route)) {
+    return false;
+  }
+  switch (route.viewMode) {
+    case 'home':
+    case 'pdf':
+    case 'image':
+    case 'audio':
+    case 'video':
+    case 'calc':
+      return true;
+    case 'guides':
+      // Deep guide articles allow ads; /guides index is a directory page (allowAds: false)
+      return Boolean(route.guideSlug);
+    case 'media':
+      // Pure hub/navigation page between /audio and /video
+      return false;
+    case 'legal':
+      // Only /about allows ads; contact, privacy-policy, terms, security, disclaimer strip ads
+      return route.legalPage === 'about';
+    case 'not-found':
+    default:
+      return false;
+  }
+}
+
+/**
+ * Updates browser history (pushState or replaceState) if the URL changed.
+ * When transitioning between an ad-enabled route and an ad-restricted route (or vice versa),
+ * triggers a full document navigation so `adsbygoogle.js` never leaks across `allowAds: false` pages.
+ */
+export function syncRouteToUrl(route: Partial<RouteState>, replace: boolean = false): boolean {
+  if (typeof window === 'undefined' || route.viewMode === 'not-found') return false;
   const targetUrl = buildRouteUrl(route);
   const currentHash = window.location.hash;
   // Preserve in-page fragment hashes (like #cookie-settings) if staying on same path
   const isHashRoute = currentHash.startsWith('#/');
+
+  const currentRoute = parseRouteFromLocation();
+  const nextRoute: RouteState = {
+    viewMode: route.viewMode || 'home',
+    pdfTool: route.pdfTool || 'home',
+    calcTool: route.calcTool || 'home',
+    imageTool: route.imageTool,
+    audioTab: route.audioTab,
+    guideSlug: route.guideSlug,
+    legalPage: route.legalPage,
+  };
+
   if (window.location.pathname !== targetUrl || isHashRoute) {
+    if (isAdAllowedRoute(currentRoute) !== isAdAllowedRoute(nextRoute)) {
+      window.location.assign(targetUrl);
+      return true;
+    }
     if (replace) {
       window.history.replaceState({ ...route }, '', targetUrl);
     } else {
       window.history.pushState({ ...route }, '', targetUrl);
     }
   }
+  return false;
 }
 
 /**
@@ -487,7 +538,7 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
   const indexable = isIndexableRoute(route);
   const robotsValue = indexable ? 'index, follow' : 'noindex, follow';
 
-  let title = 'rajvarshith.com | Online PDF, Audio & Calculator Studio';
+  let title = 'rajvarshith.com | Online PDF, Image, Audio, Video & Calculator Studio';
   let description =
     'All-in-one web workstation for PDF & Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators.';
 
@@ -508,7 +559,7 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
       break;
     case 'image':
       title = titleLabel
-        ? `${titleLabel} | Free Online Image Tool | rajvarshith.com`
+        ? `${titleLabel} | Free Browser-Local Image Tool | rajvarshith.com`
         : 'Image Studio (22 Free Browser Photo & Passport Tools) | rajvarshith.com';
       description =
         descLabel ||
@@ -546,7 +597,7 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
     case 'guides':
       title = titleLabel
         ? `${titleLabel} | rajvarshith.com`
-        : 'Guides & Technical Tutorials | PDF, Image, Audio & Calculators | rajvarshith.com';
+        : 'Technical Guides & Engineering Documentation | rajvarshith.com';
       description =
         descLabel ||
         'In-depth documentation and worked technical guides for biometric exam photos, PDF encryption & redaction, audio loudness mastering, health metrics, and financial formulas.';
@@ -568,7 +619,11 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
   }
   upsertMetaTag('name', 'robots', robotsValue);
   upsertMetaTag('name', 'description', description);
-  upsertMetaTag('property', 'og:url', canonicalUrl);
+  if (indexable) {
+    upsertMetaTag('property', 'og:url', canonicalUrl);
+  } else {
+    document.querySelector('meta[property="og:url"]')?.remove();
+  }
   upsertMetaTag('property', 'og:title', title);
   upsertMetaTag('property', 'og:description', description);
   upsertMetaTag('name', 'twitter:title', title);

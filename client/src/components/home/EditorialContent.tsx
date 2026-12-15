@@ -29,12 +29,21 @@ const FEATURED_GUIDE_SLUGS = [
   'pdf-compression-and-aes-security',
   'bmi-tdee-health-calculators-guide',
   'compound-interest-retirement-math-guide',
-  'pdf-redaction-signing-archiving-guide',
-  'audio-loudness-podcast-mastering-guide',
-  'video-compression-codecs-guide',
-  'math-statistics-percentage-guide',
-  'browser-webassembly-privacy-architecture',
+  'client-side-wasm-privacy-architecture',
 ];
+
+const FEATURED_GUIDE_TEASERS: Record<string, string> = {
+  'target-kb-exam-photos':
+    'Portal 20KB/50KB binary-search compression, signature sizing, and common upload fixes.',
+  'pdf-compression-and-aes-security':
+    'Flate object-stream shrinking, xref repair, and ISO 32000 AES-256 PDF protection.',
+  'bmi-tdee-health-calculators-guide':
+    'WHO adult BMI screening brackets, Mifflin-St Jeor BMR, and TDEE activity multipliers.',
+  'compound-interest-retirement-math-guide':
+    'Recurring SIP/401(k) growth, Rule of 72, Fisher real returns, and safe withdrawal math.',
+  'client-side-wasm-privacy-architecture':
+    'How 75 browser-local tools compare with ephemeral TLS 1.3 FFmpeg/QPDF pipelines.',
+};
 
 export const HOMEPAGE_FAQS = [
   {
@@ -386,7 +395,7 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
                   {guide.title}
                 </h3>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                  {guide.summary}
+                  {FEATURED_GUIDE_TEASERS[guide.slug] || guide.summary}
                 </p>
               </div>
               <div className="mt-3 pt-2 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px] font-bold text-orange-600 dark:text-orange-400">
@@ -395,6 +404,25 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
               </div>
             </a>
           ))}
+        </div>
+
+        <div className="mt-6 pt-5 border-t border-slate-200/70 dark:border-slate-800/70 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <div className="rounded-xl bg-slate-50/80 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 p-4 space-y-1.5">
+            <h3 className="font-bold text-slate-900 dark:text-white">
+              Common Document, Exam &amp; Media Workflows
+            </h3>
+            <p>
+              Combine PDF reports and exam enclosures locally in Merge PDF, strip GPS camera tags before listing items online, format 35 &times; 45 mm or 2 &times; 2 inch kiosk print sheets, or reframe horizontal 16:9 explainers into 9:16 vertical Shorts without stretching faces.
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50/80 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800 p-4 space-y-1.5">
+            <h3 className="font-bold text-slate-900 dark:text-white">
+              Transparent Execution &amp; Zero Forced Accounts
+            </h3>
+            <p>
+              Every utility clearly discloses whether it executes 100% locally in browser memory (75 tools) or uses our encrypted TLS 1.3 HTTPS backend (up to 95 MB, with immediate deletion on PDF cryptography and automatic 30-minute purging on audio and video renders).
+            </p>
+          </div>
         </div>
       </div>
 
