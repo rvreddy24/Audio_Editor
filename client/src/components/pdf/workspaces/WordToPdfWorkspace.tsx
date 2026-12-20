@@ -63,18 +63,18 @@ export const WordToPdfWorkspace: React.FC<WordToPdfWorkspaceProps> = ({ onBack }
           Word to PDF Converter
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Make DOC and DOCX files easy to read and share by converting them to clean PDF documents.
+          Convert modern Word (.docx) OOXML documents into clean, printable PDF files locally in your browser. Legacy binary .doc files must be saved as .docx first.
         </p>
       </div>
 
       {!file ? (
         <PdfDropzone
           onFilesSelected={handleFilesSelected}
-          accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
+          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           multiple={false}
-          title="Select Word file"
+          title="Select Word (.docx) file"
           buttonLabel="Select Word (.docx) file"
-          subtitle="or drop Word files here"
+          subtitle="or drop OOXML .docx documents here (legacy binary .doc is not supported)"
         />
       ) : isDone ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center max-w-xl mx-auto shadow-sm flex flex-col items-center gap-6 animate-in zoom-in-95 duration-200">
@@ -121,7 +121,7 @@ export const WordToPdfWorkspace: React.FC<WordToPdfWorkspaceProps> = ({ onBack }
                 Document Details
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Your Word file will be parsed, paginated, and formatted into standard A4 PDF pages with high typography fidelity.
+                Your .docx OOXML document will be parsed locally in your browser, paginated, and formatted into standard A4 PDF pages.
               </p>
 
               {errorMessage && (

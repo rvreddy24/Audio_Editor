@@ -99,7 +99,7 @@ export const PdfToJpgWorkspace: React.FC<PdfToJpgWorkspaceProps> = ({ onBack }) 
           PDF to Image (JPG / PNG)
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Convert each PDF page into high-resolution JPG or lossless PNG images in seconds.
+          Render PDF pages onto a browser HTML5 canvas and export individual pages as sRGB JPG or lossless PNG images.
         </p>
       </div>
 

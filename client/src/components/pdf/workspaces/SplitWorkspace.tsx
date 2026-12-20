@@ -99,7 +99,7 @@ export const SplitWorkspace: React.FC<SplitWorkspaceProps> = ({ onBack }) => {
           Split PDF file
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Separate one page or a whole set for easy conversion into independent PDF files.
+          Extract specific page ranges or break a multi-page PDF into individual standalone documents locally in your browser.
         </p>
       </div>
 

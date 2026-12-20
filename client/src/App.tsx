@@ -8,6 +8,7 @@ import {
   Tag,
   FileAudio,
   ArrowLeft,
+  ChevronRight,
   Music,
   Loader2,
   AlertTriangle,
@@ -25,6 +26,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { HomeHub } from './components/home/HomeHub';
 import { GuidesHub } from './components/editorial/GuidesHub';
 import { LegalPages } from './components/editorial/LegalPages';
+import { Header } from './components/Header';
 import {
   StudioEditorialGuide,
   ToolEditorialCard,
@@ -46,7 +48,6 @@ function lazyNamed<P = any>(
 }
 
 // Audio Studio Components (Lazy Loaded)
-const Header = lazyNamed(() => import('./components/Header'), 'Header');
 const FileDropzone = lazyNamed(() => import('./components/FileDropzone'), 'FileDropzone');
 const WaveformEditor = lazyNamed(() => import('./components/WaveformEditor'), 'WaveformEditor');
 const TrimmerTab = lazyNamed(() => import('./components/TrimmerTab'), 'TrimmerTab');
@@ -59,7 +60,6 @@ const RecorderModal = lazyNamed(() => import('./components/RecorderModal'), 'Rec
 const ResultModal = lazyNamed(() => import('./components/ResultModal'), 'ResultModal');
 
 // PDF Landing Components (Lazy Loaded)
-const PdfHero = lazyNamed(() => import('./components/pdf/PdfHero'), 'PdfHero');
 const PdfGrid = lazyNamed(() => import('./components/pdf/PdfGrid'), 'PdfGrid');
 
 // Studio Hubs (Lazy Loaded)
@@ -79,7 +79,6 @@ const JpgToPdfWorkspace = lazyNamed(() => import('./components/pdf/workspaces/Jp
 const WatermarkWorkspace = lazyNamed(() => import('./components/pdf/workspaces/WatermarkWorkspace'), 'WatermarkWorkspace');
 const PageNumbersWorkspace = lazyNamed(() => import('./components/pdf/workspaces/PageNumbersWorkspace'), 'PageNumbersWorkspace');
 const ProtectWorkspace = lazyNamed(() => import('./components/pdf/workspaces/ProtectWorkspace'), 'ProtectWorkspace');
-const UnlockWorkspace = lazyNamed(() => import('./components/pdf/workspaces/UnlockWorkspace'), 'UnlockWorkspace');
 const SignWorkspace = lazyNamed(() => import('./components/pdf/workspaces/SignWorkspace'), 'SignWorkspace');
 const PdfToWordWorkspace = lazyNamed(() => import('./components/pdf/workspaces/PdfToWordWorkspace'), 'PdfToWordWorkspace');
 const WordToPdfWorkspace = lazyNamed(() => import('./components/pdf/workspaces/WordToPdfWorkspace'), 'WordToPdfWorkspace');
@@ -98,13 +97,26 @@ const ExcelToPdfWorkspace = lazyNamed(() => import('./components/pdf/workspaces/
 const PdfToExcelXlsxWorkspace = lazyNamed(() => import('./components/pdf/workspaces/PdfToExcelXlsxWorkspace'), 'PdfToExcelXlsxWorkspace');
 const PptxToPdfWorkspace = lazyNamed(() => import('./components/pdf/workspaces/PptxToPdfWorkspace'), 'PptxToPdfWorkspace');
 const PdfToPptxWorkspace = lazyNamed(() => import('./components/pdf/workspaces/PdfToPptxWorkspace'), 'PdfToPptxWorkspace');
-const CompressImageWorkspace = lazyNamed(() => import('./components/pdf/workspaces/CompressImageWorkspace'), 'CompressImageWorkspace');
-const ResizeImageWorkspace = lazyNamed(() => import('./components/pdf/workspaces/ResizeImageWorkspace'), 'ResizeImageWorkspace');
-const ConvertImageWorkspace = lazyNamed(() => import('./components/pdf/workspaces/ConvertImageWorkspace'), 'ConvertImageWorkspace');
-const WatermarkImageWorkspace = lazyNamed(() => import('./components/pdf/workspaces/WatermarkImageWorkspace'), 'WatermarkImageWorkspace');
 
-const StudioLoadingFallback: React.FC = () => (
-  <div className="flex-1 flex flex-col items-center justify-center py-24 px-4 text-slate-500 dark:text-slate-400">
+interface StudioLoadingFallbackProps {
+  title?: string;
+  subtitle?: string;
+}
+
+const StudioLoadingFallback: React.FC<StudioLoadingFallbackProps> = ({ title, subtitle }) => (
+  <div className="flex-1 flex flex-col items-center justify-center py-16 sm:py-24 px-4 text-center text-slate-500 dark:text-slate-400">
+    {title && (
+      <div className="max-w-2xl mx-auto mb-6">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            {subtitle}
+          </p>
+        )}
+      </div>
+    )}
     <Loader2 className="w-8 h-8 animate-spin text-orange-500 mb-3" />
     <p className="text-xs font-semibold tracking-wide">Loading workstation...</p>
   </div>
@@ -117,14 +129,21 @@ import {
   parseRouteFromLocation,
   syncRouteToUrl,
   syncDocumentSeo,
+  isAdAllowedRoute,
   RouteState,
-  AudioTabKey,
   ViewMode,
   LegalPageKey,
 } from './utils/router';
 import { GUIDE_ARTICLES } from './components/editorial/guidesData';
 
 type TabKey = 'trim' | 'convert' | 'video' | 'effects' | 'merge' | 'tags';
+const VALID_AUDIO_TAB_KEYS: TabKey[] = ['trim', 'convert', 'video', 'effects', 'merge', 'tags'];
+
+function getAudioTabFromHash(): TabKey | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+  return VALID_AUDIO_TAB_KEYS.includes(hash as TabKey) ? (hash as TabKey) : undefined;
+}
 
 export function App() {
   // Parse initial route from URL once on mount (avoids reading ref during render)
@@ -140,7 +159,12 @@ export function App() {
 
   // Audio state
   const [currentFile, setCurrentFile] = useState<LoadedFile | null>(null);
-  const [activeTab, setActiveTab] = useState<TabKey>(initialRoute.audioTab || 'trim');
+  const [activeTab, setActiveTab] = useState<TabKey>(
+    () =>
+      (initialRoute.audioTab as TabKey) ||
+      (initialRoute.viewMode === 'audio' ? getAudioTabFromHash() : undefined) ||
+      'trim'
+  );
 
   // Trimmer states
   const [startTime, setStartTime] = useState<number>(0);
@@ -160,7 +184,7 @@ export function App() {
   const isServerBackedView =
     viewMode === 'audio' ||
     viewMode === 'video' ||
-    (viewMode === 'pdf' && (activePdfTool === 'protect' || activePdfTool === 'unlock'));
+    (viewMode === 'pdf' && activePdfTool === 'protect');
 
   // Scoped server health check only when visiting server-backed studios
   useEffect(() => {
@@ -192,6 +216,9 @@ export function App() {
       }
       if (nextRoute.audioTab) {
         setActiveTab(nextRoute.audioTab as TabKey);
+      } else if (nextRoute.viewMode === 'audio') {
+        const hashTab = getAudioTabFromHash();
+        setActiveTab(hashTab || 'trim');
       }
     };
 
@@ -220,13 +247,33 @@ export function App() {
   };
 
   const handleOpenAudio = (tab?: string) => {
-    const validTab = tab && ['trim', 'convert', 'video', 'effects', 'merge', 'tags'].includes(tab)
+    const validTab = tab && VALID_AUDIO_TAB_KEYS.includes(tab as TabKey)
       ? (tab as TabKey)
-      : activeTab;
-    if (syncRouteToUrl({ viewMode: 'audio', audioTab: validTab as AudioTabKey })) return;
+      : undefined;
+    const targetTab: TabKey = validTab || 'trim';
+    const nextHash = targetTab !== 'trim' ? `#${targetTab}` : '';
+
+    if (typeof window !== 'undefined') {
+      const currentRoute = parseRouteFromLocation();
+      const targetAudioRoute: RouteState = {
+        viewMode: 'audio',
+        pdfTool: 'home',
+        calcTool: 'home',
+      };
+      if (isAdAllowedRoute(currentRoute) !== isAdAllowedRoute(targetAudioRoute)) {
+        window.location.assign(`/audio${nextHash}`);
+        return;
+      }
+    }
+
+    if (syncRouteToUrl({ viewMode: 'audio' })) return;
     setViewMode('audio');
-    if (tab && validTab) {
+    if (validTab) {
       setActiveTab(validTab);
+    }
+    if (typeof window !== 'undefined' && window.location.pathname === '/audio') {
+      const nextUrl = validTab && validTab !== 'trim' ? `/audio#${validTab}` : '/audio';
+      window.history.replaceState({ viewMode: 'audio', audioTab: validTab || activeTab }, '', nextUrl);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -265,7 +312,34 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenLegal = (page: LegalPageKey) => {
+  const handleOpenLegal = (page: LegalPageKey, hash?: string) => {
+    if (hash) {
+      const cleanHash = hash.startsWith('#') ? hash : `#${hash}`;
+      if (typeof window !== 'undefined') {
+        const currentRoute = parseRouteFromLocation();
+        const targetRoute: RouteState = {
+          viewMode: 'legal',
+          pdfTool: 'home',
+          calcTool: 'home',
+          legalPage: page,
+        };
+        if (isAdAllowedRoute(currentRoute) !== isAdAllowedRoute(targetRoute)) {
+          window.location.assign(`/${page}${cleanHash}`);
+          return;
+        }
+      }
+      if (syncRouteToUrl({ viewMode: 'legal', legalPage: page })) return;
+      setViewMode('legal');
+      setActiveLegalPage(page);
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({ viewMode: 'legal', legalPage: page }, '', `/${page}${cleanHash}`);
+        window.requestAnimationFrame(() => {
+          document.getElementById(cleanHash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      return;
+    }
+
     if (syncRouteToUrl({ viewMode: 'legal', legalPage: page })) return;
     setViewMode('legal');
     setActiveLegalPage(page);
@@ -368,13 +442,18 @@ export function App() {
     const descLabel =
       viewMode === 'guides' && currentGuideMeta ? currentGuideMeta.summary : activeMeta?.shortDesc;
 
+    // Keep canonical /audio indexable when switching tabs in-page via state/hash;
+    // only reflect audioTab in SEO metadata when landed directly on a legacy /audio/* sub-route.
+    const urlAudioSubTab =
+      viewMode === 'audio' ? parseRouteFromLocation().audioTab : undefined;
+
     syncDocumentSeo(
       {
         viewMode,
         pdfTool: activePdfTool,
         calcTool: activeCalc,
         imageTool: activeImageTool,
-        audioTab: activeTab as AudioTabKey,
+        audioTab: urlAudioSubTab,
         guideSlug: activeGuideSlug,
         legalPage: activeLegalPage,
       },
@@ -554,7 +633,14 @@ export function App() {
           {/* VIEW: MEDIA HUB (Unified Audio & Video Landing with Dedicated Cards) */}
           {viewMode === 'media' && (
         <main className="flex-1">
-          <Suspense fallback={<StudioLoadingFallback />}>
+          <Suspense
+            fallback={
+              <StudioLoadingFallback
+                title="Audio & Video Media Production Suite"
+                subtitle="Unified multimedia workstation for millisecond audio trimming, 320 kbps conversion, video cutting, and 9:16 vertical Shorts reframing."
+              />
+            }
+          >
             <MediaStudioHub
               onSelectVideo={() => handleOpenVideo()}
               onSelectAudio={(tab: string) => handleOpenAudio(tab as any)}
@@ -568,163 +654,192 @@ export function App() {
       {/* VIEW 2: PDF WORKSTATION */}
       {viewMode === 'pdf' && (
         <main className="flex-1">
-          {/* PDF Section Subheader */}
-          <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between">
-            <a
-              href="/"
-              onClick={(e) => handleSpaLink(e, handleOpenHome)}
-              className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to Home Dashboard</span>
-            </a>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-red-700 bg-red-50 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800 px-3 py-1 rounded-full border border-red-200">
-                PDF Toolkit
+          {/* Single Slim Contextual Breadcrumb Bar */}
+          <div className="bg-white/90 dark:bg-slate-900/90 border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 lg:px-8 py-1.5">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-1.5 min-w-0 truncate">
+                {activePdfTool !== 'home' ? (
+                  <>
+                    <a
+                      href="/pdf"
+                      onClick={(e) => handleSpaLink(e, () => handleOpenPdf('home'))}
+                      className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                      <span>All PDF Tools</span>
+                    </a>
+                    {currentPdfToolMeta && (
+                      <>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
+                        <span className="font-bold text-slate-900 dark:text-white truncate">
+                          {currentPdfToolMeta.title}
+                        </span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <a
+                      href="/"
+                      onClick={(e) => handleSpaLink(e, handleOpenHome)}
+                      className="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Home
+                    </a>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
+                    <span className="font-semibold text-slate-900 dark:text-white truncate">
+                      PDF &amp; Office Studio
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <span className="hidden sm:inline-flex items-center text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                {activePdfTool === 'protect'
+                  ? 'HTTPS AES-256 Encryption'
+                  : activePdfTool !== 'home'
+                  ? 'Browser-Local PDF Tool'
+                  : `${Math.max(0, PDF_TOOLS.length - 1)} Browser-Local · 1 HTTPS AES-256`}
               </span>
             </div>
           </div>
 
-          <Suspense fallback={<StudioLoadingFallback />}>
+          <Suspense
+            fallback={
+              <StudioLoadingFallback
+                title={
+                  activePdfTool === 'home'
+                    ? 'PDF & Office Workstation'
+                    : currentPdfToolMeta?.title || 'PDF & Office Studio'
+                }
+                subtitle={
+                  activePdfTool === 'home'
+                    ? 'Merge, split, compress, OCR, sign, redact, encrypt, and convert PDF, Word, Excel, and PowerPoint files.'
+                    : currentPdfToolMeta?.shortDesc
+                }
+              />
+            }
+          >
             {activePdfTool === 'home' && (
-              <>
-                <PdfHero />
-                <PdfGrid
-                  onSelectTool={(tool: PdfToolKey) => handleOpenPdf(tool)}
-                />
-              </>
+              <PdfGrid
+                onSelectTool={(tool: PdfToolKey) => handleOpenPdf(tool)}
+              />
             )}
 
-            {activePdfTool === 'merge' && (
-              <MergeWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+            {activePdfTool !== 'home' && (
+              <div className="[&>div]:!pt-5 [&>div>div:first-child:has(>button:only-child)]:hidden">
+                {activePdfTool === 'merge' && (
+                  <MergeWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'split' && (
-              <SplitWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'split' && (
+                  <SplitWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'compress' && (
-              <CompressWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'compress' && (
+                  <CompressWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'organize' && (
-              <OrganizeWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'organize' && (
+                  <OrganizeWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'rotate' && (
-              <RotateWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'rotate' && (
+                  <RotateWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'pdf-to-jpg' && (
-              <PdfToJpgWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'pdf-to-jpg' && (
+                  <PdfToJpgWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'jpg-to-pdf' && (
-              <JpgToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'jpg-to-pdf' && (
+                  <JpgToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'watermark' && (
-              <WatermarkWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'watermark' && (
+                  <WatermarkWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'page-numbers' && (
-              <PageNumbersWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'page-numbers' && (
+                  <PageNumbersWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'protect' && (
-              <ProtectWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'protect' && (
+                  <ProtectWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'unlock' && (
-              <UnlockWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'sign' && (
+                  <SignWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'sign' && (
-              <SignWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'pdf-to-word' && (
+                  <PdfToWordWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'pdf-to-word' && (
-              <PdfToWordWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'word-to-pdf' && (
+                  <WordToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'word-to-pdf' && (
-              <WordToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'crop' && (
+                  <CropPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'crop' && (
-              <CropPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'redact' && (
+                  <RedactPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'redact' && (
-              <RedactPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'compare' && (
+                  <ComparePdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'compare' && (
-              <ComparePdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'html-to-pdf' && (
+                  <HtmlToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'html-to-pdf' && (
-              <HtmlToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'scan-pdf' && (
+                  <ScanPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'scan-pdf' && (
-              <ScanPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'ocr-pdf' && (
+                  <OcrPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'ocr-pdf' && (
-              <OcrPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'pdf-to-markdown' && (
+                  <PdfToMarkdownWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'pdf-to-markdown' && (
-              <PdfToMarkdownWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'pdf-to-excel' && (
+                  <PdfToExcelWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'pdf-to-excel' && (
-              <PdfToExcelWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'repair-pdf' && (
+                  <RepairPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'repair-pdf' && (
-              <RepairPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'pdf-to-pdfa' && (
+                  <PdfToPdfaWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'pdf-to-pdfa' && (
-              <PdfToPdfaWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'edit-pdf' && (
+                  <EditPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'edit-pdf' && (
-              <EditPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'excel-to-pdf' && (
+                  <ExcelToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'excel-to-pdf' && (
-              <ExcelToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'pdf-to-excel-xlsx' && (
+                  <PdfToExcelXlsxWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'pdf-to-excel-xlsx' && (
-              <PdfToExcelXlsxWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
+                {activePdfTool === 'pptx-to-pdf' && (
+                  <PptxToPdfWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
 
-            {activePdfTool === 'pptx-to-pdf' && (
-              <PptxToPdfWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
-
-            {activePdfTool === 'pdf-to-pptx' && (
-              <PdfToPptxWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
-
-            {activePdfTool === 'compress-image' && (
-              <CompressImageWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
-
-            {activePdfTool === 'resize-image' && (
-              <ResizeImageWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
-
-            {activePdfTool === 'convert-image' && (
-              <ConvertImageWorkspace onBack={() => handleOpenPdf('home')} />
-            )}
-
-            {activePdfTool === 'watermark-image' && (
-              <WatermarkImageWorkspace onBack={() => handleOpenPdf('home')} />
+                {activePdfTool === 'pdf-to-pptx' && (
+                  <PdfToPptxWorkspace onBack={() => handleOpenPdf('home')} />
+                )}
+              </div>
             )}
           </Suspense>
 
@@ -749,60 +864,58 @@ export function App() {
       {/* VIEW 3: AUDIO STUDIO WORKSTATION */}
       {viewMode === 'audio' && (
         <div className="flex-1 flex flex-col">
-          {/* Audio Section Subheader */}
-          <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-            <a
-              href="/media"
-              onClick={(e) => handleSpaLink(e, handleOpenMedia)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back<span className="hidden sm:inline"> to Media Studio</span></span>
-            </a>
-
-            {/* Media Studio Dual Switcher */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
+          {/* Audio Slim Context Bar */}
+          <div className="bg-white/90 dark:bg-slate-900/90 border-b border-slate-200/80 dark:border-slate-800 px-3 sm:px-6 lg:px-8 py-1.5">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
               <a
-                href="/video"
-                onClick={(e) => handleSpaLink(e, () => handleOpenVideo())}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white/60 dark:hover:bg-slate-700 transition-all"
+                href="/media"
+                onClick={(e) => handleSpaLink(e, handleOpenMedia)}
+                className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
               >
-                <Film className="w-3.5 h-3.5 text-rose-500" />
-                <span>Video Editor</span>
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                <span>Media<span className="hidden sm:inline"> Hub</span></span>
               </a>
-              <a
-                href="/audio"
-                aria-current="page"
-                onClick={(e) => handleSpaLink(e, () => handleOpenAudio())}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs"
-              >
-                <Music className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Audio Editor</span>
-              </a>
-            </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800 px-2.5 py-1 rounded-full border border-indigo-200 hidden sm:inline-block">
-                Studio Audio Suite
+              {/* Media Studio Dual Switcher */}
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+                <a
+                  href="/video"
+                  onClick={(e) => handleSpaLink(e, () => handleOpenVideo())}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white/60 dark:hover:bg-slate-700 transition-all"
+                >
+                  <Film className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                  <span>Video Editor</span>
+                </a>
+                <a
+                  href="/audio"
+                  aria-current="page"
+                  onClick={(e) => handleSpaLink(e, () => handleOpenAudio())}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs"
+                >
+                  <Music className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                  <span>Audio Editor</span>
+                </a>
+              </div>
+
+              <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800 px-2.5 py-0.5 rounded-full border border-indigo-200 whitespace-nowrap hidden sm:inline-block shrink-0">
+                FFmpeg Audio Workstation
               </span>
             </div>
           </div>
 
-          <Suspense fallback={null}>
-            <Header
-              onOpenRecorder={() => setIsRecorderOpen(true)}
-              onNewFile={() => {
-                setIsPlaying(false);
-                setCurrentFile(null);
-              }}
-              hasFile={!!currentFile}
-              isPlaying={isPlaying}
-              onTogglePlay={() => setIsPlaying(!isPlaying)}
-              onRewind={() => setSeekRequest((prev) => ({ time: startTime, seq: (prev?.seq || 0) + 1 }))}
-              currentTime={currentTime}
-              duration={currentFile ? currentFile.probe.duration : 0}
-            />
-          </Suspense>
+          <Header
+            onOpenRecorder={() => setIsRecorderOpen(true)}
+            onNewFile={() => {
+              setIsPlaying(false);
+              setCurrentFile(null);
+            }}
+            hasFile={!!currentFile}
+            isPlaying={isPlaying}
+            onTogglePlay={() => setIsPlaying(!isPlaying)}
+            onRewind={() => setSeekRequest((prev) => ({ time: startTime, seq: (prev?.seq || 0) + 1 }))}
+            currentTime={currentTime}
+            duration={currentFile ? currentFile.probe.duration : 0}
+          />
 
           <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
             {!currentFile ? (
@@ -918,9 +1031,14 @@ export function App() {
                       return (
                         <button
                           key={tab.id}
+                          type="button"
                           onClick={() => {
-                            setActiveTab(tab.id as TabKey);
-                            syncRouteToUrl({ viewMode: 'audio', audioTab: tab.id as AudioTabKey }, true);
+                            const nextTab = tab.id as TabKey;
+                            setActiveTab(nextTab);
+                            if (typeof window !== 'undefined' && window.location.pathname === '/audio') {
+                              const nextUrl = nextTab === 'trim' ? '/audio' : `/audio#${nextTab}`;
+                              window.history.replaceState({ viewMode: 'audio', audioTab: nextTab }, '', nextUrl);
+                            }
                           }}
                           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs whitespace-nowrap transition-all ${
                             isActive
@@ -1015,29 +1133,68 @@ export function App() {
       {/* VIEW 4: CALCULATOR WORKSTATION */}
       {viewMode === 'calc' && (
         <main className="flex-1">
-          {/* Calculator Subheader Bar */}
-          <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between">
-            <a
-              href={activeCalc !== 'home' ? '/calc' : '/'}
-              onClick={(e) =>
-                handleSpaLink(e, () => {
-                  if (activeCalc !== 'home') handleOpenCalc('home');
-                  else handleOpenHome();
-                })
-              }
-              className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{activeCalc !== 'home' ? 'Back to All Calculators' : 'Back to Home Dashboard'}</span>
-            </a>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-orange-700 bg-orange-50 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800 px-3 py-1 rounded-full border border-orange-200">
-                Calculator Studio
+          {/* Calculator Slim Context Bar */}
+          <div className="bg-white/90 dark:bg-slate-900/90 border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 lg:px-8 py-1.5">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-1.5 min-w-0 truncate">
+                {activeCalc !== 'home' ? (
+                  <>
+                    <a
+                      href="/calc"
+                      onClick={(e) => handleSpaLink(e, () => handleOpenCalc('home'))}
+                      className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                      <span>All Calculators</span>
+                    </a>
+                    {currentCalcMeta && (
+                      <>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
+                        <span className="font-bold text-slate-900 dark:text-white truncate">
+                          {currentCalcMeta.name}
+                        </span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <a
+                      href="/"
+                      onClick={(e) => handleSpaLink(e, handleOpenHome)}
+                      className="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Home
+                    </a>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
+                    <span className="font-semibold text-slate-900 dark:text-white truncate">
+                      Calculator Studio
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <span className="hidden sm:inline-flex items-center text-[11px] font-semibold text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                Browser-Local Calculators
               </span>
             </div>
           </div>
 
-          <Suspense fallback={<StudioLoadingFallback />}>
+          <Suspense
+            fallback={
+              <StudioLoadingFallback
+                title={
+                  activeCalc === 'home'
+                    ? 'Calculator Studio — Financial, Health & Scientific Calculators'
+                    : currentCalcMeta?.name || 'Calculator Studio'
+                }
+                subtitle={
+                  activeCalc === 'home'
+                    ? '22 browser-local calculators for mortgages, loan EMIs, compound interest, adult BMI, calories/TDEE, statistics, and unit conversions.'
+                    : currentCalcMeta?.shortDesc
+                }
+              />
+            }
+          >
             <CalculatorHub
               activeCalc={activeCalc}
               onSelectCalc={(key: CalculatorKey) => handleOpenCalc(key)}
@@ -1058,29 +1215,68 @@ export function App() {
       {/* VIEW 5: IMAGE STUDIO WORKSTATION */}
       {viewMode === 'image' && (
         <main className="flex-1">
-          {/* Image Subheader Bar */}
-          <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between">
-            <a
-              href={activeImageTool ? '/image' : '/'}
-              onClick={(e) =>
-                handleSpaLink(e, () => {
-                  if (activeImageTool) handleOpenImage(undefined);
-                  else handleOpenHome();
-                })
-              }
-              className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{activeImageTool ? 'Back to All Image Tools' : 'Back to Home Dashboard'}</span>
-            </a>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 px-3 py-1 rounded-full border border-emerald-200">
-                Image Studio
+          {/* Image Slim Context Bar */}
+          <div className="bg-white/90 dark:bg-slate-900/90 border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 lg:px-8 py-1.5">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-1.5 min-w-0 truncate">
+                {activeImageTool ? (
+                  <>
+                    <a
+                      href="/image"
+                      onClick={(e) => handleSpaLink(e, () => handleOpenImage(undefined))}
+                      className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                      <span>All Image Tools</span>
+                    </a>
+                    {currentImageToolMeta && (
+                      <>
+                        <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
+                        <span className="font-bold text-slate-900 dark:text-white truncate">
+                          {currentImageToolMeta.title}
+                        </span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <a
+                      href="/"
+                      onClick={(e) => handleSpaLink(e, handleOpenHome)}
+                      className="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Home
+                    </a>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
+                    <span className="font-semibold text-slate-900 dark:text-white truncate">
+                      Image Studio
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <span className="hidden sm:inline-flex items-center text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                Browser-Local Canvas
               </span>
             </div>
           </div>
 
-          <Suspense fallback={<StudioLoadingFallback />}>
+          <Suspense
+            fallback={
+              <StudioLoadingFallback
+                title={
+                  activeImageTool
+                    ? currentImageToolMeta?.title || 'Image Studio'
+                    : 'Image Studio — 22 Browser-Local Photo & Passport Tools'
+                }
+                subtitle={
+                  activeImageTool
+                    ? currentImageToolMeta?.shortDesc
+                    : 'Compress images to exact KB limits, create 300 DPI biometric passport photos, strip EXIF metadata, and crop locally in your browser.'
+                }
+              />
+            }
+          >
             <ImageStudioHub
               initialTool={activeImageTool}
               onSelectTool={(tool: ImageToolKey | null) => handleOpenImage(tool)}
@@ -1108,46 +1304,53 @@ export function App() {
       {/* VIEW 6: VIDEO STUDIO WORKSTATION */}
       {viewMode === 'video' && (
         <main className="flex-1">
-          {/* Video Subheader Bar */}
-          <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between">
-            <a
-              href="/media"
-              onClick={(e) => handleSpaLink(e, handleOpenMedia)}
-              className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to Media Studio</span>
-            </a>
-
-            {/* Media Studio Dual Switcher */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
+          {/* Video Slim Context Bar */}
+          <div className="bg-white/90 dark:bg-slate-900/90 border-b border-slate-200/80 dark:border-slate-800 px-3 sm:px-6 lg:px-8 py-1.5">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
               <a
-                href="/video"
-                aria-current="page"
-                onClick={(e) => handleSpaLink(e, () => handleOpenVideo())}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-xs"
+                href="/media"
+                onClick={(e) => handleSpaLink(e, handleOpenMedia)}
+                className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
               >
-                <Film className="w-3.5 h-3.5 text-rose-500" />
-                <span>Video Editor</span>
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                <span>Media<span className="hidden sm:inline"> Hub</span></span>
               </a>
-              <a
-                href="/audio"
-                onClick={(e) => handleSpaLink(e, () => handleOpenAudio())}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white/60 dark:hover:bg-slate-700 transition-all"
-              >
-                <Music className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Audio Editor</span>
-              </a>
-            </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-rose-700 bg-rose-50 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800 px-2.5 py-1 rounded-full border border-rose-200 hidden sm:inline-block">
-                Pro Video Suite
+              {/* Media Studio Dual Switcher */}
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+                <a
+                  href="/video"
+                  aria-current="page"
+                  onClick={(e) => handleSpaLink(e, () => handleOpenVideo())}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-xs"
+                >
+                  <Film className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                  <span>Video Editor</span>
+                </a>
+                <a
+                  href="/audio"
+                  onClick={(e) => handleSpaLink(e, () => handleOpenAudio())}
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white/60 dark:hover:bg-slate-700 transition-all"
+                >
+                  <Music className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                  <span>Audio Editor</span>
+                </a>
+              </div>
+
+              <span className="text-[11px] font-semibold text-rose-700 bg-rose-50 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800 px-2.5 py-0.5 rounded-full border border-rose-200 whitespace-nowrap hidden sm:inline-block shrink-0">
+                FFmpeg Video Workstation
               </span>
             </div>
           </div>
 
-          <Suspense fallback={<StudioLoadingFallback />}>
+          <Suspense
+            fallback={
+              <StudioLoadingFallback
+                title="Video Studio: Trimmer, Reframer & GIF Converter"
+                subtitle="Trim video clips, reframe widescreen footage into 9:16 vertical Shorts and Reels, convert to GIF, and capture HD frames over encrypted HTTPS."
+              />
+            }
+          >
             <VideoStudioHub onBack={handleOpenMedia} />
           </Suspense>
           <StudioEditorialGuide studio="video" onOpenGuide={handleOpenGuides} />
@@ -1166,7 +1369,7 @@ export function App() {
         onOpenImage={(tool) => handleOpenImage(tool)}
         onNavigateHome={handleOpenHome}
         onOpenGuides={(slug) => handleOpenGuides(slug)}
-        onOpenLegal={(page) => handleOpenLegal(page)}
+        onOpenLegal={(page, hash) => handleOpenLegal(page, hash)}
       />
     </div>
   );

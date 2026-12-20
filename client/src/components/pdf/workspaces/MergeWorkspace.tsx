@@ -87,7 +87,7 @@ export const MergeWorkspace: React.FC<MergeWorkspaceProps> = ({ onBack }) => {
           Merge PDF files
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Combine PDFs in the order you want with the easiest PDF merger available.
+          Concatenate multiple PDF files into a single ordered document directly in browser memory using pdf-lib.
         </p>
       </div>
 

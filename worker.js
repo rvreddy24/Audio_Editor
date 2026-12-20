@@ -26,6 +26,10 @@ const EXACT_ROUTE_ALIASES = {
   '/home': '/',
   '/pdf-tools': '/pdf',
   '/pdf/home': '/pdf',
+  '/pdf/compress-image': '/image/compress-kb',
+  '/pdf/resize-image': '/image/resize-dimensions',
+  '/pdf/convert-image': '/image/format-convert',
+  '/pdf/watermark-image': '/image/watermark-text',
   '/image-studio': '/image',
   '/image/remove-exif': '/image/metadata-cleaner',
   '/image/crop': '/image/crop-shape',
@@ -49,6 +53,8 @@ const EXACT_ROUTE_ALIASES = {
   '/disclaimers': '/disclaimer',
 };
 
+const RETIRED_GONE_PATHS = new Set(['/pdf/unlock', '/pdf-tools/unlock']);
+
 const PREFIX_ROUTE_ALIASES = [
   ['/pdf-tools/', '/pdf/'],
   ['/image-studio/', '/image/'],
@@ -62,10 +68,10 @@ const PREFIX_ROUTE_ALIASES = [
 const VALID_PDF_TOOLS = new Set([
   'merge', 'split', 'compress', 'pdf-to-word', 'word-to-pdf', 'edit-pdf',
   'pdf-to-jpg', 'jpg-to-pdf', 'sign', 'watermark', 'rotate', 'html-to-pdf',
-  'unlock', 'protect', 'organize', 'pdf-to-pdfa', 'repair-pdf', 'page-numbers',
+  'protect', 'organize', 'pdf-to-pdfa', 'repair-pdf', 'page-numbers',
   'scan-pdf', 'ocr-pdf', 'compare', 'redact', 'crop', 'pdf-to-excel',
   'pdf-to-markdown', 'excel-to-pdf', 'pdf-to-excel-xlsx', 'pptx-to-pdf',
-  'pdf-to-pptx', 'compress-image', 'resize-image', 'convert-image', 'watermark-image',
+  'pdf-to-pptx',
 ]);
 
 const VALID_IMAGE_TOOLS = new Set([
@@ -87,34 +93,34 @@ const VALID_AUDIO_TABS = new Set(['convert', 'video', 'effects', 'merge', 'tags'
 
 const AUDIO_TAB_META = {
   convert: {
-    title: 'Audio Format Converter (MP3, WAV, FLAC, AAC, OPUS) | rajvarshith.com',
+    title: 'Audio Format Converter (MP3, WAV, FLAC) | rajvarshith.com',
     h1: 'Audio Format Converter',
     description:
-      'Convert audio recordings between 320 kbps MP3, uncompressed 16-bit WAV PCM, FLAC, AAC, M4A, OGG, and OPUS with selectable sample rates over encrypted HTTPS.',
+      'Convert audio between MP3, WAV PCM, FLAC, AAC, M4A, OPUS, and OGG with selectable 64–320 kbps bitrate presets over encrypted HTTPS.',
   },
   video: {
-    title: 'Extract Audio from Video (MP4, MOV, MKV to MP3/WAV) | rajvarshith.com',
+    title: 'Extract Audio from Video Online | rajvarshith.com',
     h1: 'Extract Audio from Video',
     description:
-      'Extract clean MP3, WAV, FLAC, or AAC audio tracks from MP4, MOV, MKV, and WebM video clips up to 95 MB over encrypted HTTPS with automatic 30-minute purging.',
+      'Extract clean MP3, WAV, FLAC, or AAC audio tracks from MP4, MKV, MOV, or WebM video files up to 95 MB over encrypted HTTPS.',
   },
   effects: {
-    title: 'Audio Effects, EQ & EBU R128 Loudness Normalization | rajvarshith.com',
+    title: 'Audio Effects, EQ & EBU R128 Loudness | rajvarshith.com',
     h1: 'Audio Effects & Loudness Normalization',
     description:
-      'Apply EBU R128 loudness normalization, lookahead soft limiting, bass and treble EQ, noise reduction, and speed or pitch tuning on audio tracks up to 95 MB.',
+      'Adjust audio speed, pitch, bass and treble EQ, and EBU R128 loudness normalization over encrypted HTTPS with 30-minute auto-purge.',
   },
   merge: {
-    title: 'Merge & Crossfade Audio Tracks Online | rajvarshith.com',
+    title: 'Merge & Crossfade Audio Tracks | rajvarshith.com',
     h1: 'Merge & Crossfade Audio Tracks',
     description:
-      'Combine multiple MP3, WAV, or FLAC clips into one continuous track with customizable crossfade durations over encrypted HTTPS.',
+      'Combine multiple audio clips into one seamless MP3, WAV, or FLAC track with configurable crossfades over encrypted HTTPS.',
   },
   tags: {
     title: 'Audio ID3 Tag & Metadata Editor | rajvarshith.com',
     h1: 'Audio ID3 Tag & Metadata Editor',
     description:
-      'Edit title, artist, album, track number, release year, and genre metadata tags inside audio files before publishing or archiving.',
+      'Edit track title, artist, album, release year, and genre metadata tags inside audio files before publishing or archiving.',
   },
 };
 
@@ -228,10 +234,11 @@ function buildArticleNode({ g, canonicalUrl }) {
   return {
     '@type': 'Article',
     headline: g.title,
-    description: g.summary,
+    description: g.seoDescription || g.summary,
     url: canonicalUrl,
     mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
-    dateModified: CONTENT_META.lastmod || '2026-12-08',
+    datePublished: g.publishedAt || '2026-11-15',
+    dateModified: g.updatedAt || CONTENT_META.lastmod || '2026-12-20',
     inLanguage: 'en',
     articleSection: g.category,
     image: CANONICAL_IMAGE,
@@ -258,23 +265,53 @@ function buildCalcDisclaimer(sub) {
   return `<p style="font-size:0.875rem;border-left:3px solid #f97316;padding-left:0.75rem;"><strong>Educational Disclaimer:</strong> Calculations on rajvarshith.com provide mathematical estimates for informational purposes only. Review our <a href="/disclaimer" style="color:#f97316;">Disclaimer</a>.</p>`;
 }
 
+function buildFlagshipToolRouteSeo({ studio, sub, flagship, defaultCategory }) {
+  const canonicalUrl = `${CANONICAL_ORIGIN}/${studio}/${sub}`;
+  return {
+    isKnownRoute: true,
+    isIndexable: true,
+    allowAds: false,
+    canonicalUrl,
+    title: flagship.title,
+    description: flagship.description,
+    h1: flagship.h1,
+    mainHtml: flagship.mainHtml,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        buildSoftwareAppNode({
+          name: flagship.name,
+          description: flagship.description,
+          url: canonicalUrl,
+          applicationCategory: flagship.appCategory || defaultCategory,
+        }),
+        buildBreadcrumbNode([
+          { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
+          { name: STUDIO_LABELS[studio], url: `${CANONICAL_ORIGIN}/${studio}` },
+          { name: flagship.name, url: canonicalUrl },
+        ]),
+      ],
+    },
+  };
+}
+
 function resolveRouteSeo(pathname) {
   const clean = pathname === '/' ? '/' : pathname.toLowerCase();
   const segments = clean.split('/').filter(Boolean);
   const root = segments[0] || '';
   const sub = segments[1] || '';
 
-  // 1. Homepage
+  // 1. Homepage (editorial-first landing page -> allowAds: true)
   if (segments.length === 0) {
     return {
       isKnownRoute: true,
       isIndexable: true,
       allowAds: true,
       canonicalUrl: `${CANONICAL_ORIGIN}/`,
-      title: 'rajvarshith.com | Online PDF, Image, Audio, Video & Calculator Studio',
+      title: 'rajvarshith.com | PDF, Image, Media & Calculator Studio',
       description:
-        'All-in-one web workstation for PDF & Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators.',
-      h1: 'Everything You Need to Edit, Convert & Compute',
+        'Browser-local PDF, image, and calculator tools paired with ephemeral HTTPS audio/video utilities and technical engineering guides.',
+      h1: 'Engineering Guides & Privacy-First Web Workstations',
       mainHtml: HOME_SSR.mainHtml,
       jsonLd: {
         '@context': 'https://schema.org',
@@ -283,7 +320,7 @@ function resolveRouteSeo(pathname) {
     };
   }
 
-  // 2. PDF Studio Hub & Tools
+  // 2. PDF Studio Hub & Tools (tool hub & dropzones -> allowAds: false)
   if (root === 'pdf' && (!sub || (segments.length === 2 && VALID_PDF_TOOLS.has(sub)))) {
     if (!sub) {
       const hub = STUDIO_HUBS_SSR.pdf;
@@ -291,7 +328,7 @@ function resolveRouteSeo(pathname) {
       return {
         isKnownRoute: true,
         isIndexable: true,
-        allowAds: true,
+        allowAds: false,
         canonicalUrl,
         title: hub.title,
         description: hub.description,
@@ -317,49 +354,12 @@ function resolveRouteSeo(pathname) {
 
     const flagship = FLAGSHIP_TOOLS_SSR.pdf[sub];
     if (flagship) {
-      const canonicalUrl = `${CANONICAL_ORIGIN}/pdf/${sub}`;
-      return {
-        isKnownRoute: true,
-        isIndexable: true,
-        allowAds: true,
-        canonicalUrl,
-        title: flagship.title,
-        description: flagship.description,
-        h1: flagship.h1,
-        mainHtml: flagship.mainHtml,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@graph': [
-            buildSoftwareAppNode({
-              name: flagship.name,
-              description: flagship.description,
-              url: canonicalUrl,
-              applicationCategory: flagship.appCategory || 'BusinessApplication',
-            }),
-            buildBreadcrumbNode([
-              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
-              { name: STUDIO_LABELS.pdf, url: `${CANONICAL_ORIGIN}/pdf` },
-              { name: flagship.name, url: canonicalUrl },
-            ]),
-          ],
-        },
-      };
-    }
-
-    if (sub === 'unlock') {
-      const desc =
-        'Export an unencrypted copy of a PDF document you own or are authorized to manage by supplying its valid existing password over encrypted TLS 1.3 HTTPS.';
-      return {
-        isKnownRoute: true,
-        isIndexable: false,
-        allowAds: false,
-        canonicalUrl: `${CANONICAL_ORIGIN}/pdf/unlock`,
-        title: 'Decrypt Own PDF (With Known Password) | rajvarshith.com',
-        description: desc,
-        h1: 'Decrypt Own PDF (Known Password Required)',
-        mainHtml: `<article class="seo-card"><h2>Authorized Owner PDF Decryption</h2><p>${escapeHtml(desc)}</p><p><strong>Authorized Use Policy:</strong> This utility requires the document&rsquo;s existing valid password and is intended strictly for PDF files you own or are legally authorized to manage. Uploaded files transmit over TLS 1.3 HTTPS to isolated QPDF processing and are deleted immediately upon download completion.</p><p>Explore related documentation: <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">PDF Compression &amp; AES-256 Security Explained</a> &bull; <a href="/pdf" style="color:#f97316;">PDF &amp; Office Studio</a></p></article>`,
-        jsonLd: null,
-      };
+      return buildFlagshipToolRouteSeo({
+        studio: 'pdf',
+        sub,
+        flagship,
+        defaultCategory: 'BusinessApplication',
+      });
     }
 
     const secondary = SECONDARY_TOOL_META.pdf[sub];
@@ -372,7 +372,7 @@ function resolveRouteSeo(pathname) {
       isIndexable: false,
       allowAds: false,
       canonicalUrl: `${CANONICAL_ORIGIN}/pdf/${sub}`,
-      title: `${label} | PDF Tool | rajvarshith.com`,
+      title: `${label} | rajvarshith.com`,
       description: desc,
       h1: label,
       mainHtml: `<article class="seo-card"><h2>${escapeHtml(label)}</h2><p>${escapeHtml(desc)}</p><p>This utility executes locally inside your browser tab memory so your PDF files never leave your device. Browse our flagship guides and studio hub for detailed technical walkthroughs: <a href="/pdf" style="color:#f97316;">PDF &amp; Office Studio</a> &bull; <a href="/guides/pdf-compression-and-aes-security" style="color:#f97316;">PDF Compression &amp; Security Guide</a>.</p></article>`,
@@ -380,7 +380,7 @@ function resolveRouteSeo(pathname) {
     };
   }
 
-  // 3. Image Studio Hub & Tools
+  // 3. Image Studio Hub & Tools (tool hub & dropzones -> allowAds: false)
   if (root === 'image' && (!sub || (segments.length === 2 && VALID_IMAGE_TOOLS.has(sub)))) {
     if (!sub) {
       const hub = STUDIO_HUBS_SSR.image;
@@ -388,7 +388,7 @@ function resolveRouteSeo(pathname) {
       return {
         isKnownRoute: true,
         isIndexable: true,
-        allowAds: true,
+        allowAds: false,
         canonicalUrl,
         title: hub.title,
         description: hub.description,
@@ -414,46 +414,25 @@ function resolveRouteSeo(pathname) {
 
     const flagship = FLAGSHIP_TOOLS_SSR.image[sub];
     if (flagship) {
-      const canonicalUrl = `${CANONICAL_ORIGIN}/image/${sub}`;
-      return {
-        isKnownRoute: true,
-        isIndexable: true,
-        allowAds: true,
-        canonicalUrl,
-        title: flagship.title,
-        description: flagship.description,
-        h1: flagship.h1,
-        mainHtml: flagship.mainHtml,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@graph': [
-            buildSoftwareAppNode({
-              name: flagship.name,
-              description: flagship.description,
-              url: canonicalUrl,
-              applicationCategory: flagship.appCategory || 'MultimediaApplication',
-            }),
-            buildBreadcrumbNode([
-              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
-              { name: STUDIO_LABELS.image, url: `${CANONICAL_ORIGIN}/image` },
-              { name: flagship.name, url: canonicalUrl },
-            ]),
-          ],
-        },
-      };
+      return buildFlagshipToolRouteSeo({
+        studio: 'image',
+        sub,
+        flagship,
+        defaultCategory: 'MultimediaApplication',
+      });
     }
 
     const secondary = SECONDARY_TOOL_META.image[sub];
     const label = secondary?.name || formatSlug(sub);
     const desc =
       secondary?.description ||
-      `Free browser-local ${label} utility powered by HTML5 Canvas with instant live preview and zero uploads.`;
+      `Browser-local ${label} utility powered by HTML5 Canvas with instant live preview and zero uploads.`;
     return {
       isKnownRoute: true,
       isIndexable: false,
       allowAds: false,
       canonicalUrl: `${CANONICAL_ORIGIN}/image/${sub}`,
-      title: `${label} | Image Studio | rajvarshith.com`,
+      title: `${label} | rajvarshith.com`,
       description: desc,
       h1: label,
       mainHtml: `<article class="seo-card"><h2>${escapeHtml(label)}</h2><p>${escapeHtml(desc)}</p><p>Executes 100% locally inside your browser HTML5 Canvas without uploading photographs to any server. Explore <a href="/image" style="color:#f97316;">Image Studio</a> or read <a href="/guides/target-kb-exam-photos" style="color:#f97316;">Biometric Photos &amp; Target KB Compression</a>.</p></article>`,
@@ -461,7 +440,7 @@ function resolveRouteSeo(pathname) {
     };
   }
 
-  // 4. Audio Studio Hub & Non-Indexable Sub-Tabs
+  // 4. Audio Studio Hub & Non-Indexable Sub-Tabs (dropzone workspace -> allowAds: false)
   if (root === 'audio' && (!sub || (segments.length === 2 && VALID_AUDIO_TABS.has(sub)))) {
     if (!sub) {
       const hub = STUDIO_HUBS_SSR.audio;
@@ -469,7 +448,7 @@ function resolveRouteSeo(pathname) {
       return {
         isKnownRoute: true,
         isIndexable: true,
-        allowAds: true,
+        allowAds: false,
         canonicalUrl,
         title: hub.title,
         description: hub.description,
@@ -507,14 +486,14 @@ function resolveRouteSeo(pathname) {
     };
   }
 
-  // 5. Video Studio Hub
+  // 5. Video Studio Hub (dropzone workspace -> allowAds: false)
   if (root === 'video' && segments.length === 1) {
     const hub = STUDIO_HUBS_SSR.video;
     const canonicalUrl = `${CANONICAL_ORIGIN}/video`;
     return {
       isKnownRoute: true,
       isIndexable: true,
-      allowAds: true,
+      allowAds: false,
       canonicalUrl,
       title: hub.title,
       description: hub.description,
@@ -569,7 +548,7 @@ function resolveRouteSeo(pathname) {
     };
   }
 
-  // 7. Calculator Studio Hub & Tools
+  // 7. Calculator Studio Hub & Tools (tool hub & calculator widgets -> allowAds: false)
   if (root === 'calc' && (!sub || (segments.length === 2 && VALID_CALC_TOOLS.has(sub)))) {
     if (!sub) {
       const hub = STUDIO_HUBS_SSR.calc;
@@ -577,7 +556,7 @@ function resolveRouteSeo(pathname) {
       return {
         isKnownRoute: true,
         isIndexable: true,
-        allowAds: true,
+        allowAds: false,
         canonicalUrl,
         title: hub.title,
         description: hub.description,
@@ -603,33 +582,12 @@ function resolveRouteSeo(pathname) {
 
     const flagship = FLAGSHIP_TOOLS_SSR.calc[sub];
     if (flagship) {
-      const canonicalUrl = `${CANONICAL_ORIGIN}/calc/${sub}`;
-      return {
-        isKnownRoute: true,
-        isIndexable: true,
-        allowAds: true,
-        canonicalUrl,
-        title: flagship.title,
-        description: flagship.description,
-        h1: flagship.h1,
-        mainHtml: flagship.mainHtml,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@graph': [
-            buildSoftwareAppNode({
-              name: flagship.name,
-              description: flagship.description,
-              url: canonicalUrl,
-              applicationCategory: flagship.appCategory || 'UtilitiesApplication',
-            }),
-            buildBreadcrumbNode([
-              { name: 'Home', url: `${CANONICAL_ORIGIN}/` },
-              { name: STUDIO_LABELS.calc, url: `${CANONICAL_ORIGIN}/calc` },
-              { name: flagship.name, url: canonicalUrl },
-            ]),
-          ],
-        },
-      };
+      return buildFlagshipToolRouteSeo({
+        studio: 'calc',
+        sub,
+        flagship,
+        defaultCategory: 'UtilitiesApplication',
+      });
     }
 
     const secondary = SECONDARY_TOOL_META.calc[sub];
@@ -642,7 +600,7 @@ function resolveRouteSeo(pathname) {
       isIndexable: false,
       allowAds: false,
       canonicalUrl: `${CANONICAL_ORIGIN}/calc/${sub}`,
-      title: `${label} | Calculator Studio | rajvarshith.com`,
+      title: `${label} | rajvarshith.com`,
       description: desc,
       h1: label,
       mainHtml: `<article class="seo-card"><h2>${escapeHtml(label)}</h2><p>${escapeHtml(desc)}</p>${buildCalcDisclaimer(sub)}<p>Browse all tools in <a href="/calc" style="color:#f97316;">Calculator Studio</a> or explore our <a href="/guides" style="color:#f97316;">Technical Guides</a>.</p></article>`,
@@ -650,14 +608,14 @@ function resolveRouteSeo(pathname) {
     };
   }
 
-  // 8. Guides Index (directory page -> allowAds: false) & 14 Full Articles
+  // 8. Guides Index & 14 Long-Form Technical Articles (15 editorial pages -> allowAds: true)
   if (root === 'guides') {
     if (!sub && segments.length === 1) {
       const canonicalUrl = `${CANONICAL_ORIGIN}/guides`;
       return {
         isKnownRoute: true,
         isIndexable: true,
-        allowAds: false,
+        allowAds: true,
         canonicalUrl,
         title: GUIDES_INDEX_SSR.title,
         description: GUIDES_INDEX_SSR.description,
@@ -690,8 +648,8 @@ function resolveRouteSeo(pathname) {
         isIndexable: true,
         allowAds: true,
         canonicalUrl,
-        title: `${g.title} | rajvarshith.com`,
-        description: g.summary,
+        title: g.seoTitle || `${g.title} | rajvarshith.com`,
+        description: g.seoDescription || g.summary,
         h1: g.title,
         mainHtml: g.mainHtml,
         jsonLd: {
@@ -709,7 +667,7 @@ function resolveRouteSeo(pathname) {
     }
   }
 
-  // 9. Legal & Trust Pages (6 routes: /about keeps AdSense; /contact, /privacy-policy, /terms, /security, /disclaimer strip AdSense)
+  // 9. Legal & Trust Pages (6 routes: all strip AdSense scripts while keeping site ownership verification meta)
   if (segments.length === 1 && LEGAL_PAGES_SSR[root]) {
     const m = LEGAL_PAGES_SSR[root];
     const canonicalUrl = `${CANONICAL_ORIGIN}/${root}`;
@@ -717,7 +675,7 @@ function resolveRouteSeo(pathname) {
     return {
       isKnownRoute: true,
       isIndexable: true,
-      allowAds: isAbout,
+      allowAds: false,
       canonicalUrl,
       title: m.title,
       description: m.description,
@@ -818,6 +776,54 @@ function computeCanonicalRedirect(requestUrl) {
   return nextHref !== originalHref ? nextHref : null;
 }
 
+function buildGone410Response(method) {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page Permanently Removed (410) | rajvarshith.com</title>
+  <meta name="robots" content="noindex, follow" />
+  <meta name="description" content="This legacy page has been permanently removed from rajvarshith.com. Browse active engineering guides and browser-local document, image, and calculator tools." />
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #334155; }
+    main { max-width: 720px; margin: 4rem auto; padding: 2rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; }
+    h1 { margin-top: 0; color: #0f172a; font-size: 1.5rem; }
+    a { color: #ea580c; font-weight: 600; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    ul { padding-left: 1.25rem; line-height: 1.8; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>410 &mdash; Page Permanently Removed</h1>
+    <p>This legacy URL has been permanently retired and is no longer available on rajvarshith.com.</p>
+    <p>Explore our active technical documentation and utilities:</p>
+    <ul>
+      <li><a href="/">Home Dashboard</a></li>
+      <li><a href="/guides">Technical Guides &amp; Documentation</a></li>
+      <li><a href="/pdf">PDF &amp; Office Studio</a></li>
+      <li><a href="/image">Image Studio</a></li>
+      <li><a href="/calc">Calculator Studio</a></li>
+      <li><a href="/about">About rajvarshith.com</a></li>
+    </ul>
+  </main>
+</body>
+</html>`;
+
+  return new Response(method === 'HEAD' ? null : html, {
+    status: 410,
+    statusText: 'Gone',
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'X-Robots-Tag': 'noindex, follow',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -853,6 +859,14 @@ export default {
             },
           }
         );
+      }
+    }
+
+    // 1b. Hard-retire permanently removed legacy routes with HTTP 410 Gone (both /pdf/unlock and /pdf/unlock/)
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const normalizedPath = url.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+      if (RETIRED_GONE_PATHS.has(normalizedPath)) {
+        return buildGone410Response(request.method);
       }
     }
 
@@ -893,6 +907,9 @@ export default {
 
     // 4. Inject route-specific SEO metadata, JSON-LD, full SSR content, and AdSense/robots guardrails
     const seo = resolveRouteSeo(url.pathname);
+    // Keep <meta name="google-adsense-account"> on all indexable pages for site ownership verification,
+    // while stripping adsbygoogle.js whenever allowAds is false (and stripping both on 404/noindex routes).
+    const keepAdsenseAccountMeta = Boolean(seo.isKnownRoute && seo.isIndexable);
     let hasAdsenseAccountMeta = false;
 
     const rewritten = new HTMLRewriter()
@@ -917,7 +934,7 @@ export default {
       })
       .on('meta[property="og:url"]', {
         element(el) {
-          if (seo.isKnownRoute && seo.canonicalUrl) {
+          if (seo.isKnownRoute && seo.isIndexable && seo.canonicalUrl) {
             el.setAttribute('content', seo.canonicalUrl);
           } else {
             el.remove();
@@ -968,7 +985,7 @@ export default {
       })
       .on('meta[name="google-adsense-account"]', {
         element(el) {
-          if (!seo.allowAds) {
+          if (!keepAdsenseAccountMeta) {
             el.remove();
           } else {
             hasAdsenseAccountMeta = true;
@@ -1012,7 +1029,7 @@ export default {
         element(el) {
           el.onEndTag((endTag) => {
             let extra = '';
-            if (seo.allowAds && !hasAdsenseAccountMeta) {
+            if (keepAdsenseAccountMeta && !hasAdsenseAccountMeta) {
               extra += `<meta name="google-adsense-account" content="${ADSENSE_ACCOUNT}" />`;
             }
             if (!seo.isKnownRoute || !seo.isIndexable) {

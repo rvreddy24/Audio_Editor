@@ -34,6 +34,14 @@ const STUDIO_HREF: Record<'pdf' | 'image' | 'audio' | 'video' | 'calc', string> 
   calc: '/calc',
 };
 
+function formatIsoDate(iso: string): string {
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return iso;
+  const [year, month, day] = parts;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${months[month - 1] || month} ${day}, ${year}`;
+}
+
 export const GuidesHub: React.FC<GuidesHubProps> = ({
   activeSlug,
   onSelectGuide,
@@ -112,7 +120,21 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
               <Clock className="w-3.5 h-3.5" /> {activeArticle.readTime}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" /> Updated {activeArticle.updatedDate}
+              <Calendar className="w-3.5 h-3.5" />
+              <span>
+                Published{' '}
+                <time dateTime={activeArticle.publishedAt} className="font-medium text-slate-700 dark:text-slate-300">
+                  {formatIsoDate(activeArticle.publishedAt)}
+                </time>
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span>
+                Updated{' '}
+                <time dateTime={activeArticle.updatedAt} className="font-medium text-slate-700 dark:text-slate-300">
+                  {activeArticle.updatedDate}
+                </time>
+              </span>
             </span>
             <span>
               By{' '}
@@ -138,6 +160,21 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed pb-6 mb-8 border-b border-slate-200 dark:border-slate-800">
             {activeArticle.summary}
           </p>
+
+          {activeArticle.diagramSvg && (
+            <figure className="mb-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-hidden shadow-xs">
+              <div
+                className="w-full overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg]:block"
+                dangerouslySetInnerHTML={{ __html: activeArticle.diagramSvg }}
+              />
+              {activeArticle.diagramCaption && (
+                <figcaption className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <strong className="text-slate-800 dark:text-slate-200">Figure 1:</strong>{' '}
+                  {activeArticle.diagramCaption}
+                </figcaption>
+              )}
+            </figure>
+          )}
 
           <div className="space-y-8">
             {activeArticle.sections.map((section, idx) => (
@@ -494,7 +531,9 @@ export const GuidesHub: React.FC<GuidesHubProps> = ({
                 <span className="text-[10px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/80 px-2.5 py-0.5 rounded-full">
                   {guide.category}
                 </span>
-                <span className="text-[11px] text-slate-400 font-medium">{guide.readTime}</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  {formatIsoDate(guide.publishedAt)} &bull; {guide.readTime}
+                </span>
               </div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-snug mb-2">
                 {guide.title}

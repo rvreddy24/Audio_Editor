@@ -114,7 +114,6 @@ export const VALID_PDF_TOOLS: PdfToolKey[] = [
   'watermark',
   'rotate',
   'html-to-pdf',
-  'unlock',
   'protect',
   'organize',
   'pdf-to-pdfa',
@@ -131,10 +130,6 @@ export const VALID_PDF_TOOLS: PdfToolKey[] = [
   'pdf-to-excel-xlsx',
   'pptx-to-pdf',
   'pdf-to-pptx',
-  'compress-image',
-  'resize-image',
-  'convert-image',
-  'watermark-image',
 ];
 
 export const VALID_CALCULATORS: CalculatorKey[] = [
@@ -325,9 +320,10 @@ export function buildRouteUrl(route: Partial<RouteState>): string {
 }
 
 /**
- * Determines whether a route should load Google AdSense (`adsbygoogle.js` + meta).
- * Mirrors worker.js `allowAds` 1:1 so SPA navigation never leaks ads onto legal,
- * directory/navigation-hub, 404, or `noindex` routes.
+ * Determines whether a route should load Google AdSense (`adsbygoogle.js`).
+ * Mirrors worker.js `allowAds` 1:1: strictly limited to the 16 content-first editorial pages
+ * (`/` Home, `/guides` Guides Index, and the 14 `/guides/*` long-form technical articles).
+ * Zero Auto Ads on tool dropzones, calculator widgets, tool-grid hubs, legal pages, or noindex/404/410 routes.
  */
 export function isAdAllowedRoute(route: RouteState): boolean {
   if (!isIndexableRoute(route)) {
@@ -335,21 +331,15 @@ export function isAdAllowedRoute(route: RouteState): boolean {
   }
   switch (route.viewMode) {
     case 'home':
+    case 'guides':
+      return true;
     case 'pdf':
     case 'image':
     case 'audio':
     case 'video':
-    case 'calc':
-      return true;
-    case 'guides':
-      // Deep guide articles allow ads; /guides index is a directory page (allowAds: false)
-      return Boolean(route.guideSlug);
     case 'media':
-      // Pure hub/navigation page between /audio and /video
-      return false;
+    case 'calc':
     case 'legal':
-      // Only /about allows ads; contact, privacy-policy, terms, security, disclaimer strip ads
-      return route.legalPage === 'about';
     case 'not-found':
     default:
       return false;
@@ -396,7 +386,7 @@ export function syncRouteToUrl(route: Partial<RouteState>, replace: boolean = fa
 /**
  * Determines whether a route should be indexed by search engines.
  * Core hubs, all guides, all 6 trust/legal pages, and the 24 flagship tools are indexable.
- * Unknown 404 routes, /pdf/unlock, /audio/* sub-routes, and secondary sub-tools are noindex, follow.
+ * Unknown 404 routes, /audio/* sub-routes, and secondary sub-tools are noindex, follow.
  */
 export function isIndexableRoute(route: RouteState): boolean {
   switch (route.viewMode) {
@@ -424,34 +414,34 @@ const SITE_ORIGIN = 'https://rajvarshith.com';
 
 const AUDIO_SUB_SEO: Record<AudioTabKey, { title: string; description: string }> = {
   trim: {
-    title: 'Audio Editor | Free Waveform Trimmer & 320 kbps Converter | rajvarshith.com',
+    title: 'Audio Studio — Trimmer & Format Converter | rajvarshith.com',
     description:
-      'Cut audio waveforms with millisecond accuracy, apply fade-in/out curves, convert MP3/WAV/FLAC/AAC up to 320 kbps, and edit audio over encrypted HTTPS.',
+      'Trim audio waveforms, convert MP3, WAV, FLAC, AAC, and OPUS up to 320 kbps, normalize EBU R128 loudness, and merge clips over encrypted HTTPS.',
   },
   convert: {
-    title: 'Audio Format & Bitrate Converter (MP3, WAV, FLAC) | rajvarshith.com',
+    title: 'Audio Format Converter (MP3, WAV, FLAC) | rajvarshith.com',
     description:
       'Convert audio between MP3, WAV PCM, FLAC, AAC, M4A, OPUS, and OGG with selectable 64–320 kbps bitrate presets over encrypted HTTPS.',
   },
   video: {
-    title: 'Extract Audio from Video (MP4, MKV, MOV to MP3/WAV) | rajvarshith.com',
+    title: 'Extract Audio from Video Online | rajvarshith.com',
     description:
-      'Isolate and export clean MP3, WAV, FLAC, or AAC audio tracks from MP4, MKV, MOV, or WebM video files up to 95 MB.',
+      'Extract clean MP3, WAV, FLAC, or AAC audio tracks from MP4, MKV, MOV, or WebM video files up to 95 MB over encrypted HTTPS.',
   },
   effects: {
-    title: 'Audio Effects, Pitch, Tempo & EQ Processor | rajvarshith.com',
+    title: 'Audio Effects, EQ & EBU R128 Loudness | rajvarshith.com',
     description:
-      'Adjust audio playback speed, pitch semitones, bass boost, loudness normalization, and spatial effects with temporary 30-minute auto-purge.',
+      'Adjust audio speed, pitch, bass and treble EQ, and EBU R128 loudness normalization over encrypted HTTPS with 30-minute auto-purge.',
   },
   merge: {
-    title: 'Audio Track Merger & Crossfade Joiner | rajvarshith.com',
+    title: 'Merge & Crossfade Audio Tracks | rajvarshith.com',
     description:
-      'Combine multiple audio clips into one seamless MP3, WAV, or FLAC sequence with optional crossfades and loudness matching.',
+      'Combine multiple audio clips into one seamless MP3, WAV, or FLAC track with configurable crossfades over encrypted HTTPS.',
   },
   tags: {
     title: 'Audio ID3 Tag & Metadata Editor | rajvarshith.com',
     description:
-      'Update song title, artist, album, year, genre, and embedded cover art tags on MP3 and audio files over encrypted HTTPS.',
+      'Edit track title, artist, album, release year, and genre metadata tags inside audio files before publishing or archiving.',
   },
 };
 
@@ -459,34 +449,87 @@ const LEGAL_SEO: Record<LegalPageKey, { title: string; description: string }> = 
   about: {
     title: 'About Us | rajvarshith.com',
     description:
-      'Learn about rajvarshith.com — an independent web workstation engineered by Raj Varshith Reddy Malgireddy combining local browser processing with ephemeral HTTPS media tools.',
+      'Meet engineer Raj Varshith Reddy Malgireddy and learn about our hybrid browser-local architecture, editorial standards, and formula verification.',
   },
   contact: {
     title: 'Contact Engineering Support | rajvarshith.com',
     description:
-      'Reach rajvarshith.com engineering support for bug reports, privacy requests, technical feedback, or official publisher inquiries.',
+      'Contact rajvarshith.com for bug reports, technical feedback, accessibility questions, or privacy and publisher inquiries.',
   },
   'privacy-policy': {
     title: 'Privacy Policy | rajvarshith.com',
     description:
-      'Transparent Privacy Policy for rajvarshith.com covering browser-local processing, ephemeral HTTPS media and PDF encryption retention, local storage, cookies, and Google AdSense.',
+      'Privacy Policy covering browser-local execution, ephemeral encrypted HTTPS processing, local storage, cookies, Google AdSense, GDPR, and CCPA.',
   },
   terms: {
     title: 'Terms of Service | rajvarshith.com',
     description:
-      'Terms of Service governing acceptable use, authorized document handling, intellectual property, and service guidelines on rajvarshith.com.',
+      'Terms of Service covering acceptable use, user file ownership, authorized document handling, and educational calculator disclaimers.',
   },
   security: {
     title: 'Security & Data Protection | rajvarshith.com',
     description:
-      'Security architecture at rajvarshith.com: client-side WebAssembly and HTML5 Canvas sandboxing, TLS 1.3 encryption in transit, and automated temporary file purging.',
+      'How browser sandbox isolation, TLS 1.3 HTTPS transport, QPDF 256-bit AES encryption, and 30-minute auto-purging protect user files.',
   },
   disclaimer: {
-    title: 'Medical, Financial & Technical Disclaimer | rajvarshith.com',
+    title: 'Disclaimer — Health, Finance & Tools | rajvarshith.com',
     description:
-      'Important educational and non-advisory disclaimers for financial calculators, adult health/BMI tools, document editors, and multimedia utilities on rajvarshith.com.',
+      'Educational disclaimers for adult BMI and health calculators, mortgage and loan estimators, and document or media utilities.',
   },
 };
+
+const GUIDE_SEO_TITLES: Record<string, string> = {
+  'target-kb-exam-photos': 'Target KB Compression for Exam Photos | rajvarshith.com',
+  'pdf-compression-and-aes-security': 'PDF Compression, Repair & AES-256 | rajvarshith.com',
+  'audio-bitrates-and-waveform-editing': 'Audio Bitrates: MP3 vs WAV vs FLAC | rajvarshith.com',
+  'mortgage-amortization-and-compound-interest': 'Mortgage Amortization & Loan EMI Math | rajvarshith.com',
+  'client-side-wasm-privacy-architecture': 'Browser-Local vs Ephemeral Privacy | rajvarshith.com',
+  'vertical-video-9-16-shorts-guide': '9:16 Vertical Shorts Video Reframing | rajvarshith.com',
+  'bmi-tdee-health-calculators-guide': 'Adult BMI, BMR & TDEE Energy Math | rajvarshith.com',
+  'compound-interest-retirement-math-guide': 'Compound Interest, APY & SIP Math | rajvarshith.com',
+  'pdf-redaction-signing-archiving-guide': 'PDF Redaction, Signing & PDF/A Guide | rajvarshith.com',
+  'office-pdf-conversion-ocr-guide': 'PDF to Word, Excel & OCR Fidelity | rajvarshith.com',
+  'image-dpi-print-passport-guide': 'Image DPI, Pixels & Passport Specs | rajvarshith.com',
+  'video-compression-codecs-guide': 'H.264, HEVC, WebM & CRF Video Guide | rajvarshith.com',
+  'audio-loudness-podcast-mastering-guide': 'Audio Loudness: EBU R128 & LUFS | rajvarshith.com',
+  'math-statistics-percentage-guide': 'Percentages, Std Dev & Unit Precision | rajvarshith.com',
+};
+
+const FLAGSHIP_SEO_TITLES: Record<string, string> = {
+  'pdf:merge': 'Merge PDF Files Online | rajvarshith.com',
+  'pdf:split': 'Split PDF Pages Online | rajvarshith.com',
+  'pdf:compress': 'Compress PDF Size Online | rajvarshith.com',
+  'pdf:pdf-to-word': 'PDF to Word (DOCX) Converter | rajvarshith.com',
+  'pdf:pdf-to-jpg': 'PDF to JPG Image Converter | rajvarshith.com',
+  'pdf:jpg-to-pdf': 'JPG to PDF Converter Online | rajvarshith.com',
+  'pdf:protect': 'Protect PDF with AES-256 | rajvarshith.com',
+  'pdf:redact': 'Redact PDF Text Permanently | rajvarshith.com',
+  'pdf:sign': 'Sign PDF Documents Online | rajvarshith.com',
+  'image:compress-kb': 'Compress Image to Target KB | rajvarshith.com',
+  'image:resize-dimensions': 'Resize Image by Pixels & DPI | rajvarshith.com',
+  'image:passport-photo': 'Passport Size Photo Maker | rajvarshith.com',
+  'image:format-convert': 'JPG, PNG & WebP Converter | rajvarshith.com',
+  'image:metadata-cleaner': 'EXIF Metadata Viewer & Cleaner | rajvarshith.com',
+  'image:crop-shape': 'Crop Image & Aspect Ratios | rajvarshith.com',
+  'image:watermark-text': 'Add Text Watermark to Image | rajvarshith.com',
+  'calc:mortgage': 'Mortgage Payment Calculator | rajvarshith.com',
+  'calc:loan': 'Loan & EMI Calculator | rajvarshith.com',
+  'calc:compound-interest': 'Compound Interest Calculator | rajvarshith.com',
+  'calc:bmi': 'Adult BMI Calculator (20+) | rajvarshith.com',
+  'calc:calorie': 'Calorie & TDEE Calculator | rajvarshith.com',
+  'calc:scientific': 'Scientific Calculator Online | rajvarshith.com',
+  'calc:percentage': 'Percentage Calculator Online | rajvarshith.com',
+  'calc:unit-converter': 'Universal Unit Converter | rajvarshith.com',
+};
+
+function clampMetaDescription(text: string, maxLen: number = 155): string {
+  const normalized = String(text || '').replace(/\s+/g, ' ').trim();
+  if (normalized.length <= maxLen) return normalized;
+  const sliced = normalized.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = (lastSpace > 90 ? sliced.slice(0, lastSpace) : sliced).replace(/[,;:\-—\s]+$/, '');
+  return `${trimmed}.`;
+}
 
 function upsertMetaTag(attrName: 'name' | 'property', attrValue: string, content: string) {
   let el = document.querySelector(`meta[${attrName}="${attrValue}"]`);
@@ -533,74 +576,84 @@ export function syncDocumentSeo(route: RouteState, titleLabel?: string, descLabe
     return;
   }
 
-  const path = buildRouteUrl(route);
+  // When Audio Studio stays on /audio and switches tabs in-page, preserve canonical /audio indexability
+  const isOnAudioSubPath =
+    route.viewMode === 'audio' &&
+    typeof window !== 'undefined' &&
+    /^\/audio\/[a-z0-9-]+$/i.test(window.location.pathname.replace(/\/+$/, ''));
+  const effectiveRoute: RouteState =
+    route.viewMode === 'audio' && !isOnAudioSubPath
+      ? { ...route, audioTab: undefined }
+      : route;
+
+  const path = buildRouteUrl(effectiveRoute);
   const canonicalUrl = `${SITE_ORIGIN}${path}`;
-  const indexable = isIndexableRoute(route);
+  const indexable = isIndexableRoute(effectiveRoute);
   const robotsValue = indexable ? 'index, follow' : 'noindex, follow';
 
-  let title = 'rajvarshith.com | Online PDF, Image, Audio, Video & Calculator Studio';
+  let title = 'rajvarshith.com | PDF, Image, Media & Calculator Studio';
   let description =
-    'All-in-one web workstation for PDF & Office documents, biometric image preparation, studio audio and video editing, and financial, health, and scientific calculators.';
+    'Browser-local PDF, image, and calculator tools paired with ephemeral HTTPS audio/video utilities and technical engineering guides.';
 
   switch (route.viewMode) {
     case 'pdf':
-      if (route.pdfTool === 'unlock') {
-        title = 'Decrypt Own PDF (Known Password) | rajvarshith.com';
-        description =
-          'Save an unencrypted copy of a PDF you own or are authorized to manage by supplying its current password over encrypted HTTPS with immediate file deletion.';
-      } else {
-        title = titleLabel
-          ? `${titleLabel} | Free Online PDF Tool | rajvarshith.com`
-          : 'PDF & Office Studio (33 Free Online PDF Tools) | rajvarshith.com';
-        description =
-          descLabel ||
-          'Merge, split, compress, OCR, sign, redact, encrypt, and convert PDF, Word, Excel, and PowerPoint files with transparent hybrid privacy.';
-      }
+      title =
+        route.pdfTool && route.pdfTool !== 'home'
+          ? FLAGSHIP_SEO_TITLES[`pdf:${route.pdfTool}`] ||
+            (titleLabel ? `${titleLabel} | rajvarshith.com` : 'PDF & Office Studio | rajvarshith.com')
+          : 'PDF & Office Studio — 28 Online Tools | rajvarshith.com';
+      description = clampMetaDescription(
+        descLabel ||
+          'Merge, split, compress, OCR, sign, redact, and convert PDF, Word, Excel, and PowerPoint files locally, plus HTTPS AES-256 protection.'
+      );
       break;
     case 'image':
-      title = titleLabel
-        ? `${titleLabel} | Free Browser-Local Image Tool | rajvarshith.com`
-        : 'Image Studio (22 Free Browser Photo & Passport Tools) | rajvarshith.com';
-      description =
+      title = route.imageTool
+        ? FLAGSHIP_SEO_TITLES[`image:${route.imageTool}`] ||
+          (titleLabel ? `${titleLabel} | rajvarshith.com` : 'Image Studio | rajvarshith.com')
+        : 'Image Studio — Browser Photo & Exam Tools | rajvarshith.com';
+      description = clampMetaDescription(
         descLabel ||
-        'Compress images to exact KB limits, create 300 DPI biometric passport photos, merge photo & signature, strip EXIF metadata, and crop locally in your browser.';
+          '22 browser-local image tools: target-KB compression, 300 DPI biometric passport photos, DPI resizing, EXIF stripping, cropping, and watermarks.'
+      );
       break;
     case 'audio': {
-      const tabKey = route.audioTab || 'trim';
+      const tabKey = isOnAudioSubPath ? effectiveRoute.audioTab || 'trim' : 'trim';
       const audioMeta = AUDIO_SUB_SEO[tabKey] || AUDIO_SUB_SEO.trim;
       title = audioMeta.title;
       description = audioMeta.description;
       break;
     }
     case 'video':
-      title = 'Video Studio | Free Online Video Trimmer & 9:16 Shorts Cropper | rajvarshith.com';
+      title = 'Video Studio — Trimmer & 9:16 Shorts Crop | rajvarshith.com';
       description =
-        'Trim video clips, reframe widescreen footage into 9:16 vertical Shorts and Reels, convert to GIF, compress, and capture HD frames over encrypted HTTPS.';
+        'Trim video clips, reframe widescreen footage into 9:16 vertical Shorts, convert to MP4/WebM/GIF, and grab PNG frames over encrypted HTTPS.';
       break;
     case 'media':
       title = 'Audio & Video Media Studio | rajvarshith.com';
       description =
-        'Unified multimedia workstation combining local waveform previews with encrypted HTTPS FFmpeg processing for audio cutting, 320 kbps conversion, video trimming, and 9:16 Shorts.';
+        'Unified browser audio and video suite for waveform trimming, 320 kbps conversion, frame-accurate video cutting, and 9:16 vertical Shorts.';
       break;
     case 'calc':
-      if (route.calcTool === 'unit-converter') {
-        title = 'Unit Converter | Online Conversion Suite | rajvarshith.com';
-      } else {
-        title = titleLabel
-          ? `${titleLabel} | Free Online Calculator | rajvarshith.com`
-          : 'Calculator Studio | Financial, Health & Scientific Calculators | rajvarshith.com';
-      }
-      description =
+      title =
+        route.calcTool && route.calcTool !== 'home'
+          ? FLAGSHIP_SEO_TITLES[`calc:${route.calcTool}`] ||
+            (titleLabel ? `${titleLabel} | rajvarshith.com` : 'Calculator Studio | rajvarshith.com')
+          : 'Calculator Studio — Finance, Health & Math | rajvarshith.com';
+      description = clampMetaDescription(
         descLabel ||
-        '22 browser-local calculators for mortgages, loan EMIs, compound interest, adult BMI, calories/TDEE, fractions, statistics, unit conversions, and scientific math.';
+          '22 browser-local calculators for mortgages, loan EMIs, compound interest, adult BMI, TDEE calories, scientific math, percentages, and units.'
+      );
       break;
     case 'guides':
-      title = titleLabel
-        ? `${titleLabel} | rajvarshith.com`
-        : 'Technical Guides & Engineering Documentation | rajvarshith.com';
-      description =
+      title = route.guideSlug
+        ? GUIDE_SEO_TITLES[route.guideSlug] ||
+          (titleLabel ? `${titleLabel} | rajvarshith.com` : 'Technical Guides | rajvarshith.com')
+        : 'Technical Guides & Documentation | rajvarshith.com';
+      description = clampMetaDescription(
         descLabel ||
-        'In-depth documentation and worked technical guides for biometric exam photos, PDF encryption & redaction, audio loudness mastering, health metrics, and financial formulas.';
+          '14 original engineering guides covering PDF internals, biometric passport photos, audio mastering, 9:16 video, financial math, and browser privacy.'
+      );
       break;
     case 'legal': {
       const key = route.legalPage || 'about';

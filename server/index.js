@@ -2100,17 +2100,16 @@ app.post('/api/video/process', upload.fields([{ name: 'file', maxCount: 1 }, { n
 // ==========================================
 const { PDFDocument, degrees, rgb, StandardFonts } = require('pdf-lib');
 
-function runPdfCrypto(type, inputPath, outputPath, password, callback) {
+function runPdfEncrypt(inputPath, outputPath, password, callback) {
   const { execFile } = require('child_process');
 
-  if (type === 'encrypt') {
-    // 1. Try qpdf first (available in Docker production; exit code 0 or 3=warnings with valid output)
-    execFile('qpdf', ['--encrypt', password, password, '256', '--', inputPath, outputPath], (qerr) => {
-      if ((!qerr || qerr.code === 3) && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
-        return callback(null, outputPath);
-      }
-      // 2. Fallback to python with pypdf (AES-256) for local dev environments without qpdf
-      const pyScript = `import sys, pypdf
+  // 1. Try qpdf first (available in Docker production; exit code 0 or 3=warnings with valid output)
+  execFile('qpdf', ['--encrypt', password, password, '256', '--', inputPath, outputPath], (qerr) => {
+    if ((!qerr || qerr.code === 3) && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
+      return callback(null, outputPath);
+    }
+    // 2. Fallback to python with pypdf (AES-256) for local dev environments without qpdf
+    const pyScript = `import sys, pypdf
 inp, outp, pwd = sys.argv[1], sys.argv[2], sys.argv[3]
 reader = pypdf.PdfReader(inp)
 writer = pypdf.PdfWriter()
@@ -2120,51 +2119,13 @@ writer.encrypt(user_password=pwd, owner_password=pwd, algorithm="AES-256")
 with open(outp, "wb") as f:
     writer.write(f)
 `;
-      execFile('python', ['-c', pyScript, inputPath, outputPath, password], (pyErr) => {
-        if (!pyErr && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
-          return callback(null, outputPath);
-        }
-        return callback(new Error('PDF encryption failed: ' + ((pyErr && pyErr.message) || (qerr && qerr.message) || 'Unknown error')));
-      });
-    });
-  } else if (type === 'decrypt') {
-    // 1. Try qpdf first (exit code 0 or 3=warnings with valid output)
-    execFile('qpdf', ['--password=' + password, '--decrypt', '--', inputPath, outputPath], (qerr) => {
-      if ((!qerr || qerr.code === 3) && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
+    execFile('python', ['-c', pyScript, inputPath, outputPath, password], (pyErr) => {
+      if (!pyErr && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
         return callback(null, outputPath);
       }
-      if (qerr && qerr.code === 2) {
-        const err = new Error('Incorrect password for protected PDF');
-        err.statusCode = 422;
-        return callback(err);
-      }
-      // 2. Fallback to python with pypdf
-      const pyScript = `import sys, pypdf
-inp, outp, pwd = sys.argv[1], sys.argv[2], sys.argv[3]
-reader = pypdf.PdfReader(inp)
-if reader.is_encrypted:
-    res = reader.decrypt(pwd)
-    if res == 0:
-        sys.exit(2)
-writer = pypdf.PdfWriter()
-for p in reader.pages:
-    writer.add_page(p)
-with open(outp, "wb") as f:
-    writer.write(f)
-`;
-      execFile('python', ['-c', pyScript, inputPath, outputPath, password], (pyErr) => {
-        if (!pyErr && fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
-          return callback(null, outputPath);
-        }
-        if (pyErr && pyErr.code === 2) {
-          const err = new Error('Incorrect password for protected PDF');
-          err.statusCode = 422;
-          return callback(err);
-        }
-        return callback(new Error('PDF decryption failed: ' + ((pyErr && pyErr.message) || (qerr && qerr.message) || 'Unknown error')));
-      });
+      return callback(new Error('PDF encryption failed: ' + ((pyErr && pyErr.message) || (qerr && qerr.message) || 'Unknown error')));
     });
-  }
+  });
 }
 
 // 13.1 PDF Protect (AES-256 via disk-based QPDF — supports up to 95 MB matching frontend & Cloudflare limit)
@@ -2182,7 +2143,7 @@ app.post('/api/pdf/protect', upload.single('file'), (req, res) => {
   const inputPath = req.file.path;
   const outputPath = path.join(OUTPUTS_DIR, `protected_${uuidv4()}.pdf`);
 
-  runPdfCrypto('encrypt', inputPath, outputPath, String(password), (err) => {
+  runPdfEncrypt(inputPath, outputPath, String(password), (err) => {
     if (err) {
       safeUnlink(inputPath);
       safeUnlink(outputPath);
@@ -2196,34 +2157,9 @@ app.post('/api/pdf/protect', upload.single('file'), (req, res) => {
   });
 });
 
-// 13.2 PDF Unlock (Authorized Decryption with Known Password via disk-based QPDF — supports up to 95 MB)
-app.post('/api/pdf/unlock', upload.single('file'), (req, res) => {
-  if (!req.file || req.file.size === 0) {
-    if (req.file) safeUnlink(req.file.path);
-    return res.status(400).json({ error: 'No PDF file uploaded or file is empty' });
-  }
-  const password = req.body.password;
-  if (!password || !String(password).trim()) {
-    safeUnlink(req.file.path);
-    return res.status(400).json({ error: 'The document password is required to authorize decryption.' });
-  }
-
-  const inputPath = req.file.path;
-  const outputPath = path.join(OUTPUTS_DIR, `unlocked_${uuidv4()}.pdf`);
-
-  runPdfCrypto('decrypt', inputPath, outputPath, String(password), (err) => {
-    if (err) {
-      safeUnlink(inputPath);
-      safeUnlink(outputPath);
-      const status = err.statusCode || 500;
-      return res.status(status).json({ error: err.message || 'Failed to unlock PDF' });
-    }
-
-    res.download(outputPath, `unlocked_${req.file.originalname}`, () => {
-      safeUnlink(inputPath);
-      safeUnlink(outputPath);
-    });
-  });
+// 13.2 PDF Unlock (Discontinued — return HTTP 410 Gone)
+app.all('/api/pdf/unlock', (req, res) => {
+  return res.status(410).json({ error: 'PDF decryption has been discontinued.' });
 });
 
 // 13.3 PDF Merge
@@ -2527,7 +2463,7 @@ app.use((err, req, res, next) => {
   }
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(413).json({ error: 'File exceeds the maximum allowed upload size (95 MB for Audio, Video, and PDF Protect/Unlock; 50 MB for legacy in-memory PDF API routes).' });
+      return res.status(413).json({ error: 'File exceeds the maximum allowed upload size (95 MB for Audio, Video, and PDF Protect; 50 MB for legacy in-memory PDF API routes).' });
     }
     return res.status(400).json({ error: `Upload error: ${err.message}` });
   }

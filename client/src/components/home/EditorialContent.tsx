@@ -42,17 +42,17 @@ const FEATURED_GUIDE_TEASERS: Record<string, string> = {
   'compound-interest-retirement-math-guide':
     'Recurring SIP/401(k) growth, Rule of 72, Fisher real returns, and safe withdrawal math.',
   'client-side-wasm-privacy-architecture':
-    'How 75 browser-local tools compare with ephemeral TLS 1.3 FFmpeg/QPDF pipelines.',
+    'How 71 browser-local tools compare with 3 ephemeral TLS 1.3 FFmpeg/QPDF pipelines.',
 };
 
 export const HOMEPAGE_FAQS = [
   {
     q: 'Which tools run 100% locally in my browser, and which use encrypted server processing?',
-    a: 'All 22 Image Studio tools, all 22 Calculators, and 31 of our 33 PDF & Office tools execute 100% locally inside your web browser memory using HTML5 Canvas, JavaScript, and WebAssembly APIs—your files never leave your device. Four specialized workflows require native server binaries (FFmpeg or QPDF) over TLS 1.3 HTTPS (up to 95 MB per file): PDF AES-256 Protect and Owner PDF Decryption (temporary files are deleted immediately after response) plus Audio Studio and Video Studio (temporary uploads and exports are automatically purged within 30 minutes).',
+    a: 'All 22 Image Studio tools, all 22 Calculators, and 27 of our 28 PDF & Office tools execute 100% locally inside your web browser memory using HTML5 Canvas, JavaScript, and WebAssembly APIs—your files never leave your device. Three specialized workflows require native server binaries (FFmpeg or QPDF) over TLS 1.3 HTTPS (up to 95 MB per file): PDF AES-256 Protect (temporary files are deleted immediately after response) plus Audio Studio and Video Studio (temporary uploads and exports are automatically purged within 30 minutes).',
   },
   {
-    q: 'Is rajvarshith.com completely free to use?',
-    a: 'Yes, 100% free with no hidden charges, trial periods, subscription fees, or mandatory accounts. You can edit documents, prepare exam photos, process audio/video clips up to 95 MB, and run financial, health, or scientific calculations without signing up.',
+    q: 'Is rajvarshith.com free to use without an account?',
+    a: 'Yes. Every utility and technical guide is free to use without sign-up walls, subscription tiers, or forced output watermarks. You can process documents, format exam photos, edit audio/video clips up to 95 MB, and run financial, health, or scientific calculations directly in your browser.',
   },
   {
     q: 'How does the Target KB Image Compressor achieve exact file sizes?',
@@ -90,7 +90,7 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
 
   return (
     <section className="mt-14 sm:mt-20 pt-10 border-t border-slate-200 dark:border-slate-800 space-y-12 sm:space-y-16">
-      {/* 1. WHY PROFESSIONALS CHOOSE RAJVARSHITH.COM */}
+      {/* 1. ENGINEERING STANDARDS & PRIVACY ARCHITECTURE */}
       <div>
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/80 text-orange-700 dark:text-orange-300 text-xs font-semibold mb-3">
@@ -98,10 +98,10 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
             <span>Transparent Hybrid Architecture</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Why Professionals Choose rajvarshith.com
+            Engineering Standards &amp; Privacy Architecture
           </h2>
           <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            A local-first web workstation pairing browser privacy with encrypted ephemeral media pipelines.
+            How rajvarshith.com separates browser-local WebAssembly/Canvas execution from 3 encrypted ephemeral server endpoints.
           </p>
         </div>
 
@@ -118,18 +118,18 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
                 Local-First Privacy &amp; Auto-Purge
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                75 core PDF, image, and calculator tools run 100% locally in your browser without uploads. Encrypted HTTPS server tasks delete PDF crypto files immediately and purge audio/video temp files within 30 minutes.
+                71 core PDF, image, and calculator tools run locally in browser memory without uploads. Our 3 encrypted HTTPS server endpoints delete PDF AES-256 temp files immediately and purge audio/video files within 30 minutes.
               </p>
             </div>
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center text-xs font-bold text-emerald-600 dark:text-emerald-400">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Local-First &amp; Auto-Purged
+                <CheckCircle2 className="w-3.5 h-3.5" /> 71 Local + 3 Ephemeral Endpoints
               </span>
             </div>
           </div>
 
-          {/* Card 2: Speed (Orange) */}
+          {/* Card 2: Execution (Orange) */}
           <div className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-orange-500 dark:hover:border-orange-500 p-6 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-default overflow-hidden">
             <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-orange-100/50 dark:bg-orange-950/30 blur-2xl group-hover:bg-orange-200/50 dark:group-hover:bg-orange-900/40 transition-colors pointer-events-none" />
 
@@ -138,21 +138,21 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
                 <Zap className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors leading-tight mb-2">
-                Instant Client &amp; Native FFmpeg Speed
+                Browser Engines &amp; Native FFmpeg/QPDF
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                Client-side canvas and PDF engines finish photo compression, document merges, and calculations in milliseconds, while dedicated FFmpeg pipelines deliver clean high-bitrate audio and 9:16 video exports.
+                Client-side HTML5 Canvas, pdf-lib, and WebAssembly handle document merges, photo compression, and calculations locally, while native FFmpeg and QPDF backends handle heavy media encoding and 256-bit AES PDF encryption.
               </p>
             </div>
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center text-xs font-bold text-orange-600 dark:text-orange-400">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Hardware &amp; FFmpeg Powered
+                <CheckCircle2 className="w-3.5 h-3.5" /> WebAssembly, Canvas &amp; FFmpeg
               </span>
             </div>
           </div>
 
-          {/* Card 3: Free & Open (Indigo) */}
+          {/* Card 3: Standards (Indigo) */}
           <div className="group relative bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/90 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 p-6 flex flex-col justify-between shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-default overflow-hidden">
             <div className="absolute top-0 right-0 -mt-10 -mr-10 w-36 h-36 rounded-full bg-indigo-100/50 dark:bg-indigo-950/30 blur-2xl group-hover:bg-indigo-200/50 dark:group-hover:bg-indigo-900/40 transition-colors pointer-events-none" />
 
@@ -161,16 +161,16 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
                 <Globe2 className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight mb-2">
-                Completely Free &amp; Standards-Backed
+                Open Access &amp; Verifiable Standards
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                No sign-ups, no monthly subscriptions, and no forced watermarks. Every utility and technical guide is free for everyone and verified against primary ISO, ICAO, NIST, EBU, and WHO standards.
+                No mandatory accounts, subscriptions, or forced output watermarks. Every utility and technical guide cites primary ISO, ICAO, NIST, EBU, and WHO specifications for independent verification.
               </p>
             </div>
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center text-xs font-bold text-indigo-600 dark:text-indigo-400">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" /> No Account Required
+                <CheckCircle2 className="w-3.5 h-3.5" /> Standards-Documented Reference
               </span>
             </div>
           </div>
@@ -194,12 +194,12 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
                 </h3>
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200/80 dark:border-red-800/80 px-2 py-0.5 rounded-full shrink-0">
-                33 Tools
+                28 Tools
               </span>
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
-              Merge reports, split multi-page files, compress PDFs with sharp vector text, convert Word/Excel/PowerPoint documents, redact sensitive data, add visual signatures, extract text with OCR, and apply AES-256 protection.
+              Merge reports, split multi-page files, compress PDFs with sharp vector text, convert Word/Excel/PowerPoint documents, redact sensitive data, add visual signatures, extract text with OCR, and apply AES-256 password encryption.
             </p>
 
             <div className="flex flex-wrap gap-1 mb-4">
@@ -215,7 +215,7 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
           </div>
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center text-xs font-bold text-red-600 dark:text-red-400">
-            <span>31 Browser-Local + 2 Encrypted Server Crypto Tools</span>
+            <span>27 Browser-Local + 1 Encrypted Server AES-256 Tool</span>
           </div>
         </div>
 
@@ -420,7 +420,7 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
               Transparent Execution &amp; Zero Forced Accounts
             </h3>
             <p>
-              Every utility clearly discloses whether it executes 100% locally in browser memory (75 tools) or uses our encrypted TLS 1.3 HTTPS backend (up to 95 MB, with immediate deletion on PDF cryptography and automatic 30-minute purging on audio and video renders).
+              Every utility clearly discloses whether it executes 100% locally in browser memory (71 tools) or uses one of our 3 encrypted TLS 1.3 HTTPS backend endpoints (up to 95 MB, with immediate deletion on PDF AES-256 encryption and automatic 30-minute purging on audio and video renders).
             </p>
           </div>
         </div>
@@ -475,7 +475,7 @@ export const EditorialContent: React.FC<EditorialContentProps> = ({
             </h2>
             <p className="text-xs text-slate-300 leading-relaxed">
               Built and maintained by independent software engineer{' '}
-              <strong>Raj Varshith Reddy Malgireddy</strong> (India) to offer dependable productivity utilities and standards-backed documentation without subscriptions or watermarks. 75 PDF, image, and calculator tools run 100% locally in your browser, while encrypted HTTPS server pipelines handle heavy audio, video, and AES-256 PDF crypto with strict automatic purging.
+              <strong>Raj Varshith Reddy Malgireddy</strong> (India) to offer dependable productivity utilities and standards-backed documentation without subscriptions or watermarks. 71 PDF, image, and calculator tools run 100% locally in your browser, while 3 encrypted HTTPS server pipelines handle FFmpeg audio/video rendering and QPDF AES-256 PDF encryption with strict automatic purging.
             </p>
             <div className="pt-1 flex flex-wrap items-center gap-4 text-xs">
               <a

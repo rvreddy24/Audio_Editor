@@ -205,7 +205,7 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
                   <span>Visual Waveform Trimmer</span>
                 </a>
                 <a
-                  href="/audio"
+                  href="/audio#convert"
                   onClick={(e) => handleSpaLink(e, () => onSelectAudio('convert'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
@@ -213,7 +213,7 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
                   <span>MP3 / WAV / FLAC 320k Scaler</span>
                 </a>
                 <a
-                  href="/audio"
+                  href="/audio#video"
                   onClick={(e) => handleSpaLink(e, () => onSelectAudio('video'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
@@ -221,7 +221,7 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
                   <span>Video Soundtrack Extractor</span>
                 </a>
                 <a
-                  href="/audio"
+                  href="/audio#effects"
                   onClick={(e) => handleSpaLink(e, () => onSelectAudio('effects'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
@@ -229,7 +229,7 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
                   <span>Pitch, Tempo & 8D Spatial Audio</span>
                 </a>
                 <a
-                  href="/audio"
+                  href="/audio#merge"
                   onClick={(e) => handleSpaLink(e, () => onSelectAudio('merge'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >
@@ -237,7 +237,7 @@ export const MediaStudioHub: React.FC<MediaStudioHubProps> = ({
                   <span>Multi-Track Sequence Merger</span>
                 </a>
                 <a
-                  href="/audio"
+                  href="/audio#tags"
                   onClick={(e) => handleSpaLink(e, () => onSelectAudio('tags'))}
                   className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs text-slate-700 dark:text-slate-300 hover:text-indigo-900 dark:hover:text-indigo-200 font-medium text-left transition-all group/item"
                 >

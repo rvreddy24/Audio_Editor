@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, Plus, Radio, Play, Pause, RotateCcw, Activity } from 'lucide-react';
+import { Mic, Plus, Play, Pause, RotateCcw } from 'lucide-react';
 import { formatTime } from '../utils/formatters';
 import { useTheme } from '../context/ThemeContext';
 
@@ -34,17 +34,17 @@ export const Header: React.FC<HeaderProps> = ({
             <img src={isDark ? '/rv-logo-dark.png' : '/rv-logo.png'} alt="rajvarshith.com logo" className="w-full h-full object-contain" />
           </div>
 
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white m-0 p-0 font-sans">
-                Audio Studio
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white m-0 p-0 font-sans leading-snug">
+                Audio Studio &amp; Format Converter
               </h1>
-              <span className="bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border border-orange-200/60 dark:border-orange-800/60 text-[10px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-md">
-                Studio 320k
+              <span className="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                FFmpeg Audio Workstation
               </span>
             </div>
             <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 m-0 p-0 font-normal">
-              rajvarshith.com Pro Audio Suite
+              Waveform trimmer, bitrate converter, effects, track merger &amp; ID3 metadata editor
             </p>
           </div>
         </div>

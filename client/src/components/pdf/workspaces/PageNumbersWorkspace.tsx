@@ -76,7 +76,7 @@ export const PageNumbersWorkspace: React.FC<PageNumbersWorkspaceProps> = ({ onBa
           Page numbers
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Add page numbers into PDFs with ease. Choose positions and typography.
+          Stamp sequential page numbering onto PDF headers or footers with configurable position, start index, and typography.
         </p>
       </div>
 

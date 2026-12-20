@@ -12,7 +12,6 @@ export type PdfToolKey =
   | 'watermark'
   | 'rotate'
   | 'html-to-pdf'
-  | 'unlock'
   | 'protect'
   | 'organize'
   | 'pdf-to-pdfa'
@@ -28,17 +27,13 @@ export type PdfToolKey =
   | 'excel-to-pdf'
   | 'pdf-to-excel-xlsx'
   | 'pptx-to-pdf'
-  | 'pdf-to-pptx'
-  | 'compress-image'
-  | 'resize-image'
-  | 'convert-image'
-  | 'watermark-image';
+  | 'pdf-to-pptx';
 
 export interface ToolMeta {
   key: PdfToolKey;
   title: string;
   shortDesc: string;
-  category: 'organize' | 'optimize' | 'convert' | 'security' | 'edit' | 'office' | 'image';
+  category: 'organize' | 'optimize' | 'convert' | 'security' | 'edit' | 'office';
   badgeColor: string;
   iconName: string;
   popular?: boolean;
@@ -49,7 +44,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'merge',
     title: 'Merge PDF',
-    shortDesc: 'Combine PDFs in the order you want with the easiest PDF merger available.',
+    shortDesc: 'Concatenate multiple PDF files into a single ordered document directly in browser memory using pdf-lib.',
     category: 'organize',
     badgeColor: 'bg-red-500',
     iconName: 'Copy',
@@ -58,7 +53,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'split',
     title: 'Split PDF',
-    shortDesc: 'Separate one page or a whole set for easy conversion into independent PDF files.',
+    shortDesc: 'Extract specific page ranges or break a multi-page PDF into individual standalone documents locally.',
     category: 'organize',
     badgeColor: 'bg-amber-500',
     iconName: 'Scissors',
@@ -67,7 +62,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'organize',
     title: 'Organize PDF',
-    shortDesc: 'Sort, add, delete, and reorder PDF pages. Drag and drop the page thumbnails.',
+    shortDesc: 'Reorder, insert, or delete pages using interactive page thumbnails before exporting a rebuilt PDF.',
     category: 'organize',
     badgeColor: 'bg-purple-600',
     iconName: 'LayoutGrid',
@@ -76,7 +71,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'rotate',
     title: 'Rotate PDF',
-    shortDesc: 'Rotate your PDFs the way you need them. Rotate multiple PDFs or pages at once!',
+    shortDesc: 'Apply 90°, 180°, or 270° clockwise rotation to selected pages or an entire PDF without re-encoding text.',
     category: 'organize',
     badgeColor: 'bg-indigo-600',
     iconName: 'RotateCw',
@@ -86,7 +81,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'compress',
     title: 'Compress PDF',
-    shortDesc: 'Reduce file size while optimizing for maximal PDF quality.',
+    shortDesc: 'Repackage PDF object streams with Flate compression and strip redundant metadata while preserving vector text.',
     category: 'optimize',
     badgeColor: 'bg-emerald-500',
     iconName: 'Minimize2',
@@ -95,7 +90,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'repair-pdf',
     title: 'Repair PDF',
-    shortDesc: 'Repair damaged or corrupted PDF files and recover data from malformed syntax.',
+    shortDesc: 'Re-parse intact page dictionaries from malformed PDFs and rebuild a clean cross-reference (xref) table locally.',
     category: 'optimize',
     badgeColor: 'bg-orange-500',
     iconName: 'Wrench',
@@ -103,7 +98,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'crop',
     title: 'Crop PDF',
-    shortDesc: 'Trim page margins and crop document borders to customize page dimensions.',
+    shortDesc: 'Adjust CropBox and MediaBox page margins to trim whitespace or standardize printed document borders.',
     category: 'optimize',
     badgeColor: 'bg-lime-600',
     iconName: 'Crop',
@@ -113,7 +108,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'jpg-to-pdf',
     title: 'JPG to PDF',
-    shortDesc: 'Convert JPG, PNG, and images to PDF. Adjust orientation and margins in seconds.',
+    shortDesc: 'Embed JPG and PNG images into calibrated PDF pages with selectable page size, orientation, and margin presets.',
     category: 'convert',
     badgeColor: 'bg-sky-500',
     iconName: 'FileImage',
@@ -122,7 +117,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'word-to-pdf',
     title: 'Word to PDF',
-    shortDesc: 'Make DOC and DOCX files easy to read by converting them to clean PDF documents.',
+    shortDesc: 'Parse Word (.docx) OOXML structure in browser memory and paginate text and tables into a printable PDF.',
     category: 'convert',
     badgeColor: 'bg-blue-600',
     iconName: 'FileType',
@@ -131,7 +126,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'html-to-pdf',
     title: 'HTML to PDF',
-    shortDesc: 'Convert web HTML snippets and online pages into printable PDF documents.',
+    shortDesc: 'Render sanitized HTML markup and CSS layouts into paginated A4 or Letter PDF documents locally.',
     category: 'convert',
     badgeColor: 'bg-teal-600',
     iconName: 'Globe',
@@ -139,17 +134,17 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'scan-pdf',
     title: 'Scan to PDF',
-    shortDesc: 'Capture physical paper documents using your webcam/camera and compile into PDF.',
+    shortDesc: 'Capture paper sheets through your device camera, apply perspective cleanup, and assemble them into one PDF.',
     category: 'convert',
     badgeColor: 'bg-cyan-600',
     iconName: 'Camera',
   },
 
-  // 4. Convert from PDF
+  // 4. Office & Convert from PDF
   {
     key: 'excel-to-pdf',
     title: 'Excel to PDF',
-    shortDesc: 'Convert Excel spreadsheets (.xlsx, .xls, .csv) into clean, printable PDF tables.',
+    shortDesc: 'Convert .xlsx, .xls, and .csv worksheets into formatted multi-column PDF tables inside your browser.',
     category: 'office',
     badgeColor: 'bg-emerald-600',
     iconName: 'Sheet',
@@ -158,7 +153,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'pdf-to-excel-xlsx',
     title: 'PDF to Excel (.xlsx)',
-    shortDesc: 'Extract tables and data from your PDF straight into an editable Microsoft Excel (.xlsx) file.',
+    shortDesc: 'Parse coordinate-aligned tabular text from digital PDFs and export structured .xlsx workbook sheets.',
     category: 'office',
     badgeColor: 'bg-emerald-600',
     iconName: 'Sheet',
@@ -167,7 +162,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'pptx-to-pdf',
     title: 'PowerPoint to PDF',
-    shortDesc: 'Make PPT and PPTX slideshows easy to view by converting them to clean PDF slide decks.',
+    shortDesc: 'Parse PowerPoint (.pptx) OOXML slide decks in browser memory and export them as widescreen PDF pages.',
     category: 'office',
     badgeColor: 'bg-orange-600',
     iconName: 'Presentation',
@@ -176,49 +171,16 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'pdf-to-pptx',
     title: 'PDF to PowerPoint (.pptx)',
-    shortDesc: 'Convert your PDF pages into presentation slides in Microsoft PowerPoint (.pptx) format.',
+    shortDesc: 'Render PDF pages into sequential widescreen slide frames packaged as an editable .pptx presentation.',
     category: 'office',
     badgeColor: 'bg-orange-500',
     iconName: 'Presentation',
     popular: true,
   },
   {
-    key: 'compress-image',
-    title: 'Compress Image',
-    shortDesc: 'Compress JPG, PNG, and WebP images with the best quality-to-size ratio.',
-    category: 'image',
-    badgeColor: 'bg-amber-500',
-    iconName: 'ImageIcon',
-    popular: true,
-  },
-  {
-    key: 'resize-image',
-    title: 'Resize Image',
-    shortDesc: 'Resize JPG, PNG, and WebP images by defining exact pixel dimensions or percentage scaling.',
-    category: 'image',
-    badgeColor: 'bg-blue-500',
-    iconName: 'Scaling',
-  },
-  {
-    key: 'convert-image',
-    title: 'Convert Image Format',
-    shortDesc: 'Convert images between JPG, PNG, and WebP with zero quality degradation.',
-    category: 'image',
-    badgeColor: 'bg-sky-600',
-    iconName: 'RefreshCw',
-  },
-  {
-    key: 'watermark-image',
-    title: 'Watermark Image',
-    shortDesc: 'Stamp text watermarks, copyright notices, or branding over your photos in seconds.',
-    category: 'image',
-    badgeColor: 'bg-rose-500',
-    iconName: 'Stamp',
-  },
-  {
     key: 'pdf-to-jpg',
     title: 'PDF to JPG',
-    shortDesc: 'Extract all images contained in a PDF or convert each page into a JPG image.',
+    shortDesc: 'Render PDF pages onto an HTML5 canvas and export individual pages or embedded figures as sRGB JPEG images.',
     category: 'convert',
     badgeColor: 'bg-yellow-500',
     iconName: 'Image',
@@ -227,7 +189,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'pdf-to-word',
     title: 'PDF to Word',
-    shortDesc: 'Easily convert your PDF files into editable DOCX Word documents.',
+    shortDesc: 'Extract Unicode text runs, headings, and paragraph spacing from digital PDFs into an editable .docx file.',
     category: 'convert',
     badgeColor: 'bg-blue-500',
     iconName: 'FileText',
@@ -236,7 +198,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'pdf-to-excel',
     title: 'PDF to Excel / CSV',
-    shortDesc: 'Extract tabular data and spreadsheets from PDF straight into CSV/Excel format.',
+    shortDesc: 'Extract row- and column-aligned figures from digital PDF statements into downloadable CSV or spreadsheet files.',
     category: 'convert',
     badgeColor: 'bg-emerald-600',
     iconName: 'Sheet',
@@ -244,7 +206,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'pdf-to-markdown',
     title: 'PDF to Markdown',
-    shortDesc: 'Extract clean structured text and Markdown formatting from your PDF files.',
+    shortDesc: 'Extract headings, lists, and body copy from native text PDFs into clean, version-controllable Markdown.',
     category: 'convert',
     badgeColor: 'bg-slate-800',
     iconName: 'FileCode',
@@ -252,7 +214,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'pdf-to-pdfa',
     title: 'PDF to PDF/A',
-    shortDesc: 'Transform your PDF into an ISO-standardized archival PDF/A document for long-term storage.',
+    shortDesc: 'Normalize document structure and embed XMP archival metadata locally (verify strict ISO 19005 conformance with veraPDF).',
     category: 'convert',
     badgeColor: 'bg-stone-600',
     iconName: 'Archive',
@@ -262,7 +224,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'edit-pdf',
     title: 'Edit PDF',
-    shortDesc: 'Add text, shapes, comments, highlights, and annotations directly onto your PDF.',
+    shortDesc: 'Place custom text blocks, vector shapes, highlights, and review notes onto PDF pages before saving locally.',
     category: 'edit',
     badgeColor: 'bg-violet-600',
     iconName: 'Pencil',
@@ -271,7 +233,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'sign',
     title: 'Sign PDF',
-    shortDesc: 'Sign yourself or draw, type, and stamp electronic signatures onto your PDF documents.',
+    shortDesc: 'Draw, type, or upload a transparent signature mark and stamp it onto PDF forms locally in your browser.',
     category: 'security',
     badgeColor: 'bg-teal-600',
     iconName: 'PenTool',
@@ -280,7 +242,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'watermark',
     title: 'Watermark',
-    shortDesc: 'Stamp an image or text over your PDF in seconds. Choose typography, transparency and position.',
+    shortDesc: 'Overlay configurable text or image stamps across PDF pages with custom rotation, opacity, font size, and placement.',
     category: 'security',
     badgeColor: 'bg-rose-500',
     iconName: 'Stamp',
@@ -288,7 +250,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'page-numbers',
     title: 'Page numbers',
-    shortDesc: 'Add page numbers into PDFs with ease. Choose positions, dimensions, typography.',
+    shortDesc: 'Stamp sequential page numbering onto headers or footers with custom start index, margins, and typography.',
     category: 'organize',
     badgeColor: 'bg-blue-600',
     iconName: 'Hash',
@@ -296,7 +258,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'redact',
     title: 'Redact PDF',
-    shortDesc: 'Permanently black out and sanitize confidential text, personal data, or numbers.',
+    shortDesc: 'Flatten and rasterize selected confidential regions so underlying text cannot be copied, searched, or extracted.',
     category: 'security',
     badgeColor: 'bg-zinc-800',
     iconName: 'ShieldAlert',
@@ -304,7 +266,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'compare',
     title: 'Compare PDF',
-    shortDesc: 'Side-by-side synchronized comparison between two PDF documents to detect differences.',
+    shortDesc: 'Inspect two PDF versions side by side with synchronized scrolling to spot text, figure, or layout revisions.',
     category: 'edit',
     badgeColor: 'bg-indigo-500',
     iconName: 'SplitSquareVertical',
@@ -312,7 +274,7 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'ocr-pdf',
     title: 'OCR PDF',
-    shortDesc: 'Optical Character Recognition to extract text from scanned images and PDFs.',
+    shortDesc: 'Run browser-local Tesseract WebAssembly optical character recognition to extract text from scanned PDFs.',
     category: 'convert',
     badgeColor: 'bg-amber-600',
     iconName: 'ScanText',
@@ -320,17 +282,9 @@ export const PDF_TOOLS: ToolMeta[] = [
   {
     key: 'protect',
     title: 'Protect PDF',
-    shortDesc: 'Protect PDF files with a password. Encrypt PDF documents to prevent unauthorized access.',
+    shortDesc: 'Apply ISO 32000-2 256-bit AES password encryption via QPDF over TLS 1.3 HTTPS with immediate file deletion.',
     category: 'security',
     badgeColor: 'bg-slate-700',
     iconName: 'Lock',
-  },
-  {
-    key: 'unlock',
-    title: 'Decrypt Own PDF',
-    shortDesc: 'Save an unencrypted copy of a PDF you own or are authorized to manage using its existing password.',
-    category: 'security',
-    badgeColor: 'bg-pink-600',
-    iconName: 'Unlock',
   },
 ];

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   ShieldCheck,
@@ -13,6 +13,7 @@ import {
   Check,
   Send,
   Settings,
+  ExternalLink,
 } from 'lucide-react';
 
 export type LegalPageType =
@@ -45,6 +46,33 @@ type GoogleFcWindow = Window & {
   };
 };
 
+const SUPPORT_EMAIL = 'rajvarshithreddy@gmail.com';
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to legacy textarea copy fallback
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBackHome }) => {
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
@@ -52,16 +80,44 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
   const [message, setMessage] = useState('');
   const [composedPreview, setComposedPreview] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
+  const [hasGoogleCmp, setHasGoogleCmp] = useState(false);
   const [cmpNotice, setCmpNotice] = useState<string | null>(null);
 
-  const handleContactSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    if (typeof window === 'undefined' || page !== 'privacy-policy') return;
+
+    const checkGoogleCmp = () => {
+      const win = window as GoogleFcWindow;
+      setHasGoogleCmp(typeof win.googlefc?.showRevocationMessage === 'function');
+    };
+    checkGoogleCmp();
+
+    const scrollToCookieSettings = () => {
+      if (window.location.hash === '#cookie-settings') {
+        const el = document.getElementById('cookie-settings');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    };
+
+    const rafId = window.requestAnimationFrame(scrollToCookieSettings);
+    window.addEventListener('hashchange', scrollToCookieSettings);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('hashchange', scrollToCookieSettings);
+    };
+  }, [page]);
+
+  const buildDraftPayload = () => {
     const cleanName = senderName.trim() || 'Website Visitor';
     const cleanEmail = senderEmail.trim() || 'Not provided';
     const cleanBody = message.trim() || '(Please describe your inquiry here.)';
     const subject = `[rajvarshith.com] ${topic} — ${cleanName}`;
     const formatted = [
-      `To: rajvarshithreddy@gmail.com`,
+      `To: ${SUPPORT_EMAIL}`,
       `Subject: ${subject}`,
       ``,
       `Name: ${cleanName}`,
@@ -71,48 +127,66 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
       `Message:`,
       cleanBody,
     ].join('\n');
-
-    setComposedPreview(formatted);
-    setCopied(false);
-
-    const mailtoUrl = `mailto:rajvarshithreddy@gmail.com?subject=${encodeURIComponent(
+    const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(
       `Name: ${cleanName}\nReply Email: ${cleanEmail}\nCategory: ${topic}\n\n${cleanBody}`
     )}`;
+    return { formatted, mailtoUrl };
+  };
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const { formatted, mailtoUrl } = buildDraftPayload();
+
+    setComposedPreview(formatted);
+    setCopied(false);
+    setDraftNotice(
+      'Prefilled email draft ready — if your desktop mail app did not open automatically, click "Copy Formatted Draft" below to paste into Gmail, Outlook Web, or any webmail client.'
+    );
+
     window.location.href = mailtoUrl;
+  };
+
+  const handleCopyDraftDirectly = async () => {
+    const { formatted } = buildDraftPayload();
+    setComposedPreview(formatted);
+    const ok = await copyTextToClipboard(formatted);
+    setCopied(ok);
+    setDraftNotice(
+      ok
+        ? `Formatted email draft copied to your clipboard! Paste it into any webmail client and send to ${SUPPORT_EMAIL}.`
+        : 'Draft prepared below — select and copy the text box manually to paste into your webmail client.'
+    );
+    if (ok) {
+      window.setTimeout(() => setCopied(false), 3500);
+    }
   };
 
   const handleCopyMessage = async () => {
     if (!composedPreview) return;
-    try {
-      await navigator.clipboard.writeText(composedPreview);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
-    } catch {
-      setCopied(false);
+    const ok = await copyTextToClipboard(composedPreview);
+    setCopied(ok);
+    if (ok) {
+      setDraftNotice(`Copied! Paste into Gmail, Outlook, or any mail client and send to ${SUPPORT_EMAIL}.`);
+      window.setTimeout(() => setCopied(false), 3500);
+    }
+  };
+
+  const handleCopyEmail = async () => {
+    const ok = await copyTextToClipboard(SUPPORT_EMAIL);
+    setEmailCopied(ok);
+    if (ok) {
+      window.setTimeout(() => setEmailCopied(false), 3000);
     }
   };
 
   const handleOpenGoogleConsent = () => {
     const win = window as GoogleFcWindow;
-    if (win.googlefc?.showRevocationMessage) {
+    if (typeof win.googlefc?.showRevocationMessage === 'function') {
       win.googlefc.showRevocationMessage();
       setCmpNotice('Opening Google Consent Management Platform preferences...');
-      return;
     }
-    if (win.googlefc?.callbackQueue) {
-      win.googlefc.callbackQueue.push(() => {
-        if (win.googlefc?.showRevocationMessage) {
-          win.googlefc.showRevocationMessage();
-        }
-      });
-      setCmpNotice('Requested Google Privacy & Messaging consent dialog.');
-      return;
-    }
-    setCmpNotice(
-      'Google’s regional consent dialog appears automatically for EEA, UK, Swiss, and applicable US state visitors when required. You can manage ad personalization anytime via Google Ads Settings or your browser cookie controls below.'
-    );
   };
 
   return (
@@ -166,7 +240,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               Independent Web Engineering Dedicated to Transparency, Standards &amp; Privacy
             </h1>
             <p>
-              <strong>rajvarshith.com</strong> is an independent online productivity platform and technical reference library created, engineered, and maintained by <strong>Raj Varshith Reddy Malgireddy</strong>, a software engineer based in <strong>India</strong>. The site unites 33 PDF &amp; Office tools, 22 Image &amp; Exam Portal preparation utilities, dedicated Audio &amp; Video editing workstations, 22 Financial, Health, Math &amp; Scientific calculators, and 15 standards-backed technical guides under one clean, free interface.
+              <strong>rajvarshith.com</strong> is an independent online productivity platform and technical reference library created, engineered, and maintained by <strong>Raj Varshith Reddy Malgireddy</strong>, a software engineer based in <strong>India</strong>. The site unites 28 PDF &amp; Office tools, 22 Image &amp; Exam Portal preparation utilities, dedicated Audio &amp; Video editing workstations, 22 Financial, Health, Math &amp; Scientific calculators, and 14 standards-backed technical guides under one clean, free interface.
             </p>
 
             <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
@@ -187,10 +261,10 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
-                <strong>75 Browser-Local Utilities (Zero File Uploads):</strong> 31 of our 33 PDF &amp; Office tools, all 22 Image Studio tools, and all 22 Calculators execute 100% locally inside your web browser using HTML5 Canvas, JavaScript, and WebAssembly (PDF.js, pdf-lib, Tesseract.js). Documents, portraits, and financial or health inputs stay strictly in your device&apos;s RAM.
+                <strong>71 Browser-Local Utilities (Zero File Uploads):</strong> 27 of our 28 PDF &amp; Office tools, all 22 Image Studio tools, and all 22 Calculators execute 100% locally inside your web browser using HTML5 Canvas, JavaScript, and WebAssembly (PDF.js, pdf-lib, Tesseract.js). Documents, portraits, and financial or health inputs stay strictly in your device&apos;s RAM.
               </li>
               <li>
-                <strong>4 Encrypted Ephemeral Server Workflows (Up to 95 MB):</strong> Audio Studio, Video Studio, PDF AES-256 Protect, and Owner PDF Decryption (requiring the document&apos;s existing password) rely on native FFmpeg or QPDF binaries over TLS 1.3 HTTPS. PDF crypto temp files are deleted immediately upon download response, and Audio/Video temp files are automatically purged within 30 minutes.
+                <strong>3 Encrypted Ephemeral Server Workflows (Up to 95 MB):</strong> Audio Studio (FFmpeg), Video Studio (FFmpeg), and PDF AES-256 Protect (QPDF) rely on native backend binaries over TLS 1.3 HTTPS. PDF encryption temp files are deleted immediately upon download response, and Audio/Video temp files are automatically purged within 30 minutes.
               </li>
             </ul>
 
@@ -258,7 +332,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
+              <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5 text-orange-500" />
                   <span>Direct Support Email</span>
@@ -269,9 +343,28 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                 >
                   rajvarshithreddy@gmail.com
                 </a>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Official publisher &amp; engineering inbox
-                </p>
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Official publisher &amp; engineering inbox
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-orange-400 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shrink-0"
+                  >
+                    {emailCopied ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-500" />
+                        <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3 text-orange-500" />
+                        <span>Copy Email</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1">
@@ -387,7 +480,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="submit"
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
@@ -395,20 +488,39 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                     <Send className="w-3.5 h-3.5" />
                     <span>Open Prefilled Email</span>
                   </button>
-                  <a
-                    href="mailto:rajvarshithreddy@gmail.com?subject=Official%20Inquiry%20-%20rajvarshith.com"
-                    className="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 underline"
+                  <button
+                    type="button"
+                    onClick={handleCopyDraftDirectly}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
                   >
-                    Or email rajvarshithreddy@gmail.com directly
-                  </a>
+                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copied ? 'Draft Copied to Clipboard' : 'Copy Draft for Webmail'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-orange-400 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                  >
+                    {emailCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-orange-500" />}
+                    <span>{emailCopied ? 'Email Address Copied' : 'Copy Email Address'}</span>
+                  </button>
                 </div>
               </form>
 
+              {draftNotice && (
+                <div
+                  role="status"
+                  className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 text-xs text-emerald-800 dark:text-emerald-200 font-medium"
+                >
+                  {draftNotice}
+                </div>
+              )}
+
               {composedPreview && (
                 <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      No desktop mail app? Copy &amp; paste into your webmail:
+                      Formatted Webmail Draft (Gmail / Outlook / Yahoo):
                     </span>
                     <button
                       type="button"
@@ -416,7 +528,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-orange-600 text-white text-[11px] font-bold transition-colors cursor-pointer"
                     >
                       {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copied ? 'Copied to Clipboard' : 'Copy Formatted Message'}</span>
+                      <span>{copied ? 'Copied to Clipboard' : 'Copy Formatted Draft'}</span>
                     </button>
                   </div>
                   <pre className="text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap text-slate-700 dark:text-slate-300 font-mono">
@@ -540,7 +652,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
             </p>
             <ul className="list-disc pl-5 space-y-1">
               <li>
-                <strong>31 PDF &amp; Office tools</strong> (Merge, Split, Compress, Organize, Rotate, Crop, Redact, Compare, Watermark, Page Numbers, Sign, Edit, Repair, PDF/A, Scan, OCR, HTML to PDF, JPG to/from PDF, Word/Excel/PowerPoint conversions, and PDF image utilities).
+                <strong>27 PDF &amp; Office tools</strong> (Merge, Split, Compress, Organize, Rotate, Crop, Redact, Compare, Watermark, Page Numbers, Sign, Edit, Repair, PDF/A, Scan, OCR, HTML to PDF, JPG to/from PDF, and Word/Excel/PowerPoint/Markdown conversions).
               </li>
               <li>
                 <strong>All 22 Image Studio tools</strong> (Target KB Compressor, Increase KB, Passport Photo Maker, Signature Resizer, Photo+Signature Merge, Background Remover, PNG Maker, Blur/Censor, EXIF Metadata Stripper, Resize, Crop, Filters, Watermark, and Format Converter).
@@ -557,14 +669,14 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               2. Encrypted HTTPS Server-Processed Tools &amp; Automatic Retention Limits
             </h2>
             <p>
-              Four specialized multimedia and cryptographic workflows require native FFmpeg or QPDF binaries running on our isolated backend processing server (hosted on Render) over TLS 1.3 encrypted HTTPS connections, with a maximum upload size of <strong>95 MB per file</strong>:
+              Three specialized multimedia and cryptographic workflows require native FFmpeg or QPDF binaries running on our isolated backend processing server (hosted on Render) over TLS 1.3 encrypted HTTPS connections, with a maximum upload size of <strong>95 MB per file</strong>:
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
-                <strong>PDF AES-256 Protect &amp; Owner PDF Decryption:</strong> Uploaded PDFs and user-provided passwords are processed temporarily on isolated server disk storage via QPDF and <strong>deleted immediately</strong> as soon as the encrypted or decrypted response finishes streaming back to your browser. Passwords are never logged or stored.
+                <strong>PDF AES-256 Protect (QPDF):</strong> Uploaded PDFs and user-chosen encryption passwords are processed temporarily on isolated server disk storage via QPDF and <strong>deleted immediately</strong> as soon as the encrypted response finishes streaming back to your browser. Passwords are never logged or stored.
               </li>
               <li>
-                <strong>Audio Studio &amp; Video Studio:</strong> Uploaded media files and exported renders (trimming, format conversion, 320 kbps audio encoding, effects, multi-track merging, ID3 tag editing, soundtrack extraction, 9:16 video reframing, and GIF export) are stored temporarily on isolated server disk space strictly to support playback streaming and download, and are <strong>automatically purged within 30 minutes</strong> by our scheduled cleanup process.
+                <strong>Audio Studio &amp; Video Studio (FFmpeg):</strong> Uploaded media files and exported renders (trimming, format conversion, 320 kbps audio encoding, effects, multi-track merging, ID3 tag editing, soundtrack extraction, 9:16 video reframing, and GIF export) are stored temporarily on isolated server disk space strictly to support playback streaming and download, and are <strong>automatically purged within 30 minutes</strong> by our scheduled cleanup process.
               </li>
             </ul>
             <p>
@@ -638,7 +750,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               4. Google AdSense, Third-Party Vendors &amp; Advertising Cookies
             </h2>
             <p>
-              To keep all utilities and guides free without subscriptions or paywalls, <strong>rajvarshith.com</strong> displays advertisements served by <strong>Google AdSense</strong> and Google-certified third-party ad vendors on content-rich pages (ads are excluded from error/404 screens and legal notice pages):
+              To keep all utilities and guides free without subscriptions or paywalls, <strong>rajvarshith.com</strong> displays advertisements served by <strong>Google AdSense</strong> and Google-certified third-party ad vendors on editorial guide and publisher content pages (ads are excluded from interactive file dropzones, calculator widgets, error/404 screens, and legal notice pages):
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
@@ -670,18 +782,55 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                 <span>5. Managing Cookies, Consent &amp; Ad Personalization (#cookie-settings)</span>
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                You remain in full control of advertising cookies and regional consent choices at all times. Visitors in the EEA, UK, Switzerland, and applicable US states can reopen or withdraw Google Consent Management Platform (CMP) consent, and every visitor worldwide can opt out of personalized advertising via the controls below:
+                You remain in full control of advertising cookies and regional consent choices at all times. Visitors in the EEA, UK, Switzerland, and applicable US states are presented with Google&apos;s regional Consent Management Platform (CMP) on ad-supported studio and guide pages, and every visitor worldwide can manage or opt out of personalized advertising immediately using the direct controls below:
               </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleOpenGoogleConsent}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-orange-600 text-white text-xs font-bold transition-colors cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                  <span>Manage / Revoke Google CMP Consent</span>
-                </button>
-              </div>
+              {hasGoogleCmp ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleOpenGoogleConsent}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-orange-600 text-white text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                    <span>Manage / Revoke Google CMP Consent</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <a
+                      href="https://adssettings.google.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-orange-600 text-white text-xs font-bold transition-colors"
+                    >
+                      <span>Open Google Ad Settings</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href="https://www.youronlinechoices.eu/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-orange-400 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors"
+                    >
+                      <span>YourOnlineChoices (EU/UK)</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <a
+                      href="https://optout.networkadvertising.org/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-orange-400 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors"
+                    >
+                      <span>NAI Opt-Out</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <strong>Note on Google CMP:</strong> Ads are intentionally disabled on this Privacy Policy page, so Google&apos;s inline consent banner does not load here. To change ad personalization right now, use the Google Ad Settings, YourOnlineChoices, or NAI links above, or clear cookies in your browser&apos;s Site Data settings.
+                  </p>
+                </div>
+              )}
               {cmpNotice && (
                 <p className="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-lg p-3">
                   {cmpNotice}
@@ -756,7 +905,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
                 <strong>Cloudflare Workers &amp; Edge Network:</strong> HTTPS/TLS 1.3 encryption, DDoS mitigation, static asset delivery, and edge routing.
               </li>
               <li>
-                <strong>Render:</strong> Isolated HTTPS backend hosting exclusively for Audio Studio, Video Studio, PDF Protect, and Owner PDF Decryption requests.
+                <strong>Render:</strong> Isolated HTTPS backend hosting exclusively for Audio Studio (FFmpeg), Video Studio (FFmpeg), and PDF AES-256 Protect (QPDF) requests.
               </li>
               <li>
                 <strong>Google Fonts:</strong> Serves web typography stylesheets (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>).
@@ -816,10 +965,10 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
               2. Permitted Usage &amp; Authorized Document Handling
             </h2>
             <p>
-              All document utilities, image tools, audio/video editors, calculators, and technical guides on rajvarshith.com are provided free of charge for lawful personal, academic, and commercial workflows. Server-processed uploads (Audio Studio, Video Studio, PDF AES-256 Protect, and Owner PDF Decryption) are subject to a 95 MB per-file limit and fair-use rate limits.
+              All document utilities, image tools, audio/video editors, calculators, and technical guides on rajvarshith.com are provided free of charge for lawful personal, academic, and commercial workflows. Server-processed uploads (Audio Studio, Video Studio, and PDF AES-256 Protect) are subject to a 95 MB per-file limit and fair-use rate limits.
             </p>
             <p>
-              You agree not to abuse backend APIs, upload malware, infringe third-party copyrights, or attempt unauthorized access. In particular, the <strong>Owner PDF Decryption</strong> utility requires the document&apos;s existing valid password and may be used solely to save an unencrypted archival copy of PDF files you own or are explicitly authorized to manage.
+              You agree not to abuse backend APIs, upload malware, infringe third-party copyrights, or attempt unauthorized access. You are solely responsible for ensuring you own or hold lawful rights to process, convert, redact, sign, or encrypt any files you handle on the platform.
             </p>
 
             <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
@@ -939,7 +1088,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
-                <strong>Authorized Files Only:</strong> You are solely responsible for ensuring that you own or have explicit legal authorization to convert, edit, redact, sign, encrypt, or decrypt any file processed on rajvarshith.com.
+                <strong>Authorized Files Only:</strong> You are solely responsible for ensuring that you own or have explicit legal authorization to convert, edit, redact, sign, or encrypt any file processed on rajvarshith.com.
               </li>
               <li>
                 <strong>Maintain Backups &amp; Verify Exports:</strong> Always retain backup copies of original documents and photos before running irreversible actions (such as redaction, compression, or cropping). Verify redacted PDFs with text-selection and search checks before sharing externally, and verify official portal compliance (such as government passport, exam, court, or archival rules) directly against the receiving authority&apos;s current guidelines.
@@ -985,21 +1134,21 @@ export const LegalPages: React.FC<LegalPagesProps> = ({ page, onSelectPage, onBa
             </p>
 
             <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
-              1. Browser Sandbox Isolation (75 Client-Side Utilities)
+              1. Browser Sandbox Isolation (71 Client-Side Utilities)
             </h2>
             <p>
-              All 22 Image Studio tools, all 22 Calculators, and 31 of our 33 PDF &amp; Office tools execute strictly inside your web browser&apos;s sandbox using HTML5 Canvas, JavaScript, and WebAssembly APIs. Files opened in these tools never traverse the internet and are wiped automatically from volatile tab memory when you close or refresh the page.
+              All 22 Image Studio tools, all 22 Calculators, and 27 of our 28 PDF &amp; Office tools execute strictly inside your web browser&apos;s sandbox using HTML5 Canvas, JavaScript, and WebAssembly APIs. Files opened in these tools never traverse the internet and are wiped automatically from volatile tab memory when you close or refresh the page.
             </p>
 
             <h2 className="text-lg font-bold text-slate-900 dark:text-white pt-2">
               2. Encrypted Transport &amp; Isolated Ephemeral Server Processing
             </h2>
             <p>
-              All traffic across rajvarshith.com is protected end-to-end by TLS 1.3 HTTPS via Cloudflare&apos;s edge network. For the four workflows requiring native server-side FFmpeg or QPDF processing (Audio Studio, Video Studio, PDF AES-256 Protect, and Owner PDF Decryption with existing password, capped at 95 MB per file):
+              All traffic across rajvarshith.com is protected end-to-end by TLS 1.3 HTTPS via Cloudflare&apos;s edge network. For the three workflows requiring native server-side FFmpeg or QPDF processing (Audio Studio, Video Studio, and PDF AES-256 Protect, capped at 95 MB per file):
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
-                <strong>PDF AES-256 Protect &amp; Owner Decryption:</strong> Processed using ISO 32000-2 256-bit AES standards via QPDF; temporary input and output files are unlinked from server disk immediately after your download completes, and passwords are never logged.
+                <strong>PDF AES-256 Protect (QPDF):</strong> Encrypted using ISO 32000-2 256-bit AES standards via QPDF; temporary input and output files are unlinked from server disk immediately after your download completes, and passwords are never logged.
               </li>
               <li>
                 <strong>Audio &amp; Video Processing:</strong> Stored in isolated randomized temporary files during editing/playback and automatically purged within 30 minutes by an automated server cleanup sweep.

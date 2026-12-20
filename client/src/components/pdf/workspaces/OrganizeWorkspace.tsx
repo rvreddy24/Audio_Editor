@@ -133,7 +133,7 @@ export const OrganizeWorkspace: React.FC<OrganizeWorkspaceProps> = ({ onBack }) 
           Organize PDF pages
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Sort, rotate, and delete PDF pages. Adjust the page order to your exact liking.
+          Reorder, rotate, or delete pages using interactive page thumbnails before exporting a rebuilt PDF locally.
         </p>
       </div>
 

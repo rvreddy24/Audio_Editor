@@ -65,7 +65,7 @@ export const PdfToPdfaWorkspace: React.FC<PdfToPdfaWorkspaceProps> = ({ onBack }
           PDF to PDF/A Archival Converter
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Transform your PDF into an ISO-standardized archival PDF/A document for long-term storage.
+          Prepare a browser-side archival PDF/A copy with XMP metadata for long-term storage. For strict statutory or institutional ISO 19005 conformance, validate the exported file externally with an official validator such as veraPDF.
         </p>
       </div>
 
@@ -83,7 +83,9 @@ export const PdfToPdfaWorkspace: React.FC<PdfToPdfaWorkspaceProps> = ({ onBack }
           </div>
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Converted to PDF/A!</h2>
-            <p className="text-xs text-slate-500 mt-1">Your archival PDF/A copy has been downloaded.</p>
+            <p className="text-xs text-slate-500 mt-1">
+              Your browser-prepared PDF/A copy has been downloaded. For statutory filing, verify strict ISO conformance externally with veraPDF.
+            </p>
           </div>
           {pdfaResultBytes && (
             <button
@@ -122,10 +124,10 @@ export const PdfToPdfaWorkspace: React.FC<PdfToPdfaWorkspaceProps> = ({ onBack }
             <div className="space-y-4">
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                 <Archive className="w-4 h-4 text-stone-600" />
-                PDF/A-1b Standard
+                Browser-Side PDF/A Preparation
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Embeds standardized XMP metadata, font definitions, and color profiles designed for long-term visual preservation and archival compatibility.
+                Embeds archival XMP metadata and preserves document structure locally in your browser for long-term compatibility. Browser-side preparation does not perform full server-side font subsetting or ICC profile certification—always verify strict statutory conformance with an external validator such as veraPDF.
               </p>
             </div>
 

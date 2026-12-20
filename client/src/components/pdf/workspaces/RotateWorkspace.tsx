@@ -72,7 +72,7 @@ export const RotateWorkspace: React.FC<RotateWorkspaceProps> = ({ onBack }) => {
           Rotate PDF files
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Rotate your PDF pages the way you need them. Rotate multiple pages at once.
+          Apply 90°, 180°, or 270° clockwise rotation to selected pages or an entire PDF without re-encoding vector text.
         </p>
       </div>
 

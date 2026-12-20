@@ -10,6 +10,9 @@ import {
   HelpCircle,
   Sparkles,
 } from 'lucide-react';
+import { SECONDARY_PDF_EDITORIAL } from './secondaryPdfEditorial';
+import { SECONDARY_IMAGE_EDITORIAL } from './secondaryImageEditorial';
+import { SECONDARY_CALC_EDITORIAL } from './secondaryCalcEditorial';
 
 export type StudioGuideKey = 'pdf' | 'image' | 'audio' | 'video' | 'media' | 'calc';
 
@@ -121,9 +124,9 @@ export interface StudioHubGuideData {
 export const STUDIO_GUIDES: Record<StudioGuideKey, StudioHubGuideData> = {
   pdf: {
     badge: 'PDF & Office Documentation',
-    heading: 'How Our 33-Tool PDF & Office Studio Works',
+    heading: 'How Our 28-Tool PDF & Office Studio Works',
     intro:
-      '31 of our 33 PDF & Office utilities—including Merge, Split, Compress, OCR, Redact, Sign, Repair, and Word/Excel/PowerPoint conversions—execute 100% locally inside your web browser memory so documents never leave your device. Only Protect PDF (256-bit AES encryption) and Owner PDF Decryption (requiring the document’s existing password) use encrypted HTTPS QPDF processing (up to 95 MB) and delete temporary files immediately upon download.',
+      '27 of our 28 PDF & Office utilities—including Merge, Split, Compress, OCR, Redact, Sign, Repair, and Word/Excel/PowerPoint conversions—execute 100% locally inside your web browser memory so documents never leave your device. Only Protect PDF (256-bit AES encryption) uses encrypted HTTPS QPDF processing (up to 95 MB) and deletes temporary files immediately upon download.',
     guideSlug: 'pdf-compression-and-aes-security',
     guideLabel: 'Read Deep-Dive: PDF Compression & AES Security',
     highlights: [
@@ -141,7 +144,7 @@ export const STUDIO_GUIDES: Record<StudioGuideKey, StudioHubGuideData> = {
       },
     ],
     steps: [
-      'Choose any of the 33 utilities above (such as Merge PDF, Split PDF, Compress, Redact, Sign, or PDF to Word).',
+      'Choose any of the 28 utilities above (such as Merge PDF, Split PDF, Compress, Redact, Sign, or PDF to Word).',
       'Drag and drop one or more files into the dropzone. Page thumbnails and options render immediately.',
       'Adjust compression tier, page ranges, redaction boxes, or signatures in real time.',
       'Download your finished document cleanly with zero forced watermarks or page-count paywalls.',
@@ -153,7 +156,7 @@ export const STUDIO_GUIDES: Record<StudioGuideKey, StudioHubGuideData> = {
       },
       {
         q: 'Which PDF tools upload files to a server?',
-        a: 'Only Protect PDF (AES-256 encryption) and Owner PDF Decryption (requiring the document’s existing password) use our encrypted HTTPS QPDF endpoint (up to 95 MB), and temporary files are deleted immediately after response. All other 31 PDF & Office tools run 100% locally in your browser.',
+        a: 'Only Protect PDF (AES-256 encryption) uses our encrypted HTTPS QPDF endpoint (up to 95 MB), and temporary files are deleted immediately after response. All other 27 PDF & Office tools run 100% locally in your browser.',
       },
     ],
   },
@@ -823,7 +826,7 @@ export const TOOL_EDITORIAL_CONTENT: Record<string, ToolEditorialContent> = {
       'Resize images to exact pixel widths and heights or physical print units (centimeters, millimeters, inches at 200 or 300 DPI) locally inside your browser with aspect-ratio lock and clean interpolation.',
     overview: [
       'Whether you are preparing a 413 x 531 px (35 x 45 mm at 300 DPI) visa photo, a 1200 x 630 px Open Graph social banner, or uniform 800 x 800 px e-commerce thumbnails, exact pixel geometry prevents awkward platform cropping and layout shifts. Resize by Dimensions translates physical millimeter, centimeter, and inch specs into exact pixel targets using standard DPI multiplication: pixels = (mm / 25.4) x DPI.',
-      'All bicubic canvas resampling runs strictly inside your browser without uploading files. Locking aspect ratio prevents stretched faces or squashed logos, while unlocking allows deliberate custom frame dimensions when a strict legacy portal requires exact width and height numbers.',
+      'All bicubic canvas resampling runs strictly inside your browser without uploading files. Locking aspect ratio prevents stretched faces or squashed logos, while disabling the aspect lock allows deliberate custom frame dimensions when a strict legacy portal requires exact width and height numbers.',
     ],
     workedExample: {
       title: 'Practical Workflow: Converting a 4000 x 3000 px Camera Photo to 35 x 45 mm at 300 DPI',
@@ -1369,181 +1372,11 @@ export const TOOL_EDITORIAL_CONTENT: Record<string, ToolEditorialContent> = {
   },
 
   // =========================================================================
-  // ADDITIONAL SECONDARY TOOL GUIDES (NON-FLAGSHIP, HELPFUL CONTEXT)
+  // SECONDARY STUDIO TOOLS (19 PDF + 15 IMAGE + 14 CALC = 48 TOOLS)
   // =========================================================================
-  'ocr-pdf': {
-    summary:
-      'Convert scanned paper PDFs and smartphone document captures into selectable, copyable text using local Tesseract WebAssembly Optical Character Recognition right inside your browser.',
-    overview: [
-      'Flatbed office scans and phone-camera PDFs store pages strictly as bitmap photographs with no embedded Unicode text stream. OCR PDF renders each page onto a local canvas and runs Tesseract.js LSTM neural text recognition directly on your CPU without uploading private scans.',
-      'For best accuracy, orient sideways pages upright first and scan at 300 DPI with crisp dark-on-white contrast.',
-    ],
-    workedExample: {
-      title: 'Practical Workflow: Extracting Editable Notes from a Printed Handout',
-      body: 'Drop a 5-page scanned syllabus PDF into OCR PDF, let your browser cache the local English language model once, extract every paragraph into clean copyable text in seconds, and paste directly into your notes app without retyping.',
-    },
-    steps: [
-      'Load your scanned or image-based PDF document into the local browser workspace.',
-      'Select the document language and start on-device Tesseract OCR extraction.',
-      'Review and copy or download the recognized text cleanly without uploading your file.',
-    ],
-    tips: [
-      'Straighten tilted pages first using Rotate PDF for significantly cleaner line segmentation.',
-      'First run caches static Tesseract language weights locally; your PDF never leaves your browser.',
-    ],
-    faqs: [
-      {
-        q: 'Does OCR PDF send my scanned pages to a cloud API?',
-        a: 'No. Tesseract runs locally inside your browser via WebAssembly.',
-      },
-      {
-        q: 'What scan resolution gives the best OCR accuracy?',
-        a: '300 DPI high-contrast grayscale produces the cleanest character recognition.',
-      },
-    ],
-    guideSlug: 'office-pdf-conversion-ocr-guide',
-    guideTitle: 'PDF Conversion, OCR Text Layers & Fidelity Guide',
-  },
-  'repair-pdf': {
-    summary:
-      'Recover readable pages from damaged or truncated PDF files by re-parsing surviving page objects and rebuilding a clean Cross-Reference (xref) index locally in your browser.',
-    overview: [
-      'When downloads terminate early or legacy software writes broken byte offsets into a PDF’s cross-reference (xref) table, standard viewers refuse to open the file even when most page streams remain intact. Repair PDF tolerantly parses surviving objects in browser memory and emits a fresh, valid xref index and trailer dictionary.',
-    ],
-    workedExample: {
-      title: 'Practical Workflow: Rescuing an Interrupted Bank Statement Download',
-      body: 'Load a truncated PDF that fails to open in Chrome or Acrobat, run the local xref rebuild pass, and export a newly indexed PDF copy containing all recoverable pages.',
-    },
-    steps: [
-      'Select the damaged PDF that fails to open in standard viewers.',
-      'Run the local syntax and xref table reconstruction pass in browser memory.',
-      'Download the rebuilt PDF and verify every recovered page.',
-    ],
-    tips: [
-      'Works best on files broken by interrupted transfers or malformed incremental saves.',
-      'Keep your original damaged file intact until you verify every page of the repaired copy.',
-    ],
-    faqs: [
-      {
-        q: 'Are damaged private documents uploaded during repair?',
-        a: 'No. Repair PDF parses and rebuilds PDFs 100% locally in your browser.',
-      },
-    ],
-    guideSlug: 'pdf-compression-and-aes-security',
-    guideTitle: 'How PDF Cross-Reference (Xref) Repair Works',
-  },
-  'increase-kb': {
-    summary:
-      'Safely raise a crisp photo or handwritten signature up to a portal’s minimum KB threshold using standards-compliant JPEG/PNG comment padding with zero pixel blur.',
-    overview: [
-      'Clean black-on-white handwritten signatures frequently compress down to 6KB–9KB, causing strict government portals with a 10KB or 20KB minimum size floor to reject valid files. Increase Image Size in KB inserts standards-compliant JPEG COM or PNG tEXt padding segments locally so file size meets the floor without altering a single visible pixel.',
-    ],
-    workedExample: {
-      title: 'Practical Workflow: Padding an 8KB Signature Cleanly to 15KB',
-      body: 'Open your crisp 8KB signature JPG, set the target floor to 15KB, and download a pixel-identical 15KB file that clears both minimum (10KB) and maximum (20KB) exam checks.',
-    },
-    steps: [
-      'Open the undersized JPG or PNG image that failed a portal minimum-KB check.',
-      'Enter the required target KB size (for instance, 15KB or 25KB).',
-      'Download the padded file—its visual pixels remain 100% identical to your source.',
-    ],
-    tips: [
-      'Check both pixel dimension requirements and .jpg file extension rules alongside minimum KB limits.',
-      'Runs 100% locally in browser memory—your signatures never leave your device.',
-    ],
-    faqs: [
-      {
-        q: 'Does padding KB size change visual quality?',
-        a: 'No. Visual pixels are untouched; only standards-compliant non-visual comment bytes are added.',
-      },
-    ],
-    guideSlug: 'target-kb-exam-photos',
-    guideTitle: 'How Lossless Minimum-KB Padding Works',
-  },
-  'signature-resizer': {
-    summary:
-      'Crop handwritten signatures, clean gray smartphone paper shadows into pure white backgrounds, and compress strictly under 10KB to 20KB locally for recruitment and university forms.',
-    overview: [
-      'Photographing a signature on paper under indoor lamps creates muddy gray backgrounds that look unprofessional and inflate JPEG file size. Signature Resizer crops tightly around ink strokes, whitens paper shadows locally on an HTML5 Canvas, and targets crisp 10KB–20KB output files.',
-    ],
-    workedExample: {
-      title: 'Practical Workflow: Turning a Phone Signature Photo into a Clean 14KB Portal JPG',
-      body: 'Sign with dark gel ink on plain white paper in daylight, crop tightly in Signature Resizer, increase shadow whitening until the background turns pure white, and export at 14KB.',
-    },
-    steps: [
-      'Sign with dark blue or black ink on unlined white paper under even daylight.',
-      'Crop tightly around the ink and apply paper-shadow whitening.',
-      'Set your 10KB–20KB target and export a crisp portal-ready JPG locally.',
-    ],
-    tips: [
-      'Need photo and signature combined into one image? Use Merge Photo & Signature directly.',
-      'If the output drops below a portal’s minimum KB floor, use Increase Image Size in KB next.',
-    ],
-    faqs: [
-      {
-        q: 'Are my handwritten signatures uploaded to any server?',
-        a: 'Never. Signature Resizer executes 100% locally inside your web browser.',
-      },
-    ],
-    guideSlug: 'target-kb-exam-photos',
-    guideTitle: 'Best Practices for Scanned Exam Signatures',
-  },
-  'remove-bg': {
-    summary:
-      'Isolate portraits, logos, and product shots from solid or uniform backgrounds directly inside your browser using perimeter flood-fill, edge feathering, color de-fringing, and manual brushes.',
-    overview: [
-      'Remove Background isolates foreground subjects directly on a local HTML5 Canvas using tolerance-tuned flood fill, alpha feathering, and restore/erase touch-up brushes so you can export transparent PNG cutouts or swap solid passport backdrops without uploading personal photos.',
-    ],
-    workedExample: {
-      title: 'Practical Workflow: Creating a Transparent Company Logo PNG',
-      body: 'Open a JPG logo on a solid white box, click the background with Magic Cutout, tune edge feathering slightly to remove white halo pixels, and export a crisp transparent PNG.',
-    },
-    steps: [
-      'Load your portrait, product shot, or logo into the local canvas editor.',
-      'Click the background area or run auto edge cutout and fine-tune tolerance and feather sliders.',
-      'Export with a transparent PNG alpha channel or replace with a clean solid backdrop.',
-    ],
-    tips: [
-      'Use the Restore brush at high zoom to bring back fine hair strands or bright collar edges.',
-      'Enable edge de-fringing to eliminate colored halo outlines left by green or blue backdrops.',
-    ],
-    faqs: [
-      {
-        q: 'Is my photo sent to an AI cloud server for background removal?',
-        a: 'No. Cutout processing runs 100% locally inside your web browser canvas.',
-      },
-    ],
-    guideSlug: 'image-dpi-print-passport-guide',
-    guideTitle: 'Image Formats, Transparency & Passport Prep Guide',
-  },
-  'blur-censor': {
-    summary:
-      'Protect personal privacy before sharing screenshots or ID copies by applying irreversible Gaussian blur, mosaic pixelation, or solid bars locally on an HTML5 Canvas.',
-    overview: [
-      'Before posting screenshots or sharing ID copies online, Blur & Censor permanently replaces pixels inside drawn censor regions on a local HTML5 Canvas so private phone numbers, addresses, license plates, or faces cannot be read.',
-    ],
-    workedExample: {
-      title: 'Practical Workflow: Censoring Private Emails on a Bug-Report Screenshot',
-      body: 'Drop a support screenshot into Blur & Censor, draw solid black or heavy mosaic boxes over customer emails and order IDs, and download the flattened PNG locally.',
-    },
-    steps: [
-      'Open the photo or screenshot locally in your browser.',
-      'Draw solid bar, blur, or heavy pixelation boxes over sensitive areas.',
-      'Download the flattened censored image—original pixels under the bars are permanently replaced.',
-    ],
-    tips: [
-      'For highly sensitive text like ID numbers or passwords, solid black bars offer the strongest visual obfuscation.',
-      'Unredacted originals stay strictly in local browser memory and are never uploaded.',
-    ],
-    faqs: [
-      {
-        q: 'Can someone reverse a solid black bar or flattened censor export?',
-        a: 'No. Exported raster images permanently overwrite the underlying pixels inside the censored boxes.',
-      },
-    ],
-    guideSlug: 'client-side-wasm-privacy-architecture',
-    guideTitle: 'How Browser-Local Image Privacy Works',
-  },
+  ...SECONDARY_PDF_EDITORIAL,
+  ...SECONDARY_IMAGE_EDITORIAL,
+  ...SECONDARY_CALC_EDITORIAL,
 };
 
 const CALC_DISPLAY_NAMES: Record<string, string> = {
@@ -1708,11 +1541,10 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
   onOpenGuide,
   onSelectTool,
 }) => {
-  const isServerPdfCrypto = studio === 'pdf' && (toolId === 'protect' || toolId === 'unlock');
-  const isOwnerDecrypt = studio === 'pdf' && toolId === 'unlock';
+  const isServerPdfCrypto = studio === 'pdf' && toolId === 'protect';
   const isYmylHealth = studio === 'calc' && YMYL_HEALTH_CALCS.has(toolId);
   const isYmylFinance = studio === 'calc' && YMYL_FINANCE_CALCS.has(toolId);
-  const custom = isOwnerDecrypt ? undefined : TOOL_EDITORIAL_CONTENT[toolId];
+  const custom = TOOL_EDITORIAL_CONTENT[toolId];
   const sectionHeadings =
     studio === 'pdf'
       ? {
@@ -1740,41 +1572,29 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
 
   const relatedFlagshipTools = getRelatedFlagshipTools(studio, toolId, 5);
 
-  const summary = isOwnerDecrypt
-    ? 'Export an unencrypted archival copy of a PDF document you own or are authorized to manage by providing its existing valid password over encrypted TLS 1.3 HTTPS (up to 95 MB).'
-    : custom?.summary ||
-      toolDescription ||
-      (studio === 'pdf'
-        ? `Use ${toolName} to process documents cleanly directly inside your web browser without mandatory accounts, paywalls, or forced watermarks.`
-        : studio === 'calc'
+  const summary =
+    custom?.summary ||
+    toolDescription ||
+    (studio === 'pdf'
+      ? `Use ${toolName} to process documents cleanly directly inside your web browser without mandatory accounts, paywalls, or forced watermarks.`
+      : studio === 'calc'
         ? `Run ${toolName} directly inside your web browser using standard published equations with zero data sent to remote servers.`
         : `Use ${toolName} to prepare and optimize images directly inside your web browser canvas with instant live previews and zero server uploads.`);
 
-  const steps = isOwnerDecrypt
-    ? [
-        'Select the encrypted PDF file you own or are legally authorized to manage (up to 95 MB).',
-        'Enter the document’s current valid password in the password field.',
-        'Download an unencrypted copy for long-term archiving or printing; temporary server files are deleted immediately.',
-      ]
-    : custom?.steps || [
-        `Open your ${studio === 'pdf' ? 'document' : studio === 'calc' ? 'values' : 'image'} in the ${toolName} workspace above.`,
-        'Configure your preferred settings and verify the live preview before exporting.',
-        'Save or review your clean result immediately inside your browser.',
-      ];
+  const steps = custom?.steps || [
+    `Open your ${studio === 'pdf' ? 'document' : studio === 'calc' ? 'values' : 'image'} in the ${toolName} workspace above.`,
+    'Configure your preferred settings and verify the live preview before exporting.',
+    'Save or review your clean result immediately inside your browser.',
+  ];
 
-  const tips = isOwnerDecrypt
-    ? [
-        'Requires the document’s existing valid password to verify authorized owner access.',
-        'Passwords are never logged, and both temporary input and output files are unlinked immediately upon download completion.',
-      ]
-    : custom?.tips || [
-        studio === 'pdf'
-          ? 'Keep a copy of your original document whenever applying irreversible edits such as redaction or cropping.'
-          : studio === 'calc'
-          ? 'All inputs and results stay strictly inside your browser tab memory and are never stored.'
-          : 'Export as JPG for smallest portal KB sizes, PNG for crisp transparent logos/signatures, or WebP for modern web graphics.',
-        'Everything runs cleanly in desktop and mobile browsers without installing software.',
-      ];
+  const tips = custom?.tips || [
+    studio === 'pdf'
+      ? 'Keep a copy of your original document whenever applying irreversible edits such as redaction or cropping.'
+      : studio === 'calc'
+        ? 'All inputs and results stay strictly inside your browser tab memory and are never stored.'
+        : 'Export as JPG for smallest portal KB sizes, PNG for crisp transparent logos/signatures, or WebP for modern web graphics.',
+    'Everything runs cleanly in desktop and mobile browsers without installing software.',
+  ];
 
   const guideSlug =
     custom?.guideSlug ||
@@ -1853,16 +1673,6 @@ export const ToolEditorialCard: React.FC<ToolEditorialCardProps> = ({
             <ArrowRight className="w-3.5 h-3.5" />
           </a>
         </div>
-
-        {isOwnerDecrypt && (
-          <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/80 p-4 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold">Authorized Owner Decryption Policy: </span>
-              This utility strictly requires the document&apos;s existing password and is intended solely for exporting an unencrypted archival copy of PDF files you own or are legally authorized to manage.
-            </div>
-          </div>
-        )}
 
         {(isYmylHealth || isYmylFinance) && (
           <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/80 p-4 flex items-start gap-3 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">

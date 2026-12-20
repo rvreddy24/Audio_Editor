@@ -79,7 +79,7 @@ export const CompressWorkspace: React.FC<CompressWorkspaceProps> = ({ onBack }) 
           Compress PDF file
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Reduce file size while optimizing for maximal PDF quality.
+          Repackage PDF object streams with Flate compression and strip redundant metadata while preserving vector text.
         </p>
       </div>
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { PdfToolKey } from '../pdf/types';
 import { CalculatorKey } from '../calculator/types';
 import { ImageToolKey } from '../image/types';
-import { LegalPageKey } from '../../utils/router';
+import { LegalPageKey, parseRouteFromLocation, isAdAllowedRoute } from '../../utils/router';
 
 interface StudioFooterProps {
   onSelectPdfTool: (tool: PdfToolKey) => void;
@@ -13,7 +13,7 @@ interface StudioFooterProps {
   onOpenMedia?: () => void;
   onNavigateHome?: () => void;
   onOpenGuides?: (slug?: string) => void;
-  onOpenLegal?: (page: LegalPageKey) => void;
+  onOpenLegal?: (page: LegalPageKey, hash?: string) => void;
 }
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -36,15 +36,27 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
   };
 
   const navigateToCookieSettings = () => {
-    if (onOpenLegal) {
-      onOpenLegal('privacy-policy');
-      window.setTimeout(() => {
-        window.history.replaceState(null, '', '/privacy-policy#cookie-settings');
-        document.getElementById('cookie-settings')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    } else {
-      window.location.href = '/privacy-policy#cookie-settings';
+    if (typeof window === 'undefined') return;
+    const currentRoute = parseRouteFromLocation();
+    const targetRoute = {
+      viewMode: 'legal' as const,
+      pdfTool: 'home' as const,
+      calcTool: 'home' as const,
+      legalPage: 'privacy-policy' as const,
+    };
+
+    if (currentRoute.viewMode === 'legal' && currentRoute.legalPage === 'privacy-policy') {
+      window.history.replaceState(null, '', '/privacy-policy#cookie-settings');
+      document.getElementById('cookie-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
     }
+
+    if (!onOpenLegal || isAdAllowedRoute(currentRoute) !== isAdAllowedRoute(targetRoute)) {
+      window.location.assign('/privacy-policy#cookie-settings');
+      return;
+    }
+
+    onOpenLegal('privacy-policy', '#cookie-settings');
   };
 
   const handleOpenCookieSettings = () => {
@@ -293,7 +305,7 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                 </li>
                 <li>
                   <a
-                    href="/audio"
+                    href="/audio#convert"
                     onClick={(e) => handleSpaLink(e, () => onOpenAudio('convert'))}
                     className="hover:text-white transition-colors"
                   >
@@ -302,7 +314,7 @@ export const StudioFooter: React.FC<StudioFooterProps> = ({
                 </li>
                 <li>
                   <a
-                    href="/audio"
+                    href="/audio#video"
                     onClick={(e) => handleSpaLink(e, () => onOpenAudio('video'))}
                     className="hover:text-white transition-colors"
                   >

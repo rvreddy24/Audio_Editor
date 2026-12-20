@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Syncs full-fidelity SSR editorial content from client/src into worker-content.generated.js
- * and regenerates the pruned 53-URL flagship client/public/sitemap.xml.
+ * and regenerates the pruned 52-URL flagship client/public/sitemap.xml.
  *
  * Usage: node scripts/sync-worker-content.mjs
  */
@@ -56,7 +56,188 @@ const FALLBACK_FLAGSHIP_CALC = [
 ];
 
 const POLICY_TRIGGER_RE =
-  /\b(crack|cracks|cracked|cracking|brute[- ]?force|bypass|bypasses|bypassed|bypassing|remove password|password removal|soundcraft studio)\b/gi;
+  /\b(crack|cracks|cracked|cracking|brute[- ]?force|bypass|bypasses|bypassed|bypassing|remove password|password removal|soundcraft studio|decrypt\w*|unlock\w*|owner pdf decryption|remove aes-256 protection)\b|easiest pdf merger available|maximal pdf quality|100%\s*free!/gi;
+
+const RETIRED_PDF_SLUGS = new Set([
+  'unlock',
+  'compress-image',
+  'resize-image',
+  'convert-image',
+  'watermark-image',
+]);
+
+const GUIDE_SEO_TITLES = {
+  'target-kb-exam-photos': 'Target KB Compression for Exam Photos | rajvarshith.com',
+  'pdf-compression-and-aes-security': 'PDF Compression, Repair & AES-256 | rajvarshith.com',
+  'audio-bitrates-and-waveform-editing': 'Audio Bitrates: MP3 vs WAV vs FLAC | rajvarshith.com',
+  'mortgage-amortization-and-compound-interest': 'Mortgage Amortization & Loan EMI Math | rajvarshith.com',
+  'client-side-wasm-privacy-architecture': 'Browser-Local vs Ephemeral Privacy | rajvarshith.com',
+  'vertical-video-9-16-shorts-guide': '9:16 Vertical Shorts Video Reframing | rajvarshith.com',
+  'bmi-tdee-health-calculators-guide': 'Adult BMI, BMR & TDEE Energy Math | rajvarshith.com',
+  'compound-interest-retirement-math-guide': 'Compound Interest, APY & SIP Math | rajvarshith.com',
+  'pdf-redaction-signing-archiving-guide': 'PDF Redaction, Signing & PDF/A Guide | rajvarshith.com',
+  'office-pdf-conversion-ocr-guide': 'PDF to Word, Excel & OCR Fidelity | rajvarshith.com',
+  'image-dpi-print-passport-guide': 'Image DPI, Pixels & Passport Specs | rajvarshith.com',
+  'video-compression-codecs-guide': 'H.264, HEVC, WebM & CRF Video Guide | rajvarshith.com',
+  'audio-loudness-podcast-mastering-guide': 'Audio Loudness: EBU R128 & LUFS | rajvarshith.com',
+  'math-statistics-percentage-guide': 'Percentages, Std Dev & Unit Precision | rajvarshith.com',
+};
+
+const FLAGSHIP_SEO_META = {
+  'pdf:merge': {
+    title: 'Merge PDF Files Online | rajvarshith.com',
+    h1: 'Merge PDF Files Online',
+    description:
+      'Combine multiple PDF documents in custom order locally in your browser without rasterizing text, fonts, or links.',
+  },
+  'pdf:split': {
+    title: 'Split PDF Pages Online | rajvarshith.com',
+    h1: 'Split PDF Pages Online',
+    description:
+      'Extract exact page ranges or separate individual pages from large PDF documents locally in your browser with zero uploads.',
+  },
+  'pdf:compress': {
+    title: 'Compress PDF Size Online | rajvarshith.com',
+    h1: 'Compress PDF Size Online',
+    description:
+      'Shrink PDF file sizes locally in your browser using Flate object-stream packing while keeping vector text and tables sharp.',
+  },
+  'pdf:pdf-to-word': {
+    title: 'PDF to Word (DOCX) Converter | rajvarshith.com',
+    h1: 'PDF to Word (DOCX) Converter',
+    description:
+      'Convert digital or scanned PDF documents into editable Word (.docx) files locally in your browser with optional Tesseract OCR.',
+  },
+  'pdf:pdf-to-jpg': {
+    title: 'PDF to JPG Image Converter | rajvarshith.com',
+    h1: 'PDF to JPG Image Converter',
+    description:
+      'Render sharp JPEG or PNG images from PDF pages locally via PDF.js and HTML5 Canvas at selectable resolution scales.',
+  },
+  'pdf:jpg-to-pdf': {
+    title: 'JPG to PDF Converter Online | rajvarshith.com',
+    h1: 'JPG to PDF Converter Online',
+    description:
+      'Combine JPG, PNG, and WebP images into a clean A4 or US Letter PDF locally in your browser with custom margins and page order.',
+  },
+  'pdf:protect': {
+    title: 'Protect PDF with AES-256 | rajvarshith.com',
+    h1: 'Protect PDF with 256-Bit AES Encryption',
+    description:
+      'Encrypt sensitive PDF files with ISO 32000-2 256-bit AES protection over TLS 1.3 HTTPS QPDF processing with immediate file deletion.',
+  },
+  'pdf:redact': {
+    title: 'Redact PDF Text Permanently | rajvarshith.com',
+    h1: 'Redact PDF Text Permanently',
+    description:
+      'Permanently flatten and remove confidential numbers, addresses, and text from PDF pages locally in your browser with zero uploads.',
+  },
+  'pdf:sign': {
+    title: 'Sign PDF Documents Online | rajvarshith.com',
+    h1: 'Sign PDF Documents Online',
+    description:
+      'Draw handwritten signatures, type cursive script, or place transparent signature PNGs onto PDF forms locally in your browser.',
+  },
+  'image:compress-kb': {
+    title: 'Compress Image to Target KB | rajvarshith.com',
+    h1: 'Compress Image to Exact KB',
+    description:
+      'Compress JPG, PNG, and WebP photos strictly under 20KB, 50KB, or custom portal ceilings locally using binary-search quantization.',
+  },
+  'image:resize-dimensions': {
+    title: 'Resize Image by Pixels & DPI | rajvarshith.com',
+    h1: 'Resize Image by Pixels, Millimeters & DPI',
+    description:
+      'Resize images to exact pixel dimensions or physical print units (mm, cm, inches at 200 or 300 DPI) locally in your browser.',
+  },
+  'image:passport-photo': {
+    title: 'Passport Size Photo Maker | rajvarshith.com',
+    h1: 'Biometric Passport Size Photo Maker',
+    description:
+      'Create 300 DPI passport and visa photos for India, US, UK, EU, Canada, and Australia locally with biometric guides and print sheets.',
+  },
+  'image:format-convert': {
+    title: 'JPG, PNG & WebP Converter | rajvarshith.com',
+    h1: 'Image Format Converter (JPG, PNG, WebP)',
+    description:
+      'Convert images between JPG, PNG, and WebP locally on HTML5 Canvas with clean white-backdrop flattening or intact alpha transparency.',
+  },
+  'image:metadata-cleaner': {
+    title: 'EXIF Metadata Viewer & Cleaner | rajvarshith.com',
+    h1: 'EXIF Metadata Viewer & Stripper',
+    description:
+      'Inspect hidden camera, timestamp, and GPS EXIF tags inside photographs and strip all metadata cleanly in one click locally.',
+  },
+  'image:crop-shape': {
+    title: 'Crop Image & Aspect Ratios | rajvarshith.com',
+    h1: 'Crop Image & Aspect Ratio Tool',
+    description:
+      'Crop photographs to exact 1:1, 4:5, 16:9, 9:16, 4:3, 3:2, or freehand frames locally on HTML5 Canvas at native resolution.',
+  },
+  'image:watermark-text': {
+    title: 'Add Text Watermark to Image | rajvarshith.com',
+    h1: 'Add Text Watermark to Photos',
+    description:
+      'Stamp single corner, centered, or diagonal tiled copyright and verification text watermarks onto photos locally in your browser.',
+  },
+  'calc:mortgage': {
+    title: 'Mortgage Payment Calculator | rajvarshith.com',
+    h1: 'Mortgage Payment & Amortization Calculator',
+    description:
+      'Estimate monthly mortgage principal, interest, property tax, insurance (PITI), lifetime interest, and annual amortization locally.',
+  },
+  'calc:loan': {
+    title: 'Loan & EMI Calculator | rajvarshith.com',
+    h1: 'Loan & Monthly EMI Calculator',
+    description:
+      'Calculate reducing-balance monthly EMI payments, total interest cost, and payoff schedules locally in your browser.',
+  },
+  'calc:compound-interest': {
+    title: 'Compound Interest Calculator | rajvarshith.com',
+    h1: 'Compound Interest & SIP Growth Calculator',
+    description:
+      'Model lump-sum and recurring monthly savings growth across annual, quarterly, monthly, and daily compounding frequencies locally.',
+  },
+  'calc:bmi': {
+    title: 'Adult BMI Calculator (20+) | rajvarshith.com',
+    h1: 'Adult BMI Calculator (Ages 20+)',
+    description:
+      'Calculate adult Body Mass Index (ages 20+) in Metric or US Imperial units using WHO/CDC screening ranges and healthy weight reference.',
+  },
+  'calc:calorie': {
+    title: 'Calorie & TDEE Calculator | rajvarshith.com',
+    h1: 'Calorie & TDEE Maintenance Calculator',
+    description:
+      'Estimate resting BMR via Mifflin-St Jeor and daily maintenance calories (TDEE) across activity levels locally in your browser.',
+  },
+  'calc:scientific': {
+    title: 'Scientific Calculator Online | rajvarshith.com',
+    h1: 'Scientific & Basic Expression Calculator',
+    description:
+      'Evaluate multi-step algebraic expressions, DEG/RAD trigonometry, logarithms, powers, roots, and factorials locally with session history.',
+  },
+  'calc:percentage': {
+    title: 'Percentage Calculator Online | rajvarshith.com',
+    h1: 'Percentage & Percent Change Calculator',
+    description:
+      'Compute X% of Y, percentage ratios, and relative percentage increases or decreases instantly in your browser.',
+  },
+  'calc:unit-converter': {
+    title: 'Universal Unit Converter | rajvarshith.com',
+    h1: 'Universal Unit Converter',
+    description:
+      'Convert length, mass, temperature, area, volume, speed, and digital storage units locally using exact NIST SI conversion factors.',
+  },
+};
+
+function clampMetaDescription(text, maxLen = 155) {
+  const normalized = String(text || '').replace(/\s+/g, ' ').trim();
+  if (normalized.length <= maxLen) return normalized;
+  const sliced = normalized.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const trimmed = (lastSpace > 90 ? sliced.slice(0, lastSpace) : sliced).replace(/[,;:\-—\s]+$/, '');
+  return `${trimmed}.`;
+}
 
 /**
  * Bundles a TS/TSX file in-memory with esbuild (keeping react/lucide-react external) and executes it in CJS.
@@ -235,9 +416,17 @@ function renderGuideArticleHtml(guide, { flagshipHrefSet, toolMaps }) {
 
   parts.push(`<article class="seo-card">`);
   parts.push(
-    `<p style="font-size:0.85rem;margin-top:0;"><strong>Category:</strong> ${escapeHtml(guide.category)} &bull; <strong>Read time:</strong> ${escapeHtml(guide.readTime)} &bull; <strong>Updated:</strong> ${escapeHtml(guide.updatedDate)} &bull; <strong>Author:</strong> <a href="/about" style="color:#f97316;">Raj Varshith Reddy Malgireddy</a></p>`
+    `<p style="font-size:0.85rem;margin-top:0;"><strong>Category:</strong> ${escapeHtml(guide.category)} &bull; <strong>Read time:</strong> ${escapeHtml(guide.readTime)} &bull; <strong>Published:</strong> ${escapeHtml(guide.publishedAt || '2026-11-15')} &bull; <strong>Updated:</strong> ${escapeHtml(guide.updatedDate)} &bull; <strong>Author:</strong> <a href="/about" style="color:#f97316;">Raj Varshith Reddy Malgireddy</a></p>`
   );
   parts.push(`<p>${escapeHtml(guide.summary)}</p>`);
+  if (typeof guide.diagramSvg === 'string' && guide.diagramSvg.trim().startsWith('<svg')) {
+    const captionHtml = guide.diagramCaption
+      ? `<figcaption style="font-size:0.8rem;margin-top:0.5rem;opacity:0.85;">${escapeHtml(guide.diagramCaption)}</figcaption>`
+      : '';
+    parts.push(
+      `<figure style="margin:1.25rem 0;padding:1rem;border:1px solid #e2e8f0;border-radius:0.75rem;overflow-x:auto;">${guide.diagramSvg.trim()}${captionHtml}</figure>`
+    );
+  }
 
   for (const sec of guide.sections || []) {
     parts.push(`<h2>${escapeHtml(sec.heading)}</h2>`);
@@ -370,7 +559,7 @@ const HOME_FEATURED_GUIDES = [
   },
   {
     slug: 'client-side-wasm-privacy-architecture',
-    teaser: 'How 75 browser-local tools compare with ephemeral TLS 1.3 FFmpeg/QPDF pipelines.',
+    teaser: 'How 71 browser-local tools compare with ephemeral TLS 1.3 FFmpeg and QPDF pipelines.',
   },
 ];
 
@@ -399,27 +588,29 @@ function renderHomeMainHtml(editorialHtml, articles, { flagshipPdf, flagshipImag
     `<p><strong>PDF &amp; Office Flagship Tools (${flagshipPdf.length}):</strong> ${renderGroupLinks('pdf', flagshipPdf)}</p>` +
     `<p><strong>Image Studio Flagship Tools (${flagshipImage.length}):</strong> ${renderGroupLinks('image', flagshipImage)}</p>` +
     `<p><strong>Calculator Studio Flagship Tools (${flagshipCalc.length}):</strong> ${renderGroupLinks('calc', flagshipCalc)}</p>` +
+    `<p style="margin-top:0.75rem;"><strong>Trust &amp; Legal:</strong> <a href="/about" style="color:#f97316;">About Us</a> &bull; <a href="/contact" style="color:#f97316;">Contact</a> &bull; <a href="/privacy-policy" style="color:#f97316;">Privacy Policy</a> &bull; <a href="/terms" style="color:#f97316;">Terms of Service</a> &bull; <a href="/security" style="color:#f97316;">Security Architecture</a> &bull; <a href="/disclaimer" style="color:#f97316;">Disclaimer</a></p>` +
     `</div>`;
 
   return (
     `<section style="margin-bottom:1.5rem;">` +
     `<div class="seo-card">` +
+    `<h2>Featured Technical Guides (${HOME_FEATURED_GUIDES.length} of ${articles.length} Guides)</h2>` +
+    `<p>Original engineering walkthroughs authored by <a href="/about" style="color:#f97316;">Raj Varshith Reddy Malgireddy</a> covering target-KB exam photo compression, ISO 32000 PDF internals, EBU R128 loudness mastering, financial amortization math, and browser privacy architecture.</p>` +
+    `<ul style="padding-left:1.25rem;">${guideLinks}</ul>` +
+    `<p><a href="/guides" style="color:#f97316;font-weight:700;">Browse All ${articles.length} Technical Guides</a></p>` +
+    `</div>` +
+    `<div class="seo-card">${editorialHtml}</div>` +
+    `<div class="seo-card">` +
     `<h2>Specialized Digital Workstations</h2>` +
-    `<p>Free, privacy-focused online utilities across five dedicated studios—engineered by <a href="/about" style="color:#f97316;">Raj Varshith Reddy Malgireddy</a> with transparent browser-local and encrypted ephemeral cloud execution.</p>` +
+    `<p>Privacy-focused online utilities across five dedicated studios—engineered by <a href="/about" style="color:#f97316;">Raj Varshith Reddy Malgireddy</a> with transparent browser-local and encrypted ephemeral cloud execution.</p>` +
     `<ul style="padding-left:1.25rem;">` +
-    `<li><a href="/pdf" style="color:#f97316;font-weight:700;">PDF &amp; Office Workstation (33 Tools)</a>: Merge, split, compress, redact, sign, OCR, and convert PDF, Word, Excel, and PowerPoint documents.</li>` +
+    `<li><a href="/pdf" style="color:#f97316;font-weight:700;">PDF &amp; Office Workstation (28 Tools)</a>: Merge, split, compress, redact, sign, OCR, and convert PDF, Word, Excel, and PowerPoint documents.</li>` +
     `<li><a href="/image" style="color:#f97316;font-weight:700;">Image Studio (22 Tools)</a>: Compress photos to exact 20KB/50KB portal targets, format 300 DPI biometric passport photos, strip EXIF metadata, crop, and watermark locally.</li>` +
     `<li><a href="/audio" style="color:#f97316;font-weight:700;">Audio Studio</a> &amp; <a href="/video" style="color:#f97316;font-weight:700;">Video Studio</a> (<a href="/media" style="color:#f97316;">Media Hub</a>): Millisecond waveform trimming, 320 kbps MP3/WAV/FLAC conversion, EBU R128 loudness normalization, and 9:16 vertical Shorts reframing.</li>` +
     `<li><a href="/calc" style="color:#f97316;font-weight:700;">Calculator Studio (22 Calculators)</a>: Mortgage amortization, loan EMI, compound interest, adult BMI (20+), calorie/TDEE, scientific math, percentages, and unit conversion.</li>` +
     `</ul>` +
     `</div>` +
     flagshipDirectoryHtml +
-    `<div class="seo-card">${editorialHtml}</div>` +
-    `<div class="seo-card">` +
-    `<h2>Featured Technical Guides (${HOME_FEATURED_GUIDES.length} of ${articles.length} Guides)</h2>` +
-    `<ul style="padding-left:1.25rem;">${guideLinks}</ul>` +
-    `<p><a href="/guides" style="color:#f97316;font-weight:700;">Browse All ${articles.length} Technical Guides</a> &bull; <strong>Trust &amp; Legal:</strong> <a href="/about" style="color:#f97316;">About Us</a> &bull; <a href="/contact" style="color:#f97316;">Contact</a> &bull; <a href="/privacy-policy" style="color:#f97316;">Privacy Policy</a> &bull; <a href="/terms" style="color:#f97316;">Terms of Service</a> &bull; <a href="/security" style="color:#f97316;">Security Architecture</a> &bull; <a href="/disclaimer" style="color:#f97316;">Disclaimer</a></p>` +
-    `</div>` +
     `</section>`
   );
 }
@@ -437,7 +628,7 @@ function buildSitemapXml({ guideSlugs, flagshipPdf, flagshipImage, flagshipCalc 
     `  <url><loc>${CANONICAL_ORIGIN}/media</loc><lastmod>${LASTMOD}</lastmod><priority>0.85</priority></url>`,
     `  <url><loc>${CANONICAL_ORIGIN}/calc</loc><lastmod>${LASTMOD}</lastmod><priority>0.9</priority></url>`,
     '',
-    `  <!-- Technical Guides (${1 + guideSlugs.length}) -->`,
+    `  <!-- Technical Guides Index + ${guideSlugs.length} Articles (${1 + guideSlugs.length}) -->`,
     `  <url><loc>${CANONICAL_ORIGIN}/guides</loc><lastmod>${LASTMOD}</lastmod><priority>0.9</priority></url>`,
     ...guideSlugs.map(
       (slug) => `  <url><loc>${CANONICAL_ORIGIN}/guides/${slug}</loc><lastmod>${LASTMOD}</lastmod><priority>0.85</priority></url>`
@@ -514,14 +705,18 @@ async function main() {
     ...FLAGSHIP_CALC_TOOLS.map((s) => `/calc/${s}`),
   ]);
 
-  // 1. Guides SSR (all 15 articles)
+  // 1. Guides SSR (all 14 articles)
   const GUIDE_ARTICLES_SSR = {};
   for (const g of GUIDE_ARTICLES) {
     GUIDE_ARTICLES_SSR[g.slug] = {
       slug: g.slug,
       title: g.title,
+      seoTitle: GUIDE_SEO_TITLES[g.slug] || `${g.title.slice(0, 40).trim()} | rajvarshith.com`,
+      seoDescription: clampMetaDescription(g.summary, 155),
       category: g.category,
       readTime: g.readTime,
+      publishedAt: g.publishedAt || '2026-11-15',
+      updatedAt: g.updatedAt || LASTMOD,
       updatedDate: g.updatedDate,
       summary: g.summary,
       relatedStudio: g.relatedStudio,
@@ -531,13 +726,13 @@ async function main() {
   }
 
   const GUIDES_INDEX_SSR = {
-    title: 'Technical Guides & Engineering Documentation | rajvarshith.com',
+    title: 'Technical Guides & Documentation | rajvarshith.com',
     h1: 'Technical Guides, Tutorials & Engineering Documentation',
-    description: `In-depth technical documentation (${GUIDE_ARTICLES.length} guides) covering PDF architecture, biometric passport photos, 320 kbps audio mastering, 9:16 vertical video, financial and health formulas, and hybrid browser privacy.`,
+    description: `${GUIDE_ARTICLES.length} original engineering guides covering PDF internals, biometric passport photos, audio mastering, 9:16 video, financial math, and browser privacy.`,
     mainHtml: renderGuidesIndexHtml(GUIDE_ARTICLES),
   };
 
-  // 2. Homepage SSR (EditorialContent rendered via ReactDOMServer + studio cards + all 24 flagship tools + all 15 guide links + 6 legal links)
+  // 2. Homepage SSR (EditorialContent rendered via ReactDOMServer + studio cards + 24 flagship tools + featured guides + 6 legal links)
   const rawEditorialHome = ReactDOMServer.renderToStaticMarkup(
     React.createElement(EditorialContent, { onOpenGuide: () => {} })
   );
@@ -551,48 +746,48 @@ async function main() {
     }),
   };
 
-  // 3. Legal & Trust Pages SSR (6 routes)
+  // 3. Legal & Trust Pages SSR (6 routes — all allowAds: false)
   const LEGAL_META = {
     about: {
       title: 'About Us | rajvarshith.com',
       h1: 'About rajvarshith.com: Independent Privacy-First Web Engineering',
       description:
-        'Meet independent software engineer Raj Varshith Reddy Malgireddy and learn about our transparent hybrid architecture, editorial standards, and formula verification methodology.',
-      allowAds: true,
+        'Meet engineer Raj Varshith Reddy Malgireddy and learn about our hybrid browser-local architecture, editorial standards, and formula verification.',
+      allowAds: false,
     },
     contact: {
       title: 'Contact Engineering Support | rajvarshith.com',
       h1: 'Contact Us & Engineering Support',
       description:
-        'Reach Raj Varshith Reddy Malgireddy in India for bug reports, feature requests, accessibility feedback, or privacy inquiries at rajvarshithreddy@gmail.com.',
+        'Contact rajvarshith.com for bug reports, technical feedback, accessibility questions, or privacy and publisher inquiries.',
       allowAds: false,
     },
     'privacy-policy': {
       title: 'Privacy Policy | rajvarshith.com',
       h1: 'Privacy Policy | rajvarshith.com',
       description:
-        'Official Privacy Policy covering browser-local execution, ephemeral encrypted HTTPS processing, cookies and local storage disclosures, Google AdSense, GDPR, and CCPA rights.',
+        'Privacy Policy covering browser-local execution, ephemeral encrypted HTTPS processing, local storage, cookies, Google AdSense, GDPR, and CCPA.',
       allowAds: false,
     },
     terms: {
       title: 'Terms of Service | rajvarshith.com',
       h1: 'Terms of Service | rajvarshith.com',
       description:
-        'Terms of Service governing permitted usage, user file ownership, authorized document handling, and educational calculator disclaimers on rajvarshith.com.',
+        'Terms of Service covering acceptable use, user file ownership, authorized document handling, and educational calculator disclaimers.',
       allowAds: false,
     },
     security: {
       title: 'Security & Data Protection | rajvarshith.com',
       h1: 'Security & Data Protection Architecture',
       description:
-        'Explore how browser sandbox isolation, TLS 1.3 HTTPS transport, QPDF 256-bit AES encryption, and automated 30-minute temporary file purging protect user files.',
+        'How browser sandbox isolation, TLS 1.3 HTTPS transport, QPDF 256-bit AES encryption, and 30-minute auto-purging protect user files.',
       allowAds: false,
     },
     disclaimer: {
-      title: 'Disclaimer (Health, Financial & Document Tools) | rajvarshith.com',
+      title: 'Disclaimer — Health, Finance & Tools | rajvarshith.com',
       h1: 'Disclaimer: Health, Financial & Technical Utilities',
       description:
-        'Important educational disclaimers covering adult BMI (20+) and health calculators, financial and mortgage estimators, and document or media processing responsibilities.',
+        'Educational disclaimers for adult BMI and health calculators, mortgage and loan estimators, and document or media utilities.',
       allowAds: false,
     },
   };
@@ -623,43 +818,43 @@ async function main() {
     };
   }
 
-  // 4. Studio Hubs SSR (6 hubs)
+  // 4. Studio Hubs SSR (6 hubs — all allowAds: false)
   const HUB_SPECS = {
     pdf: {
-      title: 'PDF & Office Studio (33 Free Online PDF Tools) | rajvarshith.com',
-      h1: 'PDF & Office Workstation (33 Free Tools)',
+      title: 'PDF & Office Studio — 28 Online Tools | rajvarshith.com',
+      h1: 'PDF & Office Workstation',
       description:
-        '33 online PDF & Office tools: 31 tools run 100% locally in your browser (merge, split, compress, OCR, sign, redact, Word/Excel/PPT), plus encrypted HTTPS AES-256 PDF protection.',
+        'Merge, split, compress, OCR, sign, redact, and convert PDF, Word, Excel, and PowerPoint files locally, plus HTTPS AES-256 protection.',
       appCategory: 'BusinessApplication',
       flagshipSlugs: FLAGSHIP_PDF_TOOLS,
       toolMap: pdfToolMap,
       prefix: '/pdf',
     },
     image: {
-      title: 'Image Studio (22 Free Browser-Local Photo & Passport Tools) | rajvarshith.com',
+      title: 'Image Studio — Browser Photo & Exam Tools | rajvarshith.com',
       h1: 'Image Studio & Document Preparation (22 Tools)',
       description:
-        '22 browser-local image tools: compress images to exact 20KB/50KB limits, create 300 DPI biometric passport photos, resize dimensions, convert formats, crop, watermark, and strip EXIF metadata.',
+        '22 browser-local image tools: target-KB compression, 300 DPI biometric passport photos, DPI resizing, EXIF stripping, cropping, and watermarks.',
       appCategory: 'MultimediaApplication',
       flagshipSlugs: FLAGSHIP_IMAGE_TOOLS,
       toolMap: imageToolMap,
       prefix: '/image',
     },
     audio: {
-      title: 'Audio Studio | Free Waveform Trimmer & 320 kbps Converter | rajvarshith.com',
-      h1: 'Pro Audio Studio & 320 kbps Format Converter',
+      title: 'Audio Studio — Trimmer & Format Converter | rajvarshith.com',
+      h1: 'Audio Studio & Format Converter',
       description:
-        'Cut audio waveforms with millisecond precision, convert MP3/WAV/FLAC/AAC/OPUS up to 320 kbps, apply EBU R128 loudness normalization and soft limiting, and merge tracks over encrypted HTTPS.',
+        'Trim audio waveforms, convert MP3, WAV, FLAC, AAC, and OPUS up to 320 kbps, normalize EBU R128 loudness, and merge clips over encrypted HTTPS.',
       appCategory: 'MultimediaApplication',
       flagshipSlugs: [],
       toolMap: {},
       prefix: '/audio',
     },
     video: {
-      title: 'Video Studio | Free Online Video Trimmer & 9:16 Shorts Cropper | rajvarshith.com',
-      h1: 'Video Studio: Trimmer, 9:16 Shorts Reframer & GIF Converter',
+      title: 'Video Studio — Trimmer & 9:16 Shorts Crop | rajvarshith.com',
+      h1: 'Video Studio: Trimmer, Reframer & GIF Converter',
       description:
-        'Trim video clips, reframe widescreen footage into 9:16 vertical Shorts and Reels, convert to MP4/WebM/GIF, compress, and extract frames over encrypted HTTPS (up to 95 MB; 30-min auto-purge).',
+        'Trim video clips, reframe widescreen footage into 9:16 vertical Shorts, convert to MP4/WebM/GIF, and grab PNG frames over encrypted HTTPS.',
       appCategory: 'MultimediaApplication',
       flagshipSlugs: [],
       toolMap: {},
@@ -669,17 +864,17 @@ async function main() {
       title: 'Audio & Video Media Studio | rajvarshith.com',
       h1: 'Audio & Video Media Production Suite',
       description:
-        'Unified web multimedia workstation combining millisecond waveform audio editing, 320 kbps format conversion, frame-accurate video trimming, and distortion-free 9:16 vertical Shorts reframing.',
+        'Unified browser audio and video suite for waveform trimming, 320 kbps conversion, frame-accurate video cutting, and 9:16 vertical Shorts.',
       appCategory: 'MultimediaApplication',
       flagshipSlugs: [],
       toolMap: {},
       prefix: '/media',
     },
     calc: {
-      title: 'Calculator Studio | Financial, Health & Scientific Calculators | rajvarshith.com',
+      title: 'Calculator Studio — Finance, Health & Math | rajvarshith.com',
       h1: 'Financial, Health & Scientific Calculator Studio',
       description:
-        '22 precision browser-local calculators for mortgages, loan EMIs, compound interest, adult BMI (20+), calories/TDEE, scientific math, percentages, statistics, and universal unit conversion.',
+        '22 browser-local calculators for mortgages, loan EMIs, compound interest, adult BMI, TDEE calories, scientific math, percentages, and units.',
       appCategory: 'UtilitiesApplication',
       flagshipSlugs: FLAGSHIP_CALC_TOOLS,
       toolMap: calcToolMap,
@@ -766,36 +961,28 @@ async function main() {
     }
     const cleanCard = sanitizeReactHtml(rawCard, { extractArticle: false, stripForms: true });
 
-    let title;
-    let h1;
+    const override = FLAGSHIP_SEO_META[`${studio}:${slug}`];
+    let title = override?.title || `${toolName} | rajvarshith.com`;
+    let h1 = override?.h1 || toolName;
     let appCategory;
     if (studio === 'pdf') {
-      title = `${toolName} | Free Online PDF Tool | rajvarshith.com`;
-      h1 = `${toolName} — Free Online PDF Tool`;
       appCategory = 'BusinessApplication';
     } else if (studio === 'image') {
-      title = `${toolName} | Free Browser-Local Image Tool | rajvarshith.com`;
-      h1 = toolName;
       appCategory = 'MultimediaApplication';
     } else {
-      if (slug === 'unit-converter') {
-        title = 'Unit Converter | Online Conversion Suite | rajvarshith.com';
-        h1 = 'Unit Converter — Online Conversion Suite';
-        appCategory = 'UtilitiesApplication';
-      } else {
-        title = `${toolName} | Free Online Calculator | rajvarshith.com`;
-        h1 = toolName;
-        appCategory = ['mortgage', 'loan', 'compound-interest'].includes(slug)
-          ? 'FinanceApplication'
-          : ['bmi', 'calorie'].includes(slug)
-            ? 'HealthApplication'
-            : 'UtilitiesApplication';
-      }
+      appCategory = ['mortgage', 'loan', 'compound-interest'].includes(slug)
+        ? 'FinanceApplication'
+        : ['bmi', 'calorie'].includes(slug)
+          ? 'HealthApplication'
+          : 'UtilitiesApplication';
     }
 
-    const description =
-      toolDesc ||
-      `Use ${toolName} online for free on rajvarshith.com with transparent privacy-first execution and instant results.`;
+    const description = clampMetaDescription(
+      override?.description ||
+        toolDesc ||
+        `Use ${toolName} on rajvarshith.com with transparent privacy-first execution and instant results.`,
+      155
+    );
 
     const studioFlagships = flagshipByStudio[studio] || [];
     const curIdx = studioFlagships.indexOf(slug);
@@ -874,10 +1061,10 @@ async function main() {
 
   const SECONDARY_TOOL_META = { pdf: {}, image: {}, calc: {} };
   for (const [slug, meta] of Object.entries(pdfToolMap)) {
-    if (slug !== 'home' && slug !== 'unlock' && !flagshipPdfSet.has(slug)) {
+    if (slug !== 'home' && !RETIRED_PDF_SLUGS.has(slug) && !flagshipPdfSet.has(slug)) {
       SECONDARY_TOOL_META.pdf[slug] = {
         name: meta.title || meta.name || slug,
-        description: meta.shortDesc || meta.description || '',
+        description: clampMetaDescription(meta.shortDesc || meta.description || '', 155),
       };
     }
   }
@@ -885,7 +1072,7 @@ async function main() {
     if (!flagshipImageSet.has(slug)) {
       SECONDARY_TOOL_META.image[slug] = {
         name: meta.title || meta.name || slug,
-        description: meta.shortDesc || meta.description || '',
+        description: clampMetaDescription(meta.shortDesc || meta.description || '', 155),
       };
     }
   }
@@ -893,7 +1080,7 @@ async function main() {
     if (slug !== 'home' && !flagshipCalcSet.has(slug)) {
       SECONDARY_TOOL_META.calc[slug] = {
         name: meta.name || meta.title || slug,
-        description: meta.shortDesc || meta.description || '',
+        description: clampMetaDescription(meta.shortDesc || meta.description || '', 155),
       };
     }
   }
@@ -906,7 +1093,7 @@ async function main() {
       FLAGSHIP_PDF_TOOLS.length + FLAGSHIP_IMAGE_TOOLS.length + FLAGSHIP_CALC_TOOLS.length,
   };
 
-  // 7. Policy-trigger audit across ALL generated content
+  // 7. Policy-trigger & raw backtick audit across ALL generated content
   const generatedPayload = {
     CONTENT_META,
     HOME_SSR,
@@ -919,11 +1106,82 @@ async function main() {
   };
 
   const payloadJson = JSON.stringify(generatedPayload);
-  const policyHits = [...payloadJson.matchAll(POLICY_TRIGGER_RE)].map((m) => m[0]);
+  const policyMatches = [...payloadJson.matchAll(POLICY_TRIGGER_RE)];
+  const policyHits = policyMatches.map((m) => m[0]);
   if (policyHits.length > 0) {
-    console.error('POLICY TRIGGER WORDS DETECTED in synced content:', [...new Set(policyHits)]);
+    console.error('ERROR: POLICY TRIGGER WORDS DETECTED in synced content:', [...new Set(policyHits)]);
+    for (const m of policyMatches.slice(0, 10)) {
+      const idx = m.index ?? 0;
+      const snippet = payloadJson.slice(Math.max(0, idx - 45), idx + m[0].length + 45);
+      console.error(`  -> "${m[0]}" in ...${snippet}...`);
+    }
     process.exitCode = 1;
   }
+  if (payloadJson.includes('`')) {
+    console.error('ERROR: Raw Markdown backtick character detected in synced SSR content!');
+    process.exitCode = 1;
+  }
+
+  // 7b. SEO title (<= 60 chars) & meta description (<= 155 chars) budget audit across all 52 indexable pages
+  const indexableSeoRecords = [
+    {
+      url: '/',
+      title: 'rajvarshith.com | PDF, Image, Media & Calculator Studio',
+      description:
+        'Browser-local PDF, image, and calculator tools paired with ephemeral HTTPS audio/video utilities and technical engineering guides.',
+    },
+    ...['pdf', 'image', 'audio', 'video', 'media', 'calc'].map((k) => ({
+      url: `/${k}`,
+      title: STUDIO_HUBS_SSR[k].title,
+      description: STUDIO_HUBS_SSR[k].description,
+    })),
+    {
+      url: '/guides',
+      title: GUIDES_INDEX_SSR.title,
+      description: GUIDES_INDEX_SSR.description,
+    },
+    ...GUIDE_ARTICLES.map((g) => ({
+      url: `/guides/${g.slug}`,
+      title: GUIDE_ARTICLES_SSR[g.slug].seoTitle,
+      description: GUIDE_ARTICLES_SSR[g.slug].seoDescription,
+    })),
+    ...['about', 'contact', 'privacy-policy', 'terms', 'security', 'disclaimer'].map((k) => ({
+      url: `/${k}`,
+      title: LEGAL_PAGES_SSR[k].title,
+      description: LEGAL_PAGES_SSR[k].description,
+    })),
+    ...FLAGSHIP_PDF_TOOLS.map((s) => ({
+      url: `/pdf/${s}`,
+      title: FLAGSHIP_TOOLS_SSR.pdf[s].title,
+      description: FLAGSHIP_TOOLS_SSR.pdf[s].description,
+    })),
+    ...FLAGSHIP_IMAGE_TOOLS.map((s) => ({
+      url: `/image/${s}`,
+      title: FLAGSHIP_TOOLS_SSR.image[s].title,
+      description: FLAGSHIP_TOOLS_SSR.image[s].description,
+    })),
+    ...FLAGSHIP_CALC_TOOLS.map((s) => ({
+      url: `/calc/${s}`,
+      title: FLAGSHIP_TOOLS_SSR.calc[s].title,
+      description: FLAGSHIP_TOOLS_SSR.calc[s].description,
+    })),
+  ];
+
+  const longTitles = indexableSeoRecords.filter((r) => r.title.length > 60);
+  const longDescs = indexableSeoRecords.filter((r) => r.description.length > 155);
+  if (longTitles.length > 0) {
+    console.error('ERROR: Indexable <title> exceeds 60 chars:');
+    for (const r of longTitles) console.error(`  - ${r.url} (${r.title.length} chars): ${r.title}`);
+    process.exitCode = 1;
+  }
+  if (longDescs.length > 0) {
+    console.error('ERROR: Indexable <meta description> exceeds 155 chars:');
+    for (const r of longDescs) console.error(`  - ${r.url} (${r.description.length} chars): ${r.description}`);
+    process.exitCode = 1;
+  }
+  console.log(
+    `SEO metadata budget (${indexableSeoRecords.length} indexable routes): maxTitle=${Math.max(...indexableSeoRecords.map((r) => r.title.length))} chars (<=60), maxDesc=${Math.max(...indexableSeoRecords.map((r) => r.description.length))} chars (<=155)`
+  );
 
   // 8. Write worker-content.generated.js
   const outJs =
@@ -941,7 +1199,7 @@ async function main() {
   const generatedPath = path.resolve(ROOT, 'worker-content.generated.js');
   fs.writeFileSync(generatedPath, outJs, 'utf8');
 
-  // 9. Write pruned flagship client/public/sitemap.xml
+  // 9. Write pruned flagship client/public/sitemap.xml (52 URLs)
   const guideSlugs = GUIDE_ARTICLES.map((g) => g.slug);
   const sitemapXml = buildSitemapXml({
     guideSlugs,
@@ -988,9 +1246,13 @@ async function main() {
   );
   console.log(`Policy trigger hits: ${policyHits.length}`);
 
-  // 11. Internal link graph & zero-noindex-href audit across all 53 SSR pages
+  // 11. Internal link graph & zero-noindex-href audit across all 52 SSR pages
   const noindexHrefSet = new Set([
     '/pdf/unlock',
+    '/pdf/compress-image',
+    '/pdf/resize-image',
+    '/pdf/convert-image',
+    '/pdf/watermark-image',
     ...Object.keys(SECONDARY_TOOL_META.pdf).map((s) => `/pdf/${s}`),
     ...Object.keys(SECONDARY_TOOL_META.image).map((s) => `/image/${s}`),
     ...Object.keys(SECONDARY_TOOL_META.calc).map((s) => `/calc/${s}`),
@@ -1039,14 +1301,15 @@ async function main() {
     console.error('ERROR: noindex URL(s) leaked in SSR hrefs:', noindexLeaks);
     process.exitCode = 1;
   } else {
-    console.log('ZERO noindex URLs found in any SSR <a href> across all 53 sitemap pages!');
+    console.log(`ZERO noindex URLs found in any SSR <a href> across all ${allSsrPages.length} sitemap pages!`);
   }
 
   if (under350.length > 0) {
-    console.warn(`WARNING: ${under350.length} sitemap URL(s) under 350 <main> words:`);
+    console.error(`ERROR: ${under350.length} sitemap URL(s) under 350 <main> words:`);
     for (const u of under350) {
-      console.warn(`  - ${u.url}: ${u.words} words`);
+      console.error(`  - ${u.url}: ${u.words} words`);
     }
+    process.exitCode = 1;
   } else {
     console.log('ALL sitemap URLs exceed 350 raw <main> words!');
   }

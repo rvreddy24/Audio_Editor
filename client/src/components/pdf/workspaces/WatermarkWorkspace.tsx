@@ -82,7 +82,7 @@ export const WatermarkWorkspace: React.FC<WatermarkWorkspaceProps> = ({ onBack }
           Watermark PDF
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Stamp text or confidentiality notices over your PDF in seconds.
+          Overlay configurable text or confidentiality stamps across PDF pages with custom rotation, opacity, and placement.
         </p>
       </div>
 

@@ -149,7 +149,7 @@ export const JpgToPdfWorkspace: React.FC<JpgToPdfWorkspaceProps> = ({ onBack }) 
           JPG to PDF
         </h1>
         <p className="mt-2 text-sm text-slate-500 max-w-xl mx-auto">
-          Convert your JPG/PNG images to PDF. Adjust orientation and margins in seconds.
+          Embed JPG and PNG images into calibrated PDF pages with selectable page size, orientation, and margin presets.
         </p>
       </div>
 

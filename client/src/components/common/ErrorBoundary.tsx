@@ -35,8 +35,28 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     };
   }
 
+  private suppressAdsOnError() {
+    if (typeof document === 'undefined') return;
+    try {
+      document
+        .querySelectorAll(
+          'script[src*="adsbygoogle"], script[src*="googlesyndication.com"], ins.adsbygoogle, .adsbygoogle, meta[name="google-adsense-account"]'
+        )
+        .forEach((node) => node.remove());
+    } catch {
+      // Ignore DOM cleanup issues during error fallback rendering
+    }
+  }
+
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    this.suppressAdsOnError();
     console.error('Workstation ErrorBoundary caught error:', error, info.componentStack);
+  }
+
+  componentDidUpdate(_prevProps: ErrorBoundaryProps, prevState: ErrorBoundaryState) {
+    if (this.state.hasError && !prevState.hasError) {
+      this.suppressAdsOnError();
+    }
   }
 
   handleReload = () => {

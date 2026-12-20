@@ -17,6 +17,7 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { ViewMode } from '../../utils/router';
 import { GUIDE_ARTICLES } from '../editorial/guidesData';
+import { PDF_TOOLS } from '../pdf/types';
 
 interface StudioNavbarProps {
   currentView: ViewMode;
@@ -110,9 +111,9 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
   return (
     <header className="sticky top-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 shadow-2xs transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Brand Logo & Breadcrumb */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center justify-between gap-3 h-16">
+          {/* Brand Logo */}
+          <div className="flex items-center shrink-0">
             <a
               href="/"
               onClick={(e) =>
@@ -121,7 +122,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                   onNavigateHome();
                 })
               }
-              className="flex items-center gap-2 sm:gap-2.5 group cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-lg shrink-0"
+              className="flex items-center gap-2 sm:gap-2.5 group cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-lg whitespace-nowrap shrink-0"
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <img
@@ -130,107 +131,30 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                   className="w-full h-full object-contain"
                 />
               </div>
-              <div className="flex items-baseline">
+              <div className="flex items-baseline whitespace-nowrap shrink-0">
                 <span className="font-black text-sm sm:text-base tracking-tight text-slate-900 dark:text-white group-hover:text-orange-500 transition-colors">
                   rajvarshith<span className="text-orange-500">.com</span>
                 </span>
-                <span className="hidden sm:inline-block ml-1.5 sm:ml-2 text-[10px] font-extrabold uppercase tracking-wider text-orange-600 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/80 px-1.5 py-0.5 rounded-md">
+                <span className="hidden xl:inline-block ml-2 text-[10px] font-extrabold uppercase tracking-wider text-orange-600 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/80 px-1.5 py-0.5 rounded-md shrink-0">
                   Studio
                 </span>
               </div>
             </a>
-
-            {/* Desktop Breadcrumb if inside tool */}
-            {currentView !== 'home' && currentView !== 'not-found' && (
-              <div className="hidden lg:flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500 min-w-0 truncate">
-                <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
-                <a
-                  href={
-                    currentView === 'pdf'
-                      ? '/pdf'
-                      : currentView === 'audio' || currentView === 'video' || currentView === 'media'
-                      ? '/media'
-                      : currentView === 'calc'
-                      ? '/calc'
-                      : currentView === 'guides'
-                      ? '/guides'
-                      : currentView === 'legal'
-                      ? '/about'
-                      : '/image'
-                  }
-                  onClick={(e) =>
-                    handleSpaLink(
-                      e,
-                      currentView === 'pdf'
-                        ? onNavigatePdf
-                        : currentView === 'audio' || currentView === 'video' || currentView === 'media'
-                        ? onNavigateMedia || onNavigateVideo
-                        : currentView === 'calc'
-                        ? onNavigateCalc
-                        : currentView === 'guides'
-                        ? onNavigateGuides || onNavigateHome
-                        : currentView === 'legal'
-                        ? onNavigateAbout || onNavigateHome
-                        : onNavigateImage
-                    )
-                  }
-                  className="font-semibold text-slate-700 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400 transition-colors shrink-0"
-                >
-                  {currentView === 'pdf'
-                    ? 'PDF Tools'
-                    : currentView === 'audio' || currentView === 'video' || currentView === 'media'
-                    ? 'Audio & Video'
-                    : currentView === 'calc'
-                    ? 'Calculator Studio'
-                    : currentView === 'guides'
-                    ? 'Guides'
-                    : currentView === 'legal'
-                    ? 'Platform Info'
-                    : 'Image Studio'}
-                </a>
-                {(currentView === 'audio' || currentView === 'video') && (
-                  <>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
-                    <span className="font-bold text-slate-900 dark:text-white truncate">
-                      {currentView === 'video' ? 'Video Editor' : 'Audio Editor'}
-                    </span>
-                  </>
-                )}
-                {activePdfToolTitle && currentView === 'pdf' && (
-                  <>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
-                    <span className="font-bold text-slate-900 dark:text-white truncate">{activePdfToolTitle}</span>
-                  </>
-                )}
-                {activeCalcTitle && currentView === 'calc' && (
-                  <>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
-                    <span className="font-bold text-slate-900 dark:text-white truncate">{activeCalcTitle}</span>
-                  </>
-                )}
-                {activeImageToolTitle && currentView === 'image' && (
-                  <>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
-                    <span className="font-bold text-slate-900 dark:text-white truncate">{activeImageToolTitle}</span>
-                  </>
-                )}
-              </div>
-            )}
           </div>
 
-          {/* Desktop Navigation Switchers + Theme Toggle */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-1.5" aria-label="Primary Navigation">
+          {/* Desktop Navigation Switchers + Theme Toggle (Always Single-Line) */}
+          <nav className="hidden md:flex items-center gap-1 lg:gap-1.5 shrink-0" aria-label="Primary Navigation">
             {/* Home link */}
             <a
               href="/"
               onClick={(e) => handleSpaLink(e, onNavigateHome)}
-              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 currentView === 'home'
                   ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
               <span>All Tools</span>
             </a>
 
@@ -238,13 +162,13 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
             <a
               href="/pdf"
               onClick={(e) => handleSpaLink(e, onNavigatePdf)}
-              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 currentView === 'pdf'
                   ? 'bg-red-600 text-white shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50/60 dark:hover:bg-red-950/40'
               }`}
             >
-              <FileText className={`w-3.5 h-3.5 ${currentView === 'pdf' ? 'text-white' : 'text-red-500'}`} />
+              <FileText className={`w-3.5 h-3.5 shrink-0 ${currentView === 'pdf' ? 'text-white' : 'text-red-500'}`} />
               <span>PDF Tools</span>
             </a>
 
@@ -252,13 +176,13 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
             <a
               href="/image"
               onClick={(e) => handleSpaLink(e, onNavigateImage)}
-              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 currentView === 'image'
                   ? 'bg-emerald-600 text-white shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/40'
               }`}
             >
-              <Camera className={`w-3.5 h-3.5 ${currentView === 'image' ? 'text-white' : 'text-emerald-500'}`} />
+              <Camera className={`w-3.5 h-3.5 shrink-0 ${currentView === 'image' ? 'text-white' : 'text-emerald-500'}`} />
               <span>Image Studio</span>
             </a>
 
@@ -272,40 +196,40 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
                   else onNavigateVideo();
                 })
               }
-              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 currentView === 'video' || currentView === 'audio' || currentView === 'media'
                   ? 'bg-purple-600 text-white shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50/60 dark:hover:bg-purple-950/40'
               }`}
             >
               <Film
-                className={`w-3.5 h-3.5 ${
+                className={`w-3.5 h-3.5 shrink-0 ${
                   currentView === 'video' || currentView === 'audio' || currentView === 'media'
                     ? 'text-white'
                     : 'text-rose-500'
                 }`}
               />
               <Music
-                className={`w-3 h-3 -ml-1 ${
+                className={`w-3 h-3 -ml-1 shrink-0 ${
                   currentView === 'video' || currentView === 'audio' || currentView === 'media'
                     ? 'text-purple-100'
                     : 'text-indigo-400'
                 }`}
               />
-              <span>Audio & Video</span>
+              <span>Audio &amp; Video</span>
             </a>
 
             {/* Calculator Studio link */}
             <a
               href="/calc"
               onClick={(e) => handleSpaLink(e, onNavigateCalc)}
-              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 currentView === 'calc'
                   ? 'bg-orange-600 text-white shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-orange-50/60 dark:hover:bg-orange-950/40'
               }`}
             >
-              <Calculator className={`w-3.5 h-3.5 ${currentView === 'calc' ? 'text-white' : 'text-orange-500'}`} />
+              <Calculator className={`w-3.5 h-3.5 shrink-0 ${currentView === 'calc' ? 'text-white' : 'text-orange-500'}`} />
               <span>Calculators</span>
             </a>
 
@@ -314,13 +238,13 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
               <a
                 href="/guides"
                 onClick={(e) => handleSpaLink(e, onNavigateGuides)}
-                className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                   currentView === 'guides'
                     ? 'bg-amber-600 text-white shadow-2xs font-bold'
                     : 'text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50/60 dark:hover:bg-amber-950/40'
                 }`}
               >
-                <BookOpen className={`w-3.5 h-3.5 ${currentView === 'guides' ? 'text-white' : 'text-amber-500'}`} />
+                <BookOpen className={`w-3.5 h-3.5 shrink-0 ${currentView === 'guides' ? 'text-white' : 'text-amber-500'}`} />
                 <span>Guides</span>
               </a>
             )}
@@ -331,35 +255,35 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
               onClick={(e) => {
                 if (onNavigateAbout) handleSpaLink(e, onNavigateAbout);
               }}
-              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 currentView === 'legal'
                   ? 'bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900 shadow-2xs font-bold'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              <Info className={`w-3.5 h-3.5 ${currentView === 'legal' ? 'text-white dark:text-slate-900' : 'text-slate-500 dark:text-slate-400'}`} />
+              <Info className={`w-3.5 h-3.5 shrink-0 ${currentView === 'legal' ? 'text-white dark:text-slate-900' : 'text-slate-500 dark:text-slate-400'}`} />
               <span>About</span>
             </a>
 
             {/* Vertical Separator */}
-            <div className="h-5 w-px bg-slate-200 dark:bg-slate-700/80 mx-1" />
+            <div className="h-5 w-px bg-slate-200 dark:bg-slate-700/80 mx-1 shrink-0" />
 
             {/* Dark Mode Switch Button (Desktop) */}
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs transition-all active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs transition-all active:scale-95 cursor-pointer"
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {isDark ? (
                 <>
-                  <Sun className="w-4 h-4 text-amber-400 animate-in spin-in-90 duration-200" />
+                  <Sun className="w-4 h-4 text-amber-400 shrink-0 animate-in spin-in-90 duration-200" />
                   <span className="hidden xl:inline text-[11px] font-medium text-slate-200">Light</span>
                 </>
               ) : (
                 <>
-                  <Moon className="w-4 h-4 text-indigo-600 animate-in spin-in-90 duration-200" />
+                  <Moon className="w-4 h-4 text-indigo-600 shrink-0 animate-in spin-in-90 duration-200" />
                   <span className="hidden xl:inline text-[11px] font-medium text-slate-700">Dark</span>
                 </>
               )}
@@ -424,7 +348,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
               <div>
                 <div className="text-xs font-bold">All Tools Dashboard</div>
                 <div className={`text-[10px] ${currentView === 'home' ? 'text-slate-300 dark:text-slate-700' : 'text-slate-500 dark:text-slate-400'}`}>
-                  Overview of all 4 studios
+                  Overview of all 5 studios
                 </div>
               </div>
             </div>
@@ -452,7 +376,7 @@ export const StudioNavbar: React.FC<StudioNavbarProps> = ({
               </div>
             </div>
             <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${currentView === 'pdf' ? 'bg-white/20 text-white' : 'bg-red-600/20 text-red-700 dark:text-red-300'}`}>
-              33
+              {PDF_TOOLS.length}
             </span>
           </a>
 
